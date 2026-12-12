@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1424">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1424">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Riftbound">
 <script>
@@ -12,7 +12,8 @@
 if (/^https?:$/.test(location.protocol)) {
   for (const [rel, href] of [['manifest', 'manifest.webmanifest'], ['apple-touch-icon', 'apple-touch-icon.png'], ['icon', 'icon-192.png']]) { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.append(l); }
   if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__installer = e; });
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__installer = e; dispatchEvent(new Event('rb-installable')); });
+  addEventListener('appinstalled', () => { window.__installer = null; dispatchEvent(new Event('rb-installable')); });
 }
 </script>
 <title>Simulateur Riftbound — entraînement perso</title>
@@ -150,7 +151,7 @@ select,input{font:16px system-ui;min-height:44px}
     <p class="sur">Table d'entraînement · usage personnel</p>
     <h1>Simulateur <span>Riftbound</span></h1>
     <p class="hero-p">Affronte une IA avec les vrais decks de la méta, prépare tes matchups et apprends les règles pas à pas, jusqu'à Radiance.</p>
-    <div class="hero-btns"><button class="principal grand" id="t-jouer2">⚔️ Jouer contre l'IA</button><button class="secondaire grand" id="t-regles2">📖 Apprendre les règles</button><button class="secondaire grand" id="t-tuto">🎓 Partie guidée</button><button class="discret grand" id="t-options" aria-label="Options">⚙️</button></div>
+    <div class="hero-btns"><button class="principal grand" id="t-jouer2">⚔️ Jouer contre l'IA</button><button class="secondaire grand" id="t-regles2">📖 Apprendre les règles</button><button class="principal grand" id="t-installer" hidden>📲 Installer l’appli</button><button class="secondaire grand" id="t-tuto">🎓 Partie guidée</button><button class="discret grand" id="t-options" aria-label="Options">⚙️</button></div>
     <div class="reprise" id="reprise" hidden></div>
    </div>
    <div class="hero-cartes" id="hero-cartes" aria-hidden="true"></div>
@@ -334,7 +335,7 @@ body.anim-reduites *,body.anim-reduites *::before,body.anim-reduites *::after{an
 @media (orientation:portrait) and (max-width:700px){#jeu.actif .tourner{display:flex}}
 .tuto{position:fixed;right:16px;top:84px;z-index:45;width:min(360px,calc(100vw - 32px));background:linear-gradient(160deg,#1d2c4a,#101a2e);border:1px solid #e9c46a;border-radius:14px;padding:10px 14px 12px;box-shadow:0 16px 40px rgba(0,0,0,.55);font-size:14.5px;line-height:1.45}
 .tuto p{margin:6px 0 8px}.tu-tete span{display:flex;gap:4px}.tu-barre{height:4px;background:rgba(255,255,255,.12);border-radius:3px;margin-top:6px;overflow:hidden}.tu-barre div{height:100%;background:#e9c46a;transition:width .4s}
-.tu-rate{color:#ff9a90}.cpt-g{font:700 12px var(--cond);background:rgba(233,196,106,.2);color:#e9c46a;border-radius:99px;padding:1px 7px;margin-left:4px}
+.tu-rate{color:#ff9a90}.inst{margin:4px 0;padding-left:22px;display:grid;gap:8px;line-height:1.45}.cpt-g{font:700 12px var(--cond);background:rgba(233,196,106,.2);color:#e9c46a;border-radius:99px;padding:1px 7px;margin-left:4px}
 .lc-prog{position:relative;height:22px;background:rgba(255,255,255,.08);border-radius:11px;overflow:hidden;margin:6px 0 10px}.lc-prog div{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#e9c46a,#5fe0d2)}.lc-prog span{position:relative;display:block;text-align:center;font:700 13px/22px var(--cond);color:#fff;text-shadow:0 1px 2px #000}
 .lc-liste{display:grid;gap:6px;max-height:62vh;overflow:auto;padding-right:4px}.lc-mod{margin:10px 0 2px;font:700 14px var(--cond);color:#e9c46a;text-transform:uppercase;letter-spacing:.05em}
 .lc{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;text-align:left;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;min-height:56px}
@@ -6568,6 +6569,16 @@ $('#t-hist').onclick = ouvrirHistorique;
 $('#t-puz').onclick = ouvrirPuzzles;
 $('#t-options').onclick = ouvrirOptions;
 $('#t-tuto').onclick = ouvrirLecons;
+// ---------- Installer l'appli sur le téléphone / le PC ----------
+const dejaInstallee = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
+const iOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function majInstaller() { const b = $('#t-installer'); if (b) b.hidden = !/^https?:$/.test(location.protocol) || dejaInstallee() || !(window.__installer || iOS()); }
+addEventListener('rb-installable', majInstaller); majInstaller();
+$('#t-installer').onclick = async () => {
+  const e = window.__installer;
+  if (e) { e.prompt(); const r = await e.userChoice.catch(() => null); if (r?.outcome === 'accepted') toast('📲 Appli installée : tu la trouveras avec tes autres applis.'); window.__installer = null; majInstaller(); return; }
+  feuille(`<h2>📲 Installer sur ton iPhone</h2><ol class="inst"><li>Touche le bouton <b>Partager</b> de Safari (le carré avec une flèche vers le haut, en bas de l’écran).</li><li>Fais défiler et touche <b>« Sur l’écran d’accueil »</b>.</li><li>Touche <b>Ajouter</b> : l’icône Riftbound apparaît avec tes applis.</li></ol><p class="aide">Ça ne marche que dans <b>Safari</b> : si tu es dans une autre appli (Chrome, Messenger…), ouvre d’abord le lien dans Safari.</p><div class="boutons"><button class="discret" data-fermer>Compris</button></div>`);
+};
 function majTuileHist() { const b = bilan(stock.lire('rb-historique', [])), el = $('#t-hist-sous'); if (el) el.textContent = b.n ? `${b.n} partie${b.n > 1 ? 's' : ''} · ${b.v} victoire${b.v > 1 ? 's' : ''} (${b.pc} %)` : 'Ton bilan par légende et par matchup.'; }
 majTuileHist();
 function ouvrirHistorique() {
