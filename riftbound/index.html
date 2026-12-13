@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="rb-build" content="20261213020536">
 <meta name="theme-color" content="#0b1424">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Riftbound">
@@ -15,7 +16,32 @@
 // En ligne (http/https) : appli installable sur l'écran d'accueil et utilisable hors connexion.
 if (/^https?:$/.test(location.protocol)) {
   for (const [rel, href] of [['manifest', 'manifest.webmanifest'], ['apple-touch-icon', 'apple-touch-icon.png'], ['icon', 'icon-192.png']]) { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.append(l); }
-  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').then((reg) => { window.__swReg = reg; }).catch(() => {}));
+  // Mises à jour automatiques : à l'ouverture, au retour dans l'appli et toutes les 15 min, on regarde si une nouvelle version
+  // est en ligne. Sur l'accueil, elle se charge toute seule ; en pleine partie, un bandeau propose de la charger.
+  window.__verifierMaj = async () => {
+    try {
+      window.__swReg?.update?.().catch(() => {});
+      const ici = document.querySelector('meta[name="rb-build"]')?.content; if (!ici) return;
+      const t = await (await fetch(location.pathname + '?maj=' + Date.now(), { cache: 'no-store' })).text();
+      const enLigne = (t.match(/<meta name="rb-build" content="([^"]+)"/) || [])[1];
+      if (!enLigne || enLigne === ici) return;
+      const hub = document.getElementById('hub'), feuilleOuverte = document.querySelector('#fond:not([hidden]), #feuille:not([hidden])');
+      if (hub && !hub.hidden && !feuilleOuverte) { location.reload(); return; }
+      if (document.getElementById('bandeau-maj')) return;
+      const d = document.createElement('div'); d.id = 'bandeau-maj';
+      d.innerHTML = '✨ Nouvelle version disponible <button>Mettre à jour</button><button aria-label="Plus tard">✕</button>';
+      d.style.cssText = 'position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:9999;background:#13202e;color:#eee;border:1px solid #5fe0d2;border-radius:12px;padding:6px 8px 6px 12px;font:600 14px system-ui;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.5)';
+      const [ok, non] = d.querySelectorAll('button');
+      ok.style.cssText = 'background:#5fe0d2;color:#06201d;border:0;border-radius:8px;padding:5px 10px;font:700 13px system-ui';
+      non.style.cssText = 'background:none;color:#aaa;border:0;font-size:15px';
+      ok.onclick = () => location.reload(); non.onclick = () => d.remove();
+      document.body.append(d);
+    } catch {}
+  };
+  addEventListener('load', () => setTimeout(window.__verifierMaj, 3000));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) window.__verifierMaj(); });
+  setInterval(() => { if (!document.hidden) window.__verifierMaj(); }, 15 * 60 * 1000);
   // Appli installée : on autorise toutes les orientations (même si elle a été installée avec un ancien réglage « paysage »).
   const libererRotation = () => { try { if (matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches) screen.orientation?.lock?.('any').catch(() => {}); } catch {} };
   libererRotation(); addEventListener('load', libererRotation); document.addEventListener('visibilitychange', () => { if (!document.hidden) libererRotation(); });

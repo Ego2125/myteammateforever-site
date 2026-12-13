@@ -1,5 +1,5 @@
 // Service worker du simulateur Riftbound : appli installable et utilisable hors connexion.
-const VERSION = 'rb-2026-12-13d';
+const VERSION = 'rb-2026-12-13e';
 const COEUR = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const MAX_IMAGES = 500;
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(COEUR)).then(() => self.skipWaiting())); });
@@ -10,7 +10,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   // Pages et fichiers de l'appli : réseau d'abord (pour recevoir les mises à jour), cache si hors ligne
   if (url.origin === location.origin) {
-    e.respondWith(fetch(req).then((r) => { if (r.ok) { const c = r.clone(); caches.open(VERSION).then((k) => k.put(req, c)); } return r; })
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then((r) => { if (r.ok) { const c = r.clone(); caches.open(VERSION).then((k) => k.put(req, c)); } return r; })
       .catch(() => caches.match(req).then((r) => r || caches.match('./index.html'))));
     return;
   }
