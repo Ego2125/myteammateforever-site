@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="rb-build" content="20261213020536">
+<meta name="rb-build" content="20261213120557">
 <meta name="theme-color" content="#0b1424">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Riftbound">
@@ -376,7 +376,15 @@ body.anim-reduites *,body.anim-reduites *::before,body.anim-reduites *::after{an
 .lx-o{font-size:11.5px;color:var(--moi);border:1px solid rgba(95,224,210,.4);border-radius:99px;padding:0 7px}.lx-s{font-size:11px;color:var(--doux);border:1px solid rgba(255,255,255,.2);border-radius:99px;padding:0 7px}
 .lx p{margin:3px 0 0;font-size:14px;line-height:1.4}
 html.tel .lx-liste{max-height:none}html.tel .lx{padding:6px 10px}html.tel .lx p{font-size:13px}html.tel #fc:has(#lx-q)>.aide{display:none}html.tel #lx-q{min-height:36px;font-size:14px}
-html.tel.paysage .lx-liste{grid-template-columns:1fr 1fr}#b-journal{position:relative}.jbadge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--adv);color:#fff;font:700 11px/18px var(--cond);text-align:center;box-shadow:0 0 0 2px var(--bg)}.jbadge.pulse{animation:jbPulse .5s ease-out}@keyframes jbPulse{from{transform:scale(1.6)}}.inst{margin:4px 0;padding-left:22px;display:grid;gap:8px;line-height:1.45}.cpt-g{font:700 12px var(--cond);background:rgba(233,196,106,.2);color:#e9c46a;border-radius:99px;padding:1px 7px;margin-left:4px}
+html.tel.paysage .lx-liste{grid-template-columns:1fr 1fr}
+.ico-p{width:1.25em;height:1.25em;vertical-align:-.25em;color:#3aa0ff;display:inline-block}
+.ios-etapes{list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}.ios-etapes li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);font-size:15px;line-height:1.4}
+.ios-n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--moi);color:#06201d;font:800 15px/26px var(--cond);text-align:center}.ios-etapes small{color:var(--doux)}
+.ios-alerte{background:rgba(255,154,144,.12);border:1px solid rgba(255,154,144,.5);border-radius:10px;padding:8px 10px;margin:4px 0}
+#ios-fleche{position:fixed;left:50%;transform:translateX(-50%);z-index:9998;display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;text-align:center;font:700 16px system-ui;pointer-events:auto;text-shadow:0 2px 8px #000}
+#ios-fleche span{background:#13202e;border:2px solid #3aa0ff;border-radius:14px;padding:8px 14px;box-shadow:0 8px 30px rgba(0,0,0,.6)}#ios-fleche i{font-style:normal;font-size:44px;color:#3aa0ff;animation:iosRebond 1s ease-in-out infinite}
+#ios-fleche.bas{bottom:calc(10px + env(safe-area-inset-bottom))}#ios-fleche.haut{top:calc(6px + env(safe-area-inset-top));left:auto;right:10px;transform:none;align-items:flex-end}
+@keyframes iosRebond{50%{transform:translateY(8px)}}#ios-fleche.haut i{animation-name:iosRebondH}@keyframes iosRebondH{50%{transform:translateY(-8px)}}#b-journal{position:relative}.jbadge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--adv);color:#fff;font:700 11px/18px var(--cond);text-align:center;box-shadow:0 0 0 2px var(--bg)}.jbadge.pulse{animation:jbPulse .5s ease-out}@keyframes jbPulse{from{transform:scale(1.6)}}.inst{margin:4px 0;padding-left:22px;display:grid;gap:8px;line-height:1.45}.cpt-g{font:700 12px var(--cond);background:rgba(233,196,106,.2);color:#e9c46a;border-radius:99px;padding:1px 7px;margin-left:4px}
 .lc-prog{position:relative;height:22px;background:rgba(255,255,255,.08);border-radius:11px;overflow:hidden;margin:6px 0 10px}.lc-prog div{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#e9c46a,#5fe0d2)}.lc-prog span{position:relative;display:block;text-align:center;font:700 13px/22px var(--cond);color:#fff;text-shadow:0 1px 2px #000}
 .lc-liste{display:grid;gap:6px;max-height:62vh;overflow:auto;padding-right:4px}.lc-mod{margin:10px 0 2px;font:700 14px var(--cond);color:#e9c46a;text-transform:uppercase;letter-spacing:.05em}
 .lc{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;text-align:left;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;min-height:56px}
@@ -6843,6 +6851,7 @@ function aideInstallation() {
   if (integre) {
     etapes = [`Tu es dans le navigateur intégré d’une appli (Messenger, Instagram…) : il ne sait pas installer.`, `Touche les <b>3 points</b> (⋮ ou ⋯) en haut, puis <b>« Ouvrir dans ${iOS() ? 'Safari' : 'Chrome'} »</b>.`, `Là, touche à nouveau <b>« 📲 Installer l’appli »</b>.`];
   } else if (iOS()) {
+    return guideIPhone();
     titre = '📲 Installer sur ton iPhone';
     etapes = /CriOS|FxiOS|EdgiOS/.test(ua) ? [`Ouvre ce lien dans <b>Safari</b> (sur iPhone, seul Safari sait installer) : touche <b>Partager</b> puis <b>« Ouvrir dans Safari »</b>, ou copie le lien ci-dessous.`, `Dans Safari, touche le bouton <b>Partager</b> (le carré avec une flèche) puis <b>« Sur l’écran d’accueil »</b>.`, `Touche <b>Ajouter</b>.`]
       : [`Touche le bouton <b>Partager</b> de Safari (le carré avec une flèche vers le haut).`, `Fais défiler et touche <b>« Sur l’écran d’accueil »</b>.`, `Touche <b>Ajouter</b> : l’icône Riftbound apparaît avec tes applis.`];
@@ -6857,6 +6866,35 @@ function aideInstallation() {
     <p class="aide">Une fois installée, l’appli s’ouvre en plein écran depuis ton écran d’accueil et marche même sans connexion.</p>
     <div class="boutons"><button class="secondaire" id="inst-copier">Copier le lien</button><button class="discret" data-fermer>Compris</button></div>`);
   $('#inst-copier').onclick = () => navigator.clipboard?.writeText(lien).then(() => toast('Lien copié : colle-le dans ' + (iOS() ? 'Safari' : 'Chrome') + '.'), () => toast(lien));
+}
+// iPhone : Apple ne permet pas d'installer en un bouton, on guide donc pas à pas avec des visuels et une flèche
+// qui montre où toucher. Marche dans Safari et (depuis iOS 16.4) dans Chrome, Edge ou Firefox.
+const ICO_PARTAGE = '<svg class="ico-p" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const ICO_AJOUT = '<svg class="ico-p" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function guideIPhone() {
+  const ua = navigator.userAgent, autre = /CriOS|FxiOS|EdgiOS/.test(ua), lien = location.href.split('?')[0];
+  const integre = /FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|MicroMessenger|TikTok/i.test(ua);
+  const etape1 = autre
+    ? `Touche le bouton <b>Partager</b> ${ICO_PARTAGE} en haut, à droite de la barre d’adresse.`
+    : `Touche le bouton <b>Partager</b> ${ICO_PARTAGE} en bas de Safari.<br><small>Tu ne le vois pas ? Touche d’abord <b>⋯</b> en bas à droite, puis <b>Partager</b>.</small>`;
+  feuille(`<h2>📲 Installer sur iPhone</h2><p class="aide">30 secondes, 3 gestes. Aucune App Store ni compte nécessaire.</p>
+    ${integre ? `<p class="ios-alerte">⚠️ Tu es dans le navigateur d’une appli (Messenger, Instagram…). Touche <b>⋯</b> puis <b>« Ouvrir dans Safari »</b> d’abord.</p>` : ''}
+    <ol class="ios-etapes"><li><span class="ios-n">1</span><div>${etape1}</div></li>
+    <li><span class="ios-n">2</span><div>Fais défiler la liste vers le bas et touche <b>« Sur l’écran d’accueil »</b> ${ICO_AJOUT}</div></li>
+    <li><span class="ios-n">3</span><div>Laisse <b>« Ouvrir comme app web »</b> activé, puis touche <b>Ajouter</b> en haut à droite.</div></li></ol>
+    <p class="aide">L’icône Riftbound apparaît avec tes applis : elle s’ouvre en plein écran, marche sans connexion et se met à jour toute seule.</p>
+    <div class="boutons"><button class="principal" id="ios-ok">J’ai compris, je le fais</button><button class="secondaire" id="inst-copier">Copier le lien</button><button class="discret" data-fermer>Plus tard</button></div>`);
+  $('#inst-copier').onclick = () => navigator.clipboard?.writeText(lien).then(() => toast('Lien copié.'), () => toast(lien));
+  $('#ios-ok').onclick = () => {
+    $('#feuille').hidden = true; document.getElementById('ios-fleche')?.remove();
+    const f = document.createElement('div'); f.id = 'ios-fleche'; f.className = autre ? 'haut' : 'bas';
+    f.innerHTML = autre ? `<i>⬆</i><span>Touche ${ICO_PARTAGE} juste ici</span>` : `<span>Touche ${ICO_PARTAGE} juste ici<br><small>(ou ⋯ puis Partager)</small></span><i>⬇</i>`;
+    f.onclick = () => f.remove(); document.body.append(f); setTimeout(() => f.remove(), 20000);
+  };
+}
+// Première visite sur iPhone (pas encore installée) : on propose le guide une seule fois.
+if (/^https?:$/.test(location.protocol) && iOS() && !dejaInstallee() && !stock.lire('rb-guide-ios', false)) {
+  setTimeout(() => { if (!$('#hub').hidden && $('#feuille').hidden) { stock.ecrire('rb-guide-ios', true); guideIPhone(); } }, 2500);
 }
 $('#t-installer').onclick = async () => {
   const e = window.__installer;
