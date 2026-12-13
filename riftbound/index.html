@@ -6572,12 +6572,35 @@ $('#t-tuto').onclick = ouvrirLecons;
 // ---------- Installer l'appli sur le téléphone / le PC ----------
 const dejaInstallee = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
 const iOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-function majInstaller() { const b = $('#t-installer'); if (b) b.hidden = !/^https?:$/.test(location.protocol) || dejaInstallee() || !(window.__installer || iOS()); }
+const mobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function majInstaller() { const b = $('#t-installer'); if (b) b.hidden = !/^https?:$/.test(location.protocol) || dejaInstallee() || !(window.__installer || mobile()); }
 addEventListener('rb-installable', majInstaller); majInstaller();
+function aideInstallation() {
+  const ua = navigator.userAgent, lien = location.href.split('?')[0];
+  const integre = /FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|MicroMessenger|TikTok|; wv\)/i.test(ua);
+  let titre = '📲 Installer l’appli', etapes;
+  if (integre) {
+    etapes = [`Tu es dans le navigateur intégré d’une appli (Messenger, Instagram…) : il ne sait pas installer.`, `Touche les <b>3 points</b> (⋮ ou ⋯) en haut, puis <b>« Ouvrir dans ${iOS() ? 'Safari' : 'Chrome'} »</b>.`, `Là, touche à nouveau <b>« 📲 Installer l’appli »</b>.`];
+  } else if (iOS()) {
+    titre = '📲 Installer sur ton iPhone';
+    etapes = /CriOS|FxiOS|EdgiOS/.test(ua) ? [`Ouvre ce lien dans <b>Safari</b> (sur iPhone, seul Safari sait installer) : touche <b>Partager</b> puis <b>« Ouvrir dans Safari »</b>, ou copie le lien ci-dessous.`, `Dans Safari, touche le bouton <b>Partager</b> (le carré avec une flèche) puis <b>« Sur l’écran d’accueil »</b>.`, `Touche <b>Ajouter</b>.`]
+      : [`Touche le bouton <b>Partager</b> de Safari (le carré avec une flèche vers le haut).`, `Fais défiler et touche <b>« Sur l’écran d’accueil »</b>.`, `Touche <b>Ajouter</b> : l’icône Riftbound apparaît avec tes applis.`];
+  } else if (/SamsungBrowser/i.test(ua)) {
+    etapes = [`Touche le menu <b>☰</b> en bas à droite.`, `Touche <b>« Ajouter la page à »</b> puis <b>« Écran d’accueil »</b> (ou <b>« Installer »</b> si proposé).`];
+  } else if (/Firefox/i.test(ua)) {
+    etapes = [`Touche le menu <b>⋮</b>.`, `Touche <b>« Installer »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.`];
+  } else {
+    etapes = [`Si tu vois <b>« Ouvrir dans Chrome »</b> en haut (lien ouvert depuis WhatsApp, SMS…), touche-le d’abord.`, `Touche le menu <b>⋮</b> en haut à droite de Chrome.`, `Touche <b>« Installer l’application »</b> (ou <b>« Ajouter à l’écran d’accueil »</b> puis <b>Installer</b>).`];
+  }
+  feuille(`<h2>${titre}</h2><ol class="inst">${etapes.map((x) => `<li>${x}</li>`).join('')}</ol>
+    <p class="aide">Une fois installée, l’appli s’ouvre en plein écran depuis ton écran d’accueil et marche même sans connexion.</p>
+    <div class="boutons"><button class="secondaire" id="inst-copier">Copier le lien</button><button class="discret" data-fermer>Compris</button></div>`);
+  $('#inst-copier').onclick = () => navigator.clipboard?.writeText(lien).then(() => toast('Lien copié : colle-le dans ' + (iOS() ? 'Safari' : 'Chrome') + '.'), () => toast(lien));
+}
 $('#t-installer').onclick = async () => {
   const e = window.__installer;
   if (e) { e.prompt(); const r = await e.userChoice.catch(() => null); if (r?.outcome === 'accepted') toast('📲 Appli installée : tu la trouveras avec tes autres applis.'); window.__installer = null; majInstaller(); return; }
-  feuille(`<h2>📲 Installer sur ton iPhone</h2><ol class="inst"><li>Touche le bouton <b>Partager</b> de Safari (le carré avec une flèche vers le haut, en bas de l’écran).</li><li>Fais défiler et touche <b>« Sur l’écran d’accueil »</b>.</li><li>Touche <b>Ajouter</b> : l’icône Riftbound apparaît avec tes applis.</li></ol><p class="aide">Ça ne marche que dans <b>Safari</b> : si tu es dans une autre appli (Chrome, Messenger…), ouvre d’abord le lien dans Safari.</p><div class="boutons"><button class="discret" data-fermer>Compris</button></div>`);
+  aideInstallation();
 };
 function majTuileHist() { const b = bilan(stock.lire('rb-historique', [])), el = $('#t-hist-sous'); if (el) el.textContent = b.n ? `${b.n} partie${b.n > 1 ? 's' : ''} · ${b.v} victoire${b.v > 1 ? 's' : ''} (${b.pc} %)` : 'Ton bilan par légende et par matchup.'; }
 majTuileHist();
