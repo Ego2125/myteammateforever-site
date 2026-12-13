@@ -1,5 +1,5 @@
 // Service worker du simulateur Riftbound : appli installable et utilisable hors connexion.
-const VERSION = 'rb-2026-12-13';
+const VERSION = 'rb-2026-12-13b';
 const COEUR = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const MAX_IMAGES = 500;
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(COEUR)).then(() => self.skipWaiting())); });
