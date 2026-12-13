@@ -342,7 +342,7 @@ body.anim-reduites *,body.anim-reduites *::before,body.anim-reduites *::after{an
 @media (orientation:portrait) and (max-width:700px){#jeu.actif .tourner{display:flex}}
 .tuto{position:fixed;right:16px;top:84px;z-index:45;width:min(360px,calc(100vw - 32px));background:linear-gradient(160deg,#1d2c4a,#101a2e);border:1px solid #e9c46a;border-radius:14px;padding:10px 14px 12px;box-shadow:0 16px 40px rgba(0,0,0,.55);font-size:14.5px;line-height:1.45}
 .tuto p{margin:6px 0 8px}.tu-tete span{display:flex;gap:4px}.tu-barre{height:4px;background:rgba(255,255,255,.12);border-radius:3px;margin-top:6px;overflow:hidden}.tu-barre div{height:100%;background:#e9c46a;transition:width .4s}
-.tu-rate{color:#ff9a90}.inst{margin:4px 0;padding-left:22px;display:grid;gap:8px;line-height:1.45}.cpt-g{font:700 12px var(--cond);background:rgba(233,196,106,.2);color:#e9c46a;border-radius:99px;padding:1px 7px;margin-left:4px}
+.tu-rate{color:#ff9a90}#b-journal{position:relative}.jbadge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--adv);color:#fff;font:700 11px/18px var(--cond);text-align:center;box-shadow:0 0 0 2px var(--bg)}.jbadge.pulse{animation:jbPulse .5s ease-out}@keyframes jbPulse{from{transform:scale(1.6)}}.inst{margin:4px 0;padding-left:22px;display:grid;gap:8px;line-height:1.45}.cpt-g{font:700 12px var(--cond);background:rgba(233,196,106,.2);color:#e9c46a;border-radius:99px;padding:1px 7px;margin-left:4px}
 .lc-prog{position:relative;height:22px;background:rgba(255,255,255,.08);border-radius:11px;overflow:hidden;margin:6px 0 10px}.lc-prog div{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#e9c46a,#5fe0d2)}.lc-prog span{position:relative;display:block;text-align:center;font:700 13px/22px var(--cond);color:#fff;text-shadow:0 1px 2px #000}
 .lc-liste{display:grid;gap:6px;max-height:62vh;overflow:auto;padding-right:4px}.lc-mod{margin:10px 0 2px;font:700 14px var(--cond);color:#e9c46a;text-transform:uppercase;letter-spacing:.05em}
 .lc{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;text-align:left;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;min-height:56px}
@@ -3042,7 +3042,7 @@ function lireFx() {
     else if (e.genre === 'combat') animCombat(e);
     else if (e.genre === 'degat') animDegat(e, tDegat);
     else if (e.genre === 'mort') animMort(e, tMort + 170 * nMort, nMort++);
-    else fxFile.push(e);
+    else if (!(telephone() && e.p !== MOI && !ctxPartie.deux)) fxFile.push(e);
   }
   if (fxFile.length > 3) fxFile = fxFile.slice(-3);
   surbrillanceFx();
@@ -3532,8 +3532,17 @@ function toast(t, type = 'info') {
   const box = $('#toasts'); box.appendChild(el); while (box.children.length > 3) box.firstChild.remove();
   setTimeout(() => el.remove(), 3500);
 }
+// Sur téléphone, les actions de la partie ne s'affichent pas en bulles : elles vont dans le Journal (avec un compteur).
+const telephone = () => document.documentElement.classList.contains('tel');
+let jNonLus = 0;
+function majBadgeJournal() { const b = $('#b-journal'); if (!b) return; let k = b.querySelector('.jbadge'); if (!jNonLus) { k?.remove(); return; } if (!k) { k = document.createElement('span'); k.className = 'jbadge'; b.append(k); } k.textContent = jNonLus > 99 ? '99+' : jNonLus; k.classList.remove('pulse'); void k.offsetWidth; k.classList.add('pulse'); }
 function nouveauxLogs(tout) {
   const pc = $('#jlive')?.offsetParent != null;
+  if (telephone() && !pc) {
+    let n = 0; for (; logVu < etat.log.length; logVu++) if (etat.log[logVu].type !== 'tour' || n) n++;
+    if (n && !revue) { jNonLus += n; majBadgeJournal(); }
+    return;
+  }
   for (; logVu < etat.log.length; logVu++) {
     const e = etat.log[logVu];
     // Sur PC le journal est visible à droite : pas de bulles en double.
@@ -4002,7 +4011,7 @@ function lancerLecon(i) {
   quitterRevue(true); document.querySelector('.fin-scene')?.remove(); if (!$('#feuille').hidden) fermer();
   ctxPartie = { lecon: { i, etape: 0, fini: false, tour0: s.tour } }; preparerModes();
   etat = s; partieRec = { depart: s, coups: [], noms: [carte(s.joueurs[MOI].legende).nom, carte(s.joueurs[IA].legende).nom] }; histN = []; historique = [];
-  logVu = 0; fxVu = 0; fxFile = []; mainVue = null; enVol.clear(); sel = null; iaEnCours = false; dernierIA = { uids: new Set(), champs: new Set() }; confirmerFin = false;
+  logVu = 0; jNonLus = 0; fxVu = 0; fxFile = []; mainVue = null; enVol.clear(); sel = null; iaEnCours = false; dernierIA = { uids: new Set(), champs: new Set() }; confirmerFin = false;
   $('#accueil').classList.remove('actif'); $('#jeu').classList.add('actif'); cacherBandeau();
   rendre();
   if (decideur(etat) === IA) tourIA();
@@ -4117,7 +4126,7 @@ function lancerPuzzle(i) {
   quitterRevue(true); document.querySelector('.fin-scene')?.remove();
   ctxPartie = { puzzle: { i, tour0: s.tour, fini: false } }; preparerModes();
   etat = s; partieRec = { depart: s, coups: [], noms: [carte(s.joueurs[MOI].legende).nom, carte(s.joueurs[IA].legende).nom] }; histN = []; historique = [];
-  logVu = 0; fxVu = 0; fxFile = []; mainVue = null; enVol.clear(); sel = null; iaEnCours = false; dernierIA = { uids: new Set(), champs: new Set() }; confirmerFin = false;
+  logVu = 0; jNonLus = 0; fxVu = 0; fxFile = []; mainVue = null; enVol.clear(); sel = null; iaEnCours = false; dernierIA = { uids: new Set(), champs: new Set() }; confirmerFin = false;
   $('#accueil').classList.remove('actif'); $('#jeu').classList.add('actif');
   rendre();
   bandeau(`<b>🧩 ${esc(pz.titre)}</b> ${'★'.repeat(pz.etoiles)}<br>${esc(pz.texte)}`, [{ t: 'Indice', f: () => toast(pz.indice) }, { t: 'OK', c: 'principal', f: cacherBandeau }]);
@@ -4252,7 +4261,7 @@ async function reprendre() {
   try { s = rejouerRec(x.rec); } catch (e) { console.warn(e); toast('Impossible de reprendre cette partie.', 'alerte'); localStorage.removeItem('rb-encours'); majReprise(); return; }
   niveau = x.niveau || niveau; vitesse = x.vitesse || vitesse; ctxPartie = x.ctx || {};
   partieRec = x.rec; etat = s; histN = []; historique = [];
-  logVu = 0; fxVu = (etat.fx || []).length; fxFile = []; mainVue = null; enVol.clear(); sel = null; iaEnCours = false; cacherBandeau();
+  logVu = 0; jNonLus = 0; fxVu = (etat.fx || []).length; fxFile = []; mainVue = null; enVol.clear(); sel = null; iaEnCours = false; cacherBandeau();
   dernierIA = { uids: new Set(), champs: new Set() }; confirmerFin = OPT.confirmerFin; quitterRevue(true);
   if (typeof preparerModes === 'function') preparerModes();
   $('#accueil').classList.remove('actif'); $('#jeu').classList.add('actif');
@@ -4730,6 +4739,7 @@ function ligneJ(l) {
 document.addEventListener('click', (e) => { const b = e.target.closest('.jcarte'); if (b) { e.stopPropagation(); fiche(b.dataset.voir, []); } });
 let filtreJ = 'tout';
 function ouvrirJournal() {
+  jNonLus = 0; majBadgeJournal();
   feuille(`<h2>Journal</h2><div class="jfiltres">${Object.entries(CAT_J).map(([k, [t, ic]]) => `<button class="puce ${k === filtreJ ? 'on' : ''}" data-f="${k}">${ic} ${t}</button>`).join('')}</div>
     <div class="journal jgrand" data-filtre="${filtreJ}">${etat.log.slice(-500).map(ligneJ).join('')}</div><p class="aide">Touche un nom de carte pour la voir en grand.</p><div class="boutons"><button class="discret" data-fermer>Fermer</button></div>`);
   const z = $('#fc .jgrand'); z.scrollTop = z.scrollHeight;
@@ -6774,7 +6784,7 @@ function lancer() {
   etat.humain = MOI;
   if (!deux) etat = appliquer(etat, mulliganIA(etat, IA));
   partieRec = { depart: etat, coups: [], noms: [carte(dM.legende)?.nom, carte(dI.legende)?.nom] }; histN = []; quitterRevue(true);
-  logVu = 0; fxVu = 0; fxFile = []; mainVue = null; enVol.clear(); sel = null; iaEnCours = false; cacherBandeau();
+  logVu = 0; jNonLus = 0; fxVu = 0; fxFile = []; mainVue = null; enVol.clear(); sel = null; iaEnCours = false; cacherBandeau();
   historique = []; dernierIA = { uids: new Set(), champs: new Set() }; confirmerFin = OPT.confirmerFin;
   $('#accueil').classList.remove('actif'); $('#jeu').classList.add('actif');
   preparerModes(); rendre();
