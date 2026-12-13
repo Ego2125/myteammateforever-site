@@ -171,6 +171,7 @@ select,input{font:16px system-ui;min-height:44px}
    <button class="tuile t-editeur" id="t-editeur"><span class="ico">🛠️</span><b>Éditeur de decks</b><small>Modifie une liste carte par carte et enregistre tes versions.</small><i class="fleche">→</i></button>
    <button class="tuile t-simu" id="t-simu"><span class="ico">📊</span><b>Simuler un matchup</b><small>Des dizaines de parties IA contre IA pour mesurer un deck.</small><i class="fleche">→</i></button>
    <button class="tuile t-hist" id="t-hist"><span class="ico">🏆</span><b>Mes parties</b><small id="t-hist-sous">Ton bilan par légende et par matchup.</small><i class="fleche">→</i></button>
+   <button class="tuile t-lexique" id="t-lexique"><span class="ico">📚</span><b>Lexique</b><small>Tous les mots-clés du jeu expliqués simplement, avec leur nom anglais et français.</small><i class="fleche">→</i></button>
    <button class="tuile t-tapis" id="t-tapis"><span class="ico">🖼️</span><b>Tapis de jeu</b><small>Importe l'image de ton tapis pour jouer dessus.</small><i class="fleche">→</i></button>
   </div>
   <p class="mention">Ce simulateur a été créé dans le cadre de la politique « Legal Jibber Jabber » de Riot Games, à partir d'éléments appartenant à Riot Games. Riot Games ne soutient ni ne sponsorise ce projet. Données des cartes : API publique Riftcodex et galerie officielle. Usage strictement personnel.</p>
@@ -342,7 +343,14 @@ body.anim-reduites *,body.anim-reduites *::before,body.anim-reduites *::after{an
 @media (orientation:portrait) and (max-width:700px){#jeu.actif .tourner{display:flex}}
 .tuto{position:fixed;right:16px;top:84px;z-index:45;width:min(360px,calc(100vw - 32px));background:linear-gradient(160deg,#1d2c4a,#101a2e);border:1px solid #e9c46a;border-radius:14px;padding:10px 14px 12px;box-shadow:0 16px 40px rgba(0,0,0,.55);font-size:14.5px;line-height:1.45}
 .tuto p{margin:6px 0 8px}.tu-tete span{display:flex;gap:4px}.tu-barre{height:4px;background:rgba(255,255,255,.12);border-radius:3px;margin-top:6px;overflow:hidden}.tu-barre div{height:100%;background:#e9c46a;transition:width .4s}
-.tu-rate{color:#ff9a90}#b-journal{position:relative}.jbadge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--adv);color:#fff;font:700 11px/18px var(--cond);text-align:center;box-shadow:0 0 0 2px var(--bg)}.jbadge.pulse{animation:jbPulse .5s ease-out}@keyframes jbPulse{from{transform:scale(1.6)}}.inst{margin:4px 0;padding-left:22px;display:grid;gap:8px;line-height:1.45}.cpt-g{font:700 12px var(--cond);background:rgba(233,196,106,.2);color:#e9c46a;border-radius:99px;padding:1px 7px;margin-left:4px}
+.tu-rate{color:#ff9a90}.t-lexique{--tc:#e9c46a;--tb:#e9c46a}
+#lx-q{width:100%;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--t);background:var(--bg);color:var(--ink);font-size:15px}
+.lx-liste{display:grid;gap:6px;max-height:56vh;overflow:auto;padding-right:4px}.lx{padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.lx-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}.lx-t b{font:700 16px var(--cond);color:#e9c46a}.lx-en{color:var(--doux);font-size:12.5px;font-style:italic}
+.lx-o{font-size:11.5px;color:var(--moi);border:1px solid rgba(95,224,210,.4);border-radius:99px;padding:0 7px}.lx-s{font-size:11px;color:var(--doux);border:1px solid rgba(255,255,255,.2);border-radius:99px;padding:0 7px}
+.lx p{margin:3px 0 0;font-size:14px;line-height:1.4}
+html.tel .lx-liste{max-height:none}html.tel .lx{padding:6px 10px}html.tel .lx p{font-size:13px}html.tel #fc:has(#lx-q)>.aide{display:none}html.tel #lx-q{min-height:36px;font-size:14px}
+html.tel.paysage .lx-liste{grid-template-columns:1fr 1fr}#b-journal{position:relative}.jbadge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--adv);color:#fff;font:700 11px/18px var(--cond);text-align:center;box-shadow:0 0 0 2px var(--bg)}.jbadge.pulse{animation:jbPulse .5s ease-out}@keyframes jbPulse{from{transform:scale(1.6)}}.inst{margin:4px 0;padding-left:22px;display:grid;gap:8px;line-height:1.45}.cpt-g{font:700 12px var(--cond);background:rgba(233,196,106,.2);color:#e9c46a;border-radius:99px;padding:1px 7px;margin-left:4px}
 .lc-prog{position:relative;height:22px;background:rgba(255,255,255,.08);border-radius:11px;overflow:hidden;margin:6px 0 10px}.lc-prog div{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#e9c46a,#5fe0d2)}.lc-prog span{position:relative;display:block;text-align:center;font:700 13px/22px var(--cond);color:#fff;text-shadow:0 1px 2px #000}
 .lc-liste{display:grid;gap:6px;max-height:62vh;overflow:auto;padding-right:4px}.lc-mod{margin:10px 0 2px;font:700 14px var(--cond);color:#e9c46a;text-transform:uppercase;letter-spacing:.05em}
 .lc{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;text-align:left;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;min-height:56px}
@@ -1412,8 +1420,8 @@ const MC_FR = {
   unique: ['Unique', () => 'Votre deck ne peut contenir qu’une carte de ce nom.'],
   disarm: ['Désarmer', (n) => `Quand j'attaque, donnez -${n || 1} force ce tour-ci à une unité ennemie ici.`],
   deploy: ['Déployer', () => 'Jouez cet objet uniquement sur un champ de bataille. Quand un adversaire tient ce champ, tuez cet objet.'],
-  deathknell: ['Glas'], legion: ['Légion'], equip: ['Équiper'], buff: ['Renforcer'], stun: ['Étourdir'], mighty: ['Puissant'], flow: ['Flux'],
-  empower: ['Amplifier'], empowered: ['Amplifié'], level: ['Niveau'], repeat: ['Répéter'], predict: ['Prédire'], burn: ['Brûler'], add: ['Ajouter'],
+  deathknell: ['Râle d’agonie'], legion: ['Légion'], equip: ['Équiper'], buff: ['Renforcer'], stun: ['Étourdir'], mighty: ['Puissant'], flow: ['Flux'],
+  empower: ['Surpuissance'], empowered: ['Surpuissant'], level: ['Niveau'], repeat: ['Répéter'], predict: ['Prédire'], burn: ['Brûler'], add: ['Ajouter'],
   'show off': ['Exhiber'], recall: ['Rappel'],
 };
 const RUNE_FR = { fury: 'Fureur', calm: 'Calme', mind: 'Esprit', body: 'Corps', chaos: 'Chaos', order: 'Ordre' };
@@ -3563,7 +3571,7 @@ function texteFiche(c) {
   if (m.accelerer) k.push('Accélérer : +1 énergie et +1 puissance pour arriver prête');
   if (m.ganking) k.push('Ganking : peut aller d’un champ à un autre');
   if (m.pret) k.push('Arrive prête');
-  if (m.deflect) k.push('Déviation : l’adversaire paie 1 rune de plus pour la cibler');
+  if (m.deflect) k.push('Renvoi : l’adversaire paie 1 puissance de plus pour la cibler');
   if (m.arriere) k.push('Arrière-garde : prend les dégâts en dernier');
   if (m.embuscade) k.push('Embuscade : jouable pendant un duel, comme une Réaction, sur un champ où tu as des unités');
   if (m.reaction && c.type === 'unite') k.push('Réaction : jouable pendant un duel, dans ta base ou sur un champ que tu contrôles');
@@ -4058,6 +4066,96 @@ function leconReussie() {
   }, 600);
 }
 
+
+// ---------- Lexique : tous les mots-clés et termes de Riftbound ----------
+// o: nom français officiel (cartes françaises) ; sinon traduction du simulateur. s: set d'apparition.
+const LEXIQUE = [
+  // Bases du jeu
+  { g: 'base', fr: 'Points et victoire', en: 'Points', d: 'Le premier joueur à 8 points gagne. On marque en conquérant un champ de bataille ou en le tenant au début de son tour.' },
+  { g: 'base', fr: 'Point final', en: 'Final point', d: 'Le 8e point ne peut pas venir d’une conquête, sauf si tu as déjà marqué sur tous les autres champs ce tour-ci. Sinon tu pioches 1 carte à la place.' },
+  { g: 'base', fr: 'Énergie', en: 'Energy', d: 'Le chiffre en haut à gauche d’une carte. Chaque rune que tu épuises donne 1 énergie.' },
+  { g: 'base', fr: 'Puissance (coût)', en: 'Power', d: 'Le coût coloré d’une carte. Pour le payer, tu recycles une rune du bon domaine (elle retourne sous ta pile de runes). Dans ce simulateur, « puissance » désigne toujours ce coût.' },
+  { g: 'base', fr: 'Force', en: 'Might', o: 'Puissance', d: 'Le chiffre d’une unité : ce qu’elle inflige au combat et les dégâts qu’elle peut encaisser. Sur les cartes françaises officielles, la force s’appelle « puissance » ; le simulateur dit « force » pour ne pas la confondre avec le coût.' },
+  { g: 'base', fr: 'Runes et canalisation', en: 'Runes · Channel', d: 'Tes ressources. Au début de chaque tour, tu canalises 2 nouvelles runes de ta réserve. Une rune épuisée se redresse au tour suivant.' },
+  { g: 'base', fr: 'Domaines', en: 'Domains', d: 'Les 6 couleurs du jeu : Fureur (rouge), Calme (vert), Esprit (bleu), Corps (orange), Chaos (violet), Ordre (jaune). Ta légende fixe les domaines de ton deck.' },
+  { g: 'base', fr: 'Légende', en: 'Legend', d: 'Toujours en jeu dès le départ, elle n’est pas une unité. Elle donne une capacité et fixe tes domaines.' },
+  { g: 'base', fr: 'Champion choisi', en: 'Chosen Champion', d: 'Une unité champion de ta légende, mise de côté au départ : tu peux la jouer à tout moment pendant ton tour, comme si elle était dans ta main.' },
+  { g: 'base', fr: 'Base', en: 'Base', d: 'Ta zone de départ : tes unités y arrivent quand tu les joues, et tes équipements y sont posés.' },
+  { g: 'base', fr: 'Champ de bataille', en: 'Battlefield', d: 'Les zones centrales à conquérir. Chacun a sa propre capacité.' },
+  { g: 'base', fr: 'Mulligan', en: 'Mulligan', d: 'Au début de la partie, tu peux renvoyer jusqu’à 2 cartes de ta main de départ dans ton deck et en piocher autant.' },
+  // Le tour et les actions
+  { g: 'tour', fr: 'Épuiser / redresser', en: 'Exhaust · Ready', o: 'Épuiser · Préparer', d: 'Une carte épuisée est tournée de côté et ne peut plus servir ce tour. Elle se redresse au début de ton tour suivant.' },
+  { g: 'tour', fr: 'Déplacer', en: 'Move', d: 'Une unité prête peut s’épuiser pour aller de ta base à un champ, ou d’un champ à ta base. Plusieurs unités peuvent bouger ensemble.' },
+  { g: 'tour', fr: 'Conquérir', en: 'Conquer', d: 'Prendre le contrôle d’un champ de bataille. Rapporte 1 point (une fois par champ et par tour).' },
+  { g: 'tour', fr: 'Tenir', en: 'Hold', o: 'Occuper', d: 'Contrôler un champ au début de ton tour. Chaque champ tenu rapporte 1 point.' },
+  { g: 'tour', fr: 'Duel', en: 'Showdown', o: 'Confrontation', d: 'Ouvert quand tu arrives sur un champ que tu ne contrôles pas. Les joueurs jouent à tour de rôle des Actions et Réactions ; quand les deux passent d’affilée, le combat a lieu (ou le champ est pris s’il est vide).' },
+  { g: 'tour', fr: 'Focus', en: 'Focus', d: 'Pendant un duel, le joueur qui a le focus peut jouer une Action ou une Réaction, ou passer. L’attaquant l’a en premier.' },
+  { g: 'tour', fr: 'Chaîne', en: 'Chain', d: 'Les sorts en attente de résolution. Chacun peut répondre avec une Réaction ; la chaîne se résout du dernier sort au premier.' },
+  { g: 'tour', fr: 'Combat', en: 'Combat', d: 'Chaque camp additionne sa force et l’inflige à l’adversaire. Une unité meurt quand ses dégâts atteignent sa force. Si les deux camps survivent, les attaquants rentrent à la base.' },
+  { g: 'tour', fr: 'Dégâts', en: 'Damage', d: 'Ils restent sur l’unité jusqu’à la fin du tour, puis s’effacent.' },
+  { g: 'tour', fr: 'Tuer', en: 'Kill', o: 'Éliminer', d: 'Envoyer une unité ou un équipement à la défausse. Déclenche son Râle d’agonie s’il en a un.' },
+  { g: 'tour', fr: 'Bannir', en: 'Banish', d: 'Retirer une carte de la partie : elle ne va pas à la défausse et ne reviendra pas (sauf effet précis).' },
+  { g: 'tour', fr: 'Recycler', en: 'Recycle', d: 'Mettre une carte sous son deck (ou une rune sous sa pile de runes).' },
+  { g: 'tour', fr: 'Rappeler', en: 'Recall', d: 'Renvoyer une unité dans sa base sans que ce soit un déplacement.' },
+  { g: 'tour', fr: 'Jeton', en: 'Token', d: 'Une unité créée par un effet (Recrue, Sprite, Méca…). Elle n’existe pas dans un deck et disparaît si elle quitte le plateau.' },
+  { g: 'tour', fr: 'XP (expérience)', en: 'Experience', d: 'Points que gagne un joueur grâce à Chasse et à d’autres effets. Ils débloquent les capacités Niveau.' },
+  // Rapidité
+  { g: 'vitesse', fr: 'Action', en: 'Action', o: 'Action', d: 'Se joue pendant ton tour, ou pendant un duel quand tu as le focus (même sur le tour de l’adversaire).' },
+  { g: 'vitesse', fr: 'Réaction', en: 'Reaction', o: 'Réaction', d: 'Se joue à tout moment, même pendant le tour adverse et avant qu’un sort se résolve, pour y répondre.' },
+  { g: 'vitesse', fr: 'Caché', en: 'Hidden', o: 'Caché', d: 'Pose la carte face cachée sur un champ que tu contrôles en payant 1 puissance au choix. À partir du tour suivant, elle a Réaction et se joue sans payer son coût de base. Si tu perds le champ, elle est défaussée.' },
+  { g: 'vitesse', fr: 'Embuscade', en: 'Ambush', o: 'Embuscade', d: 'L’unité peut être jouée comme une Réaction sur un champ de bataille où tu as des unités : idéal pendant le duel d’une attaque adverse.' },
+  // Combat
+  { g: 'combat', fr: 'Assaut X', en: 'Assault X', o: 'Assaut', d: '+X force quand l’unité attaque. Plusieurs Assaut s’additionnent.' },
+  { g: 'combat', fr: 'Bouclier X', en: 'Shield X', o: 'Protection', d: '+X force quand l’unité défend. Plusieurs Bouclier s’additionnent.' },
+  { g: 'combat', fr: 'Tank', en: 'Tank', o: 'Tank', d: 'L’unité doit recevoir les dégâts mortels avant tes autres unités qui n’ont pas Tank.' },
+  { g: 'combat', fr: 'Arrière-garde', en: 'Backline', d: 'L’unité reçoit les dégâts mortels après tes autres unités qui n’ont pas Arrière-garde.' },
+  { g: 'combat', fr: 'Ganking', en: 'Ganking', o: 'Gank', d: 'L’unité peut se déplacer directement d’un champ de bataille à un autre (sans repasser par la base).' },
+  { g: 'combat', fr: 'Renvoi X', en: 'Deflect X', d: 'Pour choisir l’unité avec un sort ou une capacité, l’adversaire doit payer X puissance au choix de plus.' },
+  { g: 'combat', fr: 'Désarmer X', en: 'Disarm X', s: 'Radiance', d: 'Quand l’unité attaque, une unité ennemie sur ce champ reçoit -X force pour ce tour.' },
+  { g: 'combat', fr: 'Étourdir', en: 'Stun', o: 'Étourdir', d: 'Une unité étourdie n’inflige aucun dégât de combat ce tour (mais il faut toujours lui infliger toute sa force pour la tuer). L’effet s’arrête en fin de tour.' },
+  { g: 'combat', fr: 'Puissant', en: 'Mighty', d: 'Une unité est Puissante tant qu’elle a 5 de force ou plus, même temporairement.' },
+  // Arrivée en jeu et capacités
+  { g: 'unite', fr: 'Accélérer', en: 'Accelerate', d: 'En jouant l’unité, tu peux payer 1 énergie et 1 puissance de son domaine en plus pour qu’elle arrive prête (elle peut bouger tout de suite).' },
+  { g: 'unite', fr: 'Râle d’agonie', en: 'Deathknell', d: 'Effet qui se déclenche quand la carte est tuée et va à la défausse.' },
+  { g: 'unite', fr: 'Légion', en: 'Legion', d: 'Bonus actif si tu as déjà joué une autre carte de ton deck principal ce tour-ci.' },
+  { g: 'unite', fr: 'Temporaire', en: 'Temporary', o: 'Temporaire', d: 'La carte est tuée au début de ton prochain tour, avant le score.' },
+  { g: 'unite', fr: 'Vision', en: 'Vision', o: 'Vision', d: 'Quand tu joues la carte, tu peux Prédire : regarder la carte du dessus de ton deck et la recycler si tu veux.' },
+  { g: 'unite', fr: 'Chasse X', en: 'Hunt X', o: 'Chasse', s: 'Unleashed', d: 'Quand l’unité conquiert ou tient un champ, tu gagnes X XP.' },
+  { g: 'unite', fr: 'Niveau N', en: 'Level N', s: 'Unleashed', d: 'Capacité active tant que tu as au moins N XP.' },
+  { g: 'unite', fr: 'Surpuissance', en: 'Empower', s: 'Vendetta', d: 'Capacité payante qui rend la carte Surpuissante ; utilisable seulement si elle ne l’est pas déjà (sauf mention contraire). Dans le simulateur : touche l’unité puis « ⚡ Surpuissance ».' },
+  { g: 'unite', fr: 'Surpuissant', en: 'Empowered', s: 'Vendetta', d: 'Tant que la carte est Surpuissante, elle gagne la capacité indiquée. Un badge ⚡ l’indique sur le plateau.' },
+  { g: 'unite', fr: 'Flux', en: 'Flow', s: 'Vendetta', d: 'La carte peut être jouée depuis ta défausse en payant son coût de Flux, puis elle est bannie.' },
+  { g: 'unite', fr: 'Exhiber', en: 'Show Off', s: 'Radiance', d: 'En jouant la carte, tu peux révéler une carte qui convient de ta main, ou choisir une de tes cartes en jeu, pour débloquer son effet bonus.' },
+  { g: 'unite', fr: 'Unique', en: 'Unique', d: 'Règle de construction : ton deck ne peut contenir qu’un seul exemplaire de cette carte.' },
+  // Sorts, équipements, effets
+  { g: 'effet', fr: 'Répétition', en: 'Repeat', o: 'Répétition', d: 'Coût supplémentaire facultatif : si tu le paies, l’effet du sort se produit une deuxième fois (tu peux faire d’autres choix).' },
+  { g: 'effet', fr: 'Équiper', en: 'Equip', o: 'Équiper', d: 'Capacité d’un équipement : paie son coût pour l’attacher à une de tes unités, qui gagne son bonus.' },
+  { g: 'effet', fr: 'Dégainer', en: 'Quick-Draw', o: 'Dégainer', d: 'L’équipement a Réaction, et quand tu le joues il s’attache directement à une de tes unités.' },
+  { g: 'effet', fr: 'Maître d’armes', en: 'Weaponmaster', o: 'Expert en armes', d: 'Quand tu joues l’unité, tu peux y attacher un de tes équipements en payant son coût d’Équiper avec 1 puissance de moins.' },
+  { g: 'effet', fr: 'Déployer', en: 'Deploy', s: 'Radiance', d: 'L’équipement se joue uniquement sur un champ de bataille et y donne ses effets ; il est tué si un adversaire tient ce champ.' },
+  { g: 'effet', fr: 'Renforcer', en: 'Buff', o: 'Buffer', d: 'Pose un marqueur de renfort (+1 force) sur une unité. Une unité ne peut en avoir qu’un seul.' },
+  { g: 'effet', fr: 'Prédire X', en: 'Predict X', o: 'Prédiction', d: 'Regarde les X cartes du dessus de ton deck ; recycle celles que tu veux et remets les autres dans l’ordre de ton choix.' },
+  { g: 'effet', fr: 'Brûler X', en: 'Burn X', s: 'Vendetta', d: 'Met les X cartes du dessus du deck visé dans la défausse de son propriétaire.' },
+  { g: 'effet', fr: 'Ajouter', en: 'Add', d: 'Ajoute immédiatement de l’énergie ou de la puissance à ta réserve, sans passer par la chaîne.' },
+];
+const GROUPES_LEX = { tout: 'Tout', base: 'Bases', tour: 'Le tour', vitesse: 'Rapidité', combat: 'Combat', unite: 'Unités', effet: 'Sorts et objets' };
+function ouvrirLexique(cherche = '') {
+  let groupe = 'tout';
+  feuille(`<h2>📚 Lexique</h2><p class="aide">Tous les mots-clés et termes de Riftbound expliqués simplement. Les noms en anglais sont ceux imprimés sur les cartes anglaises ; « FR officiel » donne le nom sur les cartes françaises quand il diffère.</p>
+    <input type="search" id="lx-q" placeholder="Rechercher un mot-clé (ex. Tank, Gank, Caché…)" value="${esc(cherche)}" autocomplete="off">
+    <div class="jfiltres" id="lx-g">${Object.entries(GROUPES_LEX).map(([k, t]) => `<button class="puce ${k === 'tout' ? 'on' : ''}" data-g="${k}">${t}</button>`).join('')}</div>
+    <div class="lx-liste" id="lx-l"></div><div class="boutons"><button class="discret" data-fermer>Fermer</button></div>`);
+  const sansAcc = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const majL = () => {
+    const q = sansAcc($('#lx-q').value.trim());
+    const L = LEXIQUE.filter((e) => (groupe === 'tout' || e.g === groupe) && (!q || sansAcc(`${e.fr} ${e.en} ${e.o || ''} ${e.d}`).includes(q)));
+    $('#lx-l').innerHTML = L.length ? L.map((e) => `<div class="lx"><div class="lx-t"><b>${esc(e.fr)}</b><span class="lx-en">${esc(e.en)}</span>${e.o && e.o !== e.fr ? `<span class="lx-o">FR officiel : ${esc(e.o)}</span>` : ''}${e.s ? `<span class="lx-s">${esc(e.s)}</span>` : ''}</div><p>${esc(e.d)}</p></div>`).join('')
+      : '<p class="aide">Aucun mot-clé ne correspond.</p>';
+  };
+  $('#lx-q').addEventListener('input', majL);
+  $('#lx-g').querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { groupe = b.dataset.g; $('#lx-g').querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x === b)); majL(); }));
+  majL();
+}
 // ---------- Puzzles d'entraînement ----------
 // Chaque puzzle part d'une vraie partie (decks Garen contre Lux), puis on dispose le plateau.
 // cotes : 'A' = premier champ, 'B' = second. L'IA n'a aucune carte en main : seule ta lecture du plateau compte.
@@ -4747,10 +4845,11 @@ function ouvrirJournal() {
 }
 $('#b-journal').onclick = ouvrirJournal;
 $('#b-menu').onclick = () => {
-  feuille(`<h2>Pause</h2><label style="display:grid;gap:6px">Volume des sons : <b id="p-vol-v">${Math.round(VOL * 100)} %</b><input type="range" id="p-vol" min="0" max="100" step="5" value="${Math.round(VOL * 100)}"></label><div class="boutons"><button class="principal" data-fermer>Reprendre</button><button class="secondaire" id="p-options">⚙️ Options</button><button class="secondaire" id="p-tapis">🖼 Tapis de jeu</button><button class="secondaire" id="p-acc">Abandonner (retour aux decks)</button></div>`);
+  feuille(`<h2>Pause</h2><label style="display:grid;gap:6px">Volume des sons : <b id="p-vol-v">${Math.round(VOL * 100)} %</b><input type="range" id="p-vol" min="0" max="100" step="5" value="${Math.round(VOL * 100)}"></label><div class="boutons"><button class="principal" data-fermer>Reprendre</button><button class="secondaire" id="p-options">⚙️ Options</button><button class="secondaire" id="p-lexique">📚 Lexique</button><button class="secondaire" id="p-tapis">🖼 Tapis de jeu</button><button class="secondaire" id="p-acc">Abandonner (retour aux decks)</button></div>`);
   $('#p-acc').onclick = () => { fermer(); localStorage.removeItem('rb-encours'); accueil(); };
   $('#p-tapis').onclick = ouvrirTapis;
   $('#p-options').onclick = ouvrirOptions;
+  $('#p-lexique')?.addEventListener('click', () => ouvrirLexique());
   $('#p-vol').oninput = (e) => { VOL = +e.target.value / 100; $('#p-vol-v').textContent = e.target.value + ' %'; stock.ecrire('rb-vol', VOL); if (AUD) AUD.maitre.gain.value = VOL; };
   $('#p-vol').onchange = () => son('point');
 };
@@ -6700,6 +6799,7 @@ $('#t-regles').onclick = $('#t-regles2').onclick = () => ouvrirRegles();
 majProgRegles();
 $('#btn-tapis').onclick = ouvrirTapis;
 $('#t-tapis').onclick = ouvrirTapis;
+$('#t-lexique').onclick = () => ouvrirLexique();
 $('#t-hist').onclick = ouvrirHistorique;
 $('#t-puz').onclick = ouvrirPuzzles;
 $('#t-options').onclick = ouvrirOptions;
