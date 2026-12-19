@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="op-build" content="20261219152417">
+<meta name="op-build" content="20261219152718">
 <meta name="theme-color" content="#04121f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -631,6 +631,11 @@ body.sans-anim *{animation:none!important;transition:none!important}
 }
 @keyframes monte{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 body:has(#feuille:not([hidden])) #navbas{display:none!important}
+
+/* DON!! face visible : carte DON!! officielle */
+.dos-off-donf .cdon:not(.dos-don){background:var(--img-dos-donf) center/100% 100% no-repeat!important;border-color:rgba(0,0,0,.5)!important}
+.dos-off-donf .cdon:not(.dos-don)::before,.dos-off-donf .cdon:not(.dos-don) i{display:none!important}
+.dos-off-donf .cdon.r{filter:brightness(.55) saturate(.6)}
 </style>
 <script>if (globalThis.OP_VISUELS_EN) globalThis.OP_VISUELS = Object.assign(globalThis.OP_VISUELS || {}, globalThis.OP_VISUELS_EN);</script>
 </head>
@@ -5060,7 +5065,7 @@ OP.demarrerUI = function () {
   bP.onclick = () => sousMenu('Apprendre', [['t-tuto', '🎓', 'Partie guidée'], ['t-lecons', '🧩', 'Leçons et défis'], ['t-regles', '📖', 'Règles']]);
   bM.onclick = () => { const l = [['t-simu', '📊', 'Simuler un matchup'], ['t-histo', '🏆', 'Mes parties'], ['t-options', '⚙️', 'Options'], ['t-tapis', '🖼️', 'Tapis de jeu']]; const ins = $('#t-installer'); if (ins && !ins.hidden) l.push(['t-installer', '📲', 'Installer l\'appli']); sousMenu('Plus', l); };
   // dos officiels des cartes (fichiers dos/carte.webp et dos/don.webp s'ils sont présents)
-  for (const [k, f] of [['carte', OP.DOS_CARTE || 'dos/carte.webp'], ['carte-h', OP.DOS_CARTE_H || 'dos/carte-h.webp'], ['don', OP.DOS_DON || 'dos/don.webp']]) { const im = new Image(); im.onload = () => { document.documentElement.style.setProperty('--img-dos-' + k, `url("${f}")`); document.body.classList.add('dos-off-' + k); }; im.src = f; }
+  for (const [k, f] of [['carte', OP.DOS_CARTE || 'dos/carte.webp'], ['carte-h', OP.DOS_CARTE_H || 'dos/carte-h.webp'], ['don', OP.DOS_DON || 'dos/don.webp'], ['donf', OP.DOS_DONF || 'dos/don-face.webp']]) { const im = new Image(); im.onload = () => { document.documentElement.style.setProperty('--img-dos-' + k, `url("${f}")`); document.body.classList.add('dos-off-' + k); }; im.src = f; }
   $$('[data-retour]').forEach((b) => (b.onclick = () => { ecran('accueil'); rendreAccueil(); }));
   const jouer = () => { ecran('prep'); rendrePrep(); };
   $('#t-jouer').onclick = jouer; $('#t-jouer2').onclick = jouer;
