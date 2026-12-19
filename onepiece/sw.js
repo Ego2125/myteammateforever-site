@@ -1,5 +1,5 @@
 // Service worker du simulateur One Piece : appli installable, jouable hors connexion une fois les visuels vus.
-const VERSION = 'op-20261219153352';
+const VERSION = 'op-20261219153635';
 const COEUR = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const MAX_IMAGES = 3200;
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(COEUR)).then(() => self.skipWaiting())); });

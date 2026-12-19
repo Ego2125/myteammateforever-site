@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="op-build" content="20261219153352">
+<meta name="op-build" content="20261219153635">
 <meta name="theme-color" content="#04121f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3786,15 +3786,16 @@ function ouvrirOptions() {
     <div class="bloc"><h3>Visuels des cartes</h3>
       <div class="choix"><button data-vis="fr" class="${P.visuels !== 'en' ? 'on' : ''}">🇫🇷 Officiels français</button><button data-vis="en" class="${P.visuels === 'en' ? 'on' : ''}">🇬🇧 Anglais sans filigrane</button></div>
       <p class="niv-desc">Les visuels français du site officiel portent le filigrane « SAMPLE ». Les visuels anglais (Limitless) n'en ont pas, mais le texte imprimé est en anglais ; le texte français reste affiché dans le zoom. Les cartes sorties seulement en anglais utilisent toujours le visuel anglais.</p></div>
+    ${document.querySelector('meta[name="op-build"]') ? `<div class="bloc"><h3>Visuels hors connexion</h3><p class="niv-desc">Télécharge d'un coup les ${Object.keys(OP.CARTES).length} visuels (environ 50 Mo pour les français, plus les cartes anglaises) : ensuite tout s'affiche instantanément, même sans réseau. À faire de préférence en Wi-Fi.</p><div class="boutons" style="justify-content:flex-start"><button id="opt-toutvis">📥 Tout télécharger</button></div><div id="opt-prog" class="niv-desc"></div></div>` : ''}
     <div class="bloc"><h3>Format par défaut</h3>
       <div class="choix"><button data-fmt="standard" class="${OP.FORMAT === 'standard' ? 'on' : ''}">Standard</button><button data-fmt="extra" class="${OP.FORMAT === 'extra' ? 'on' : ''}">Extra Regulation</button></div>
       <p class="niv-desc">Standard : cartes à icône de bloc 2 ou plus (depuis le 1er avril 2026), plus les exceptions officielles (réimpressions PRB-02, bloc X). Extra : toutes les cartes. Liste d'interdictions commune aux deux formats.</p></div>
     <div class="bloc"><h3>Paiement des coûts DON!! -X</h3>
       <div class="choix"><button data-dmx="auto" class="${P.donMoins !== 'choix' ? 'on' : ''}">Automatique (DON!! non données d'abord)</button><button data-dmx="choix" class="${P.donMoins === 'choix' ? 'on' : ''}">Je choisis chaque fois</button></div></div>
     <div class="bloc"><h3>Mes données</h3><p class="niv-desc">Decks, historique, médailles, réglages et dernière partie : sauvegarde-les dans un fichier pour les retrouver sur un autre ordinateur ou navigateur.</p><div class="boutons" style="justify-content:flex-start"><button class="secondaire" id="opt-exp">💾 Exporter mes données</button><button class="secondaire" id="opt-imp">📂 Importer</button></div></div>
-    ${document.querySelector('meta[name="op-build"]') ? `<div class="bloc"><h3>Visuels hors connexion</h3><p class="niv-desc">Télécharge d'un coup les ${Object.keys(OP.CARTES).length} visuels (environ 50 Mo pour les français, plus les cartes anglaises) : ensuite tout s'affiche instantanément, même sans réseau. À faire de préférence en Wi-Fi.</p><div class="boutons" style="justify-content:flex-start"><button id="opt-toutvis">📥 Tout télécharger</button></div><div id="opt-prog" class="niv-desc"></div></div>` : ''}
     <div class="bloc"><h3>Animations</h3>
       <div class="choix"><button data-anim="1" class="${P.anim !== false ? 'on' : ''}">Activées</button><button data-anim="0" class="${P.anim === false ? 'on' : ''}">Réduites</button></div></div>
+    <p class="niv-desc" style="text-align:center;opacity:.7">Version ${(document.querySelector('meta[name="op-build"]') || {}).content || 'PC'}</p>
     <div class="boutons"><button class="principal" data-fermer>Fermer</button></div>`);
   $('#opt-exp').onclick = exporterDonnees; $('#opt-imp').onclick = importerDonnees;
   const tv = $('#opt-toutvis'); if (tv) tv.onclick = async () => {
