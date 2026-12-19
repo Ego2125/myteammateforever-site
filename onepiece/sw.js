@@ -1,5 +1,5 @@
 // Service worker du simulateur One Piece : appli installable, jouable hors connexion une fois les visuels vus.
-const VERSION = 'op-20261219154728';
+const VERSION = 'op-20261219162633';
 const COEUR = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const MAX_IMAGES = 3200;
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(COEUR)).then(() => self.skipWaiting())); });
@@ -15,7 +15,7 @@ self.addEventListener('fetch', (e) => {
   }
   // Fichiers de l'appli : réseau d'abord (mises à jour), cache si hors ligne
   if (url.origin === location.origin) {
-    e.respondWith(fetch(req, { cache: 'no-cache' }).then((r) => { if (r.ok && !url.search) { const c = r.clone(); caches.open(VERSION).then((k) => k.put(req, c)); } return r; })
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then((r) => { const nav = req.mode === 'navigate'; if (r.ok && (!url.search || nav)) { const c = r.clone(); caches.open(VERSION).then((k) => k.put(nav ? url.origin + url.pathname : req, c)); } return r; })
       .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))));
     return;
   }
