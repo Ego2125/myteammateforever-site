@@ -1,5 +1,5 @@
 // Service worker du simulateur Gundam : appli installable, jouable hors connexion une fois les visuels vus.
-const VERSION = 'gd-20261219192220';
+const VERSION = 'gd-20261219192547';
 const COEUR = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const MAX_IMAGES = 3200;
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(COEUR)).then(() => self.skipWaiting())); });

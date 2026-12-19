@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#080d18">
 <title>Simulateur Gundam Card Game</title>
-<meta name="gd-build" content="20261219192220">
+<meta name="gd-build" content="20261219192547">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -792,7 +792,7 @@ body[data-ecran="accueil"] #bandeau-maj{display:none}
 .cfac .co{text-shadow:0 0 3px #000,0 0 2px #000,0 1px 2px #000}
 
 .vf{box-sizing:border-box}
-.vf.vh{top:65.2%;bottom:auto;min-height:7.9%;left:7.5%;right:7.6%;justify-content:center}
+.vf.vh{top:auto;bottom:26.7%;left:7.5%;right:7.6%;justify-content:center}
 .vf.vb{top:83.9%;bottom:0;left:6.1%;right:22.9%;border-radius:0;line-height:1.28;background:#0a0f1b;padding:1cqw 1.8cqw}
 .vf.vc{bottom:2.6%;left:5%;right:7.8%}
 .vf.vc.vd{bottom:12.2%}
@@ -2574,7 +2574,8 @@ const n = tx.length; let t = n > 520 ? 2.55 : n > 400 ? 2.85 : n > 280 ? 3.15 : 
   if (k.k === 'P') { // Pilote : le Burst a son bandeau, l'effet est sous le nom
     const L = tx.split('\n'), H = /^(【Burst】|Le nom de cette carte)/, haut = L.filter((l) => H.test(l)), bas = L.filter((l) => !H.test(l));
     t = [3.5, 3.2, 2.9, 2.65, 2.4].find((t) => bas.reduce((a, l) => a + Math.max(1, Math.ceil(l.length * t * .49 / 66)), 0) * t * 1.28 <= 19.5) || 2.3;
-    return (haut.length ? boite('vh', haut.length > 1 || haut[0].length > 75 ? 2.7 : 3.3, 0, `<div>${formater(haut.join('\n'))}</div>`) : '') + (bas.length ? boite('vb', t, 0, `<div>${formater(bas.join('\n'))}</div>`) : '');
+    const nEn = (k.en || '').split('\n').filter((l) => /^(【Burst】|This card.s name)/.test(l)).reduce((a, l) => a + Math.ceil(l.length / 62), 0);
+    return (haut.length ? boite('vh', haut.length > 1 || haut[0].length > 75 ? 3 : 3.3, (8 + Math.max(0, nEn - 1) * 2.7).toFixed(1), `<div>${formater(haut.join('\n'))}</div>`) : '') + (bas.length ? boite('vb', t, 0, `<div>${formater(bas.join('\n'))}</div>`) : '');
   }
   if (k.k === 'C') { const dbl = /【Pilote】\[/.test(k.tx); return boite(dbl ? 'vc vd' : 'vc', t, dbl ? 21.2 : 27, `<b>${esc(k.n)}</b><div>${formater(tx)}</div>`); }
   return boite('', t, Math.min(60, 8.5 + lignes * 2.95).toFixed(1), `<b>${esc(k.n)}</b><div>${formater(tx)}</div>`);
@@ -2721,7 +2722,7 @@ function ajusterVF(racine) {
     const H = z.clientHeight; if (!H) continue;
     for (const b of $$('.vf', z)) {
       let t = parseFloat(b.style.getPropertyValue('--t')) || 3.5;
-      const trop = () => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1 || (b.classList.contains('vh') ? b.offsetHeight > H * .099 : b.offsetTop < H * .34);
+      const trop = () => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1 || (b.classList.contains('vh') ? b.offsetHeight > Math.max(H * .1, H * (parseFloat(b.style.minHeight) || 0) / 100 + 1) : b.offsetTop < H * .34);
       for (let n = 0; n < 30 && t > 1.7 && trop(); n++) { t -= .1; b.style.setProperty('--t', t.toFixed(2) + 'cqw'); }
     }
   }
