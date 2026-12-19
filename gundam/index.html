@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#080d18">
 <title>Simulateur Gundam Card Game</title>
-<meta name="gd-build" content="20261219190144">
+<meta name="gd-build" content="20261219191615">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -689,12 +689,6 @@ body[data-ecran="accueil"] #bandeau-maj{display:none}
 #apercu .zt{font-size:14px;line-height:1.4;overflow:hidden;background:rgba(0,0,0,.25);border-radius:10px;padding:8px 10px;white-space:pre-line}
 #apercu .z-en{font-size:12px;opacity:.75;margin:0;max-height:10dvh;overflow:hidden}
 #apercu .alerte{font-size:12px}
-@media (orientation:landscape) and (max-height:560px){
-  #apercu .ap-corps{width:min(96vw,820px);flex-direction:row;align-items:flex-start;column-gap:14px}
-  #apercu .zi{flex:0 0 auto}#apercu .zi img{height:86dvh}
-  #apercu .ap-txt{flex:1}
-  #apercu .zt{max-height:54dvh;font-size:14px}
-}
 @keyframes apIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 
 /* =====================================================================
@@ -760,12 +754,10 @@ body[data-ecran="accueil"] #bandeau-maj{display:none}
 .vf{position:absolute;left:5.4%;right:6.4%;bottom:11.6%;z-index:3;padding:1.4cqw 2.2cqw 1.6cqw;background:linear-gradient(180deg,rgba(10,15,27,.94),rgba(10,15,27,.98));border-top:.7cqw solid var(--c);color:#fff;font-size:var(--t);line-height:1.32;white-space:pre-line;display:flex;flex-direction:column;border-radius:1cqw}
 .vf>b{display:block;text-align:center;font:700 4.4cqw/1.15 var(--titre);margin-bottom:.8cqw}
 .vf .kw{padding:0 .35em;border-radius:.3em;font-size:.94em;margin:0}
-#apercu .zcarte{height:min(58dvh,600px);width:auto;max-width:86vw}
 #apercu .zi .zcarte img{width:100%;height:100%;max-width:none;border-radius:0;box-shadow:none;object-fit:cover;aspect-ratio:auto}
 #apercu .ap-corps{background:linear-gradient(170deg,rgba(26,40,69,.98),rgba(10,16,30,.98));border-color:var(--ligne2)}
-#apercu .zt{max-height:24dvh;overflow:hidden}#apercu details{display:none}
+#apercu details{display:none}
 .zm.lien{color:#9fe4ff}
-@media (orientation:landscape) and (max-height:560px){#apercu .zcarte{height:88dvh}}
 .ld-t{font:700 12px var(--titre);color:var(--cyan);margin-top:8px;letter-spacing:.06em;text-transform:uppercase}
 /* téléphone en portrait : 2 rangées de 3 Unités, cartes plus grandes */
 #plateau.etroit{--hw:calc(var(--cw)*1.04);--hh:calc(var(--ch)*1.04)}
@@ -805,6 +797,18 @@ body[data-ecran="accueil"] #bandeau-maj{display:none}
 .vf.vc{bottom:2.6%;left:5%;right:7.8%}
 .vf.vc.vd{bottom:12.2%}
 #inst-haut{display:block;width:100%;max-width:520px;margin:14px auto 4px}#inst-haut[hidden]{display:none}
+
+/* aperçu au doigt : tailles posées par ajusterApercu() */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#apercu .ap-corps{width:min(94vw,430px);max-height:calc(100dvh - 12px);box-sizing:border-box;gap:8px;align-items:center}
+#apercu .zi{flex:none;display:block}
+#apercu .zcarte{width:300px;max-width:none;height:auto}
+#apercu .ap-txt{flex:none;width:100%;gap:.3em;font-size:15px}
+#apercu h3{font-size:1.25em;line-height:1.15;overflow-wrap:anywhere}
+#apercu .zm{font-size:.84em;line-height:1.3}
+#apercu .zt{font-size:1em;line-height:1.42;max-height:none;overflow:visible;overflow-wrap:anywhere}
+#apercu .ap-corps.couche{flex-direction:row;width:min(94vw,860px);align-items:center;gap:14px}
+#apercu .couche .ap-txt{flex:1 1 0;width:auto;min-width:0}
 </style>
 </head>
 <body>
@@ -2554,7 +2558,7 @@ function toast(t, cls) { const z = $('#toasts'); if (!z) return; if ([...z.child
 GD.toast = toast;
 
 // ---------------------------------------------------------------- zoom
-function zoom(id) { const z = $('#zoom'); if (!z) return; const h = htmlZoom(id); if (h) z.innerHTML = h; }
+function zoom(id) { const z = $('#zoom'); if (!z) return; const h = htmlZoom(id); if (h) { z.innerHTML = h; ajusterVF(z); } }
 function htmlZoom(id) {
   const k = K(id); if (!k) return '';
   const infos = [CATFR[k.k] + (k.jeton ? ' (jeton)' : ''), COULFR[k.col] || '', k.lv != null ? `Niv. ${k.lv}` : '', k.c != null ? `coût ${k.c}` : '', k.ap != null || k.hp != null ? (k.k === 'P' || k.k === 'C' ? `AP+${k.ap || 0} HP+${k.hp || 0}` : `AP ${k.ap || 0} · HP ${k.hp || 0}`) : ''].filter(Boolean).join(' · ');
@@ -2568,13 +2572,39 @@ function zoomVide() { const z = $('#zoom'); if (z) z.innerHTML = '<div class="zv
 function zcarteVide() {}
 // ---------------------------------------------------------------- aperçu en grand : doigt maintenu sur une carte, relâcher pour fermer
 const APERCU = { actif: false, t: null, x0: 0, y0: 0, id: null, tactile: false, bloqueClic: false };
+// texte français posé sur la carte : on réduit la police tant que la boîte déborde (mesuré, pas estimé)
+function ajusterVF(racine) {
+  for (const z of $$('.zcarte', racine)) {
+    const H = z.clientHeight; if (!H) continue;
+    for (const b of $$('.vf', z)) {
+      let t = parseFloat(b.style.getPropertyValue('--t')) || 3.5;
+      const trop = () => b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1 || (b.classList.contains('vh') ? b.offsetHeight > H * .099 : b.offsetTop < H * .34);
+      for (let n = 0; n < 30 && t > 1.7 && trop(); n++) { t -= .1; b.style.setProperty('--t', t.toFixed(2) + 'cqw'); }
+    }
+  }
+}
+function ajusterApercu(a) {
+  const c = $('.ap-corps', a), tx = $('.ap-txt', a), z = $('.zcarte', a); if (!c || !z) return;
+  const W = innerWidth, H = innerHeight, paysage = W > H, maxH = H - 20;
+  c.classList.toggle('couche', paysage);
+  const dispo = Math.min(W * .94, paysage ? 860 : 430) - 26; let f = 15.5;
+  let l = paysage ? Math.min((maxH - 26) * 600 / 838, dispo * .5) : Math.min(dispo, 340);
+  const mini = paysage ? l * .8 : Math.min(150, dispo * .5);
+  const poser = () => { z.style.width = Math.floor(l) + 'px'; tx.style.fontSize = f + 'px'; };
+  const trop = () => c.scrollHeight > maxH || tx.scrollHeight > tx.clientHeight + 1 || tx.scrollWidth > tx.clientWidth + 1;
+  c.style.maxHeight = 'none'; poser();
+  for (let n = 0; n < 90 && trop(); n++) { if (!paysage && l > 220) l -= 8; else if (f > 13.5) f -= .5; else if (l > mini) l -= 8; else if (f > 10.5) f -= .5; else break; poser(); }
+  c.style.maxHeight = ''; ajusterVF(a);
+}
 function afficherApercu(id) {
   const h = htmlZoom(id); if (!h) return;
   let a = $('#apercu'); if (!a) { a = document.createElement('div'); a.id = 'apercu'; document.body.appendChild(a); }
-  if (APERCU.id !== id) { const i = h.indexOf('</div>') + 6; a.innerHTML = `<div class="ap-corps">${h.slice(0, i)}<div class="ap-txt">${h.slice(i)}</div></div>`; APERCU.id = id; }
-  a.hidden = false; APERCU.actif = true;
+  const neuf = APERCU.id !== id || a.hidden;
+  if (APERCU.id !== id) { const i = h.indexOf('<h3>'); a.innerHTML = `<div class="ap-corps">${h.slice(0, i)}<div class="ap-txt">${h.slice(i)}</div></div>`; APERCU.id = id; }
+  a.hidden = false; APERCU.actif = true; if (neuf) ajusterApercu(a);
   if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
 }
+GD.UI.apercu = afficherApercu; GD.UI.cacherApercu = () => cacherApercu();
 function cacherApercu() { clearTimeout(APERCU.t); APERCU.t = null; const a = $('#apercu'); if (a) a.hidden = true; if (APERCU.actif) { APERCU.bloqueClic = true; setTimeout(() => { APERCU.bloqueClic = false; }, 350); } APERCU.actif = false; APERCU.id = null; }
 const carteSousDoigt = (x, y) => { for (const el of document.elementsFromPoint(x, y)) { if (el.closest && el.closest('#apercu')) continue; const c = el.closest && el.closest('[data-id]'); if (c && GD.CARTES[c.dataset.id] && c.closest('#plateau, #feuille, #editeur, #prep, .bandeau')) return c.dataset.id; } return null; };
 document.addEventListener('pointerdown', (e) => {
