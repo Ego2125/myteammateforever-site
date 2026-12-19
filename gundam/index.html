@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#080d18">
 <title>Simulateur Gundam Card Game</title>
-<meta name="gd-build" content="20261219184725">
+<meta name="gd-build" content="20261219190144">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -804,6 +804,7 @@ body[data-ecran="accueil"] #bandeau-maj{display:none}
 .vf.vb{top:83.9%;bottom:0;left:6.1%;right:22.9%;border-radius:0;line-height:1.28;background:#0a0f1b;padding:1cqw 1.8cqw}
 .vf.vc{bottom:2.6%;left:5%;right:7.8%}
 .vf.vc.vd{bottom:12.2%}
+#inst-haut{display:block;width:100%;max-width:520px;margin:14px auto 4px}#inst-haut[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -819,6 +820,7 @@ body[data-ecran="accueil"] #bandeau-maj{display:none}
     </div>
     <div class="hero-cartes" id="hero-cartes" aria-hidden="true"></div>
   </header>
+  <button class="principal grand" id="inst-haut" hidden>📲 Installer l'appli</button>
   <div id="reprise"></div>
   <div id="etat-base" class="etat-base">Chargement de la base de cartes…</div>
   <h3 class="groupe-t">⚔️ Jouer</h3>
@@ -3844,12 +3846,25 @@ GD.demarrerUI = function () {
   $('#t-options').onclick = ouvrirOptions;
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const installee = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
-  const majInstall = () => { const t = $('#t-installer'); if (t) t.hidden = installee || !document.querySelector('meta[name="gd-build"]') || !(window.__installer || ios); };
+  const mobile = ios || /Android/i.test(navigator.userAgent);
+  const majInstall = () => { const cache = installee || !!globalThis.AppAndroid || !document.querySelector('meta[name="gd-build"]') || !(window.__installer || mobile); for (const s of ['#t-installer', '#inst-haut']) { const t = $(s); if (t) t.hidden = cache; } };
   addEventListener('gd-installable', majInstall); majInstall();
-  if ($('#t-installer')) $('#t-installer').onclick = async () => {
-    if (window.__installer) { window.__installer.prompt(); await window.__installer.userChoice.catch(() => {}); window.__installer = null; majInstall(); return; }
-    feuille(`<h2>📲 Installer sur iPhone / iPad</h2><ol class="st" style="line-height:1.9"><li>Ouvre cette page <b>dans Safari</b> (pas depuis Messenger ou Instagram).</li><li>Touche le bouton <b>Partager</b> (carré avec une flèche) en bas de l'écran.</li><li>Choisis <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b>.</li></ol><p class="niv-desc">L'appli s'ouvre ensuite en plein écran, comme une vraie appli. Les visuels déjà vus restent disponibles sans connexion.</p><div class="boutons"><button class="principal" data-fermer>Compris</button></div>`);
+  // Le navigateur ne propose pas toujours l'installation lui-même : on guide alors selon l'appareil.
+  const aideInstall = () => {
+    const ua = navigator.userAgent, lien = location.href.split('?')[0], ou = ios ? 'Safari' : 'Chrome'; let l;
+    if (/FBAN|FBAV|FB_IAB|Instagram|Snapchat|Line\/|MicroMessenger|TikTok|; wv\)/i.test(ua)) l = ['Tu es dans le navigateur d\'une autre appli : il ne sait pas installer.', `Touche les <b>3 points</b> (⋮ ou ⋯), puis <b>« Ouvrir dans ${ou} »</b>. Ou copie le lien ci-dessous et colle-le dans ${ou}.`, 'Là, touche à nouveau <b>« Installer l\'appli »</b>.'];
+    else if (ios) l = ['Ouvre cette page <b>dans Safari</b>.', 'Touche le bouton <b>Partager</b> (carré avec une flèche).', 'Choisis <b>« Sur l\'écran d\'accueil »</b>, puis <b>Ajouter</b>.'];
+    else if (/SamsungBrowser/i.test(ua)) l = ['Touche le menu <b>☰</b> en bas à droite.', 'Touche <b>« Ajouter la page à »</b>, puis <b>« Écran d\'accueil »</b>.'];
+    else l = ['Touche le menu <b>⋮</b> en haut à droite du navigateur.', 'Touche <b>« Installer l\'application »</b> ou <b>« Ajouter à l\'écran d\'accueil »</b>.', 'Confirme avec <b>Installer</b>.'];
+    feuille(`<h2>📲 Installer l'appli</h2><ol class="st" style="line-height:1.9">${l.map((x) => `<li>${x}</li>`).join('')}</ol><p class="niv-desc">L'icône Gundam TCG apparaît avec tes applis. Elle s'ouvre en plein écran et se met à jour toute seule.</p><div class="boutons"><button class="secondaire" id="inst-copier">Copier le lien</button><button class="principal" data-fermer>Compris</button></div>`);
+    $('#inst-copier').onclick = () => { const p = navigator.clipboard && navigator.clipboard.writeText(lien); if (p) p.then(() => toast(`Lien copié : colle-le dans ${ou}.`), () => toast(lien)); else toast(lien); };
   };
+  const installer = async () => {
+    const e = window.__installer; if (!e) return aideInstall();
+    window.__installer = null; e.prompt(); const r = await e.userChoice.catch(() => null);
+    if (r && r.outcome === 'accepted') toast('📲 Appli installée : tu la trouveras avec tes autres applis.'); majInstall();
+  };
+  for (const s of ['#t-installer', '#inst-haut']) if ($(s)) $(s).onclick = installer;
   $('#btn-son').onclick = () => { VOL = VOL ? 0 : 0.6; stock.ecrire('gd-vol', VOL); rendreAccueil(); };
   $('#sim-go').onclick = () => lancerSimu(false); $('#sim-gauntlet').onclick = () => lancerSimu(true); $('#sim-stop').onclick = () => { if (SIM) SIM.stop = true; };
   $('#histo-export').onclick = exporterDonnees; $('#histo-import').onclick = importerDonnees;
