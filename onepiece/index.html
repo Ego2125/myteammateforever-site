@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="op-build" content="20261219152718">
+<meta name="op-build" content="20261219153352">
 <meta name="theme-color" content="#04121f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3772,7 +3772,7 @@ function elCarte(c, o = {}) {
   if (o.cache) { d.innerHTML = `<div class="dos ${o.don ? 'don' : ''}"><span>${o.don ? 'DON!!' : 'ONE PIECE'}</span></div>`; delete d.dataset.id; return d; }
   const im = document.createElement('div'); im.className = 'img';
   if (K(id)) im.appendChild(facade(id));
-  const i = document.createElement('img'); i.src = IMG(id, o.grand ? 600 : 300); i.alt = ''; i.loading = 'lazy'; i.draggable = false; i.dataset.cid = id; im.appendChild(i);
+  const i = document.createElement('img'); i.src = IMG(id, o.grand ? 600 : 300); i.alt = ''; if (!P && !o.grand) i.loading = 'lazy'; i.decoding = 'async'; i.draggable = false; i.dataset.cid = id; im.appendChild(i);
   d.appendChild(im);
   return d;
 }
@@ -3792,10 +3792,16 @@ function ouvrirOptions() {
     <div class="bloc"><h3>Paiement des coûts DON!! -X</h3>
       <div class="choix"><button data-dmx="auto" class="${P.donMoins !== 'choix' ? 'on' : ''}">Automatique (DON!! non données d'abord)</button><button data-dmx="choix" class="${P.donMoins === 'choix' ? 'on' : ''}">Je choisis chaque fois</button></div></div>
     <div class="bloc"><h3>Mes données</h3><p class="niv-desc">Decks, historique, médailles, réglages et dernière partie : sauvegarde-les dans un fichier pour les retrouver sur un autre ordinateur ou navigateur.</p><div class="boutons" style="justify-content:flex-start"><button class="secondaire" id="opt-exp">💾 Exporter mes données</button><button class="secondaire" id="opt-imp">📂 Importer</button></div></div>
+    ${document.querySelector('meta[name="op-build"]') ? `<div class="bloc"><h3>Visuels hors connexion</h3><p class="niv-desc">Télécharge d'un coup les ${Object.keys(OP.CARTES).length} visuels (environ 50 Mo pour les français, plus les cartes anglaises) : ensuite tout s'affiche instantanément, même sans réseau. À faire de préférence en Wi-Fi.</p><div class="boutons" style="justify-content:flex-start"><button id="opt-toutvis">📥 Tout télécharger</button></div><div id="opt-prog" class="niv-desc"></div></div>` : ''}
     <div class="bloc"><h3>Animations</h3>
       <div class="choix"><button data-anim="1" class="${P.anim !== false ? 'on' : ''}">Activées</button><button data-anim="0" class="${P.anim === false ? 'on' : ''}">Réduites</button></div></div>
     <div class="boutons"><button class="principal" data-fermer>Fermer</button></div>`);
   $('#opt-exp').onclick = exporterDonnees; $('#opt-imp').onclick = importerDonnees;
+  const tv = $('#opt-toutvis'); if (tv) tv.onclick = async () => {
+    tv.disabled = true; const ids = Object.keys(OP.CARTES); let n = 0; const prog = $('#opt-prog');
+    for (let i = 0; i < ids.length; i += 8) { await precharger(ids.slice(i, i + 8)); n = Math.min(ids.length, i + 8); if (prog && prog.isConnected) prog.textContent = `${n} / ${ids.length} visuels…`; }
+    if (prog && prog.isConnected) prog.textContent = `✔ ${ids.length} visuels gardés sur l'appareil.`; toast('Tous les visuels sont téléchargés.');
+  };
   $$('#feuille-corps [data-vis],#feuille-corps [data-fmt],#feuille-corps [data-dmx],#feuille-corps [data-anim]').forEach((b) => (b.onclick = () => {
     if (b.dataset.vis) { P.visuels = b.dataset.vis; }
     else if (b.dataset.fmt) { PREP.format = OP.FORMAT = b.dataset.fmt; sauverPrep(); }
@@ -4009,6 +4015,26 @@ async function ctlHumain(G, pi, req) {
   return new Promise((res) => { P.req = req; rendre(); ouvrirChoix(G, pi, req, (v) => { P.req = null; res(v); }); });
 }
 
+// ---------------------------------------------------------------- préchargement des visuels (affichage immédiat)
+const PRECH = new Map();
+function idsDeck(d) { return d ? [d.leader, ...Object.keys(d.main || {})] : []; }
+function precharger(ids) {
+  const r = [];
+  for (const id of ids) {
+    const u = IMG(id); if (!u || u.startsWith('data:') || PRECH.has(u)) { if (PRECH.has(u)) r.push(PRECH.get(u)); continue; }
+    const im = new Image(); im.decoding = 'async'; const pr = new Promise((ok) => { im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(ok); }; im.onerror = ok; });
+    im.src = u; PRECH.set(u, pr); r.push(pr);
+  }
+  return Promise.all(r);
+}
+OP.precharger = precharger;
+// en arrière-plan : visuels des decks de tournoi et des decks perso, sans gêner le reste
+function prechargerFond() {
+  if (globalThis.OP_VISUELS || (navigator.connection && navigator.connection.saveData)) return;
+  const ids = [...new Set(tousDecks().flatMap(idsDeck))].filter((id) => !PRECH.has(IMG(id)));
+  let i = 0; const lot = () => { if (i >= ids.length) return; const l = ids.slice(i, i + 6); i += 6; precharger(l).then(() => (window.requestIdleCallback ? requestIdleCallback(lot, { timeout: 800 }) : setTimeout(lot, 60))); };
+  lot();
+}
 function lancerPartie(o) {
   const dm = o.deckMoi || deckParId(o.moi || PREP.moi), di = o.deckIA || deckParId(o.ia || PREP.ia);
   const niv = o.niv || PREP.niv;
@@ -4017,6 +4043,7 @@ function lancerPartie(o) {
   const humain2 = o.deux || o.revue;
   const ctls = [ctlEnreg(o.ctlMoi || ctlHumain), ctlEnreg(humain2 ? ctlHumain : OP.IA.controleur(niv))];
   const noms = o.noms || (o.deux ? ['Joueur 1', 'Joueur 2'] : ['Toi', o.nomIA || `IA ${NIVEAUX[niv]}`]);
+  const pretVis = precharger([...idsDeck(dm), ...idsDeck(di)]);
   const G = OP.nouvellePartie({ decks: [dm, di], noms, ctl: ctls, rng: mulberry(seed) });
   P = { G, niv, deckMoi: dm, deckIA: di, coach: o.tuto ? true : PREP.coach, live: !o.tuto && !o.lecon && PREP.live, tuto: !!o.tuto, lecon: o.lecon || null, vitesse: o.vitesse || PREP.vitesse || 1,
     mode: null, sel: null, resolveAction: null, debut: Date.now(), log: [], seed, rejeu: o.rejeu ? { a: o.rejeu.filter((x) => x.a).map((x) => x.a), r: o.rejeu.filter((x) => 'r' in x).map((x) => x.r), tout: o.rejeu } : null, premierOpt: o.premier, vus: new Set() };
@@ -4035,6 +4062,7 @@ function lancerPartie(o) {
   (async () => {
     try {
       if (o.intro) await new Promise((res) => { feuille(o.intro + '<div class="boutons"><button class="principal" id="intro-ok">C\'est parti !</button></div>', { modal: true }); $('#intro-ok').onclick = () => { fermerFeuille(); res(); }; });
+      if (!o.rejeu && !o.revue) await Promise.race([pretVis, delai(1500)]);
       if (o.lecon && o.lecon.installer) await o.lecon.installer(G, P);
       else await OP.demarrer(G, { premier });
       await boucle(G);
@@ -5058,6 +5086,7 @@ OP.demarrerUI = function () {
   const nb = document.createElement('nav'); nb.id = 'navbas';
   nb.innerHTML = `<button data-vers="accueil" class="on"><span>🏠</span>Accueil</button><button data-vers="prep"><span>⚔️</span>Jouer</button><button data-vers="editeur"><span>🛠️</span>Decks</button><button data-vers="lecons regles"><span>🎓</span>Apprendre</button><button data-vers="simu histo"><span>☰</span>Plus</button>`;
   document.body.appendChild(nb); document.body.dataset.ecran = 'accueil';
+  setTimeout(() => { precharger(tousDecks().map((d) => d.leader)); setTimeout(prechargerFond, 4000); }, 1500);
   const clic = (id) => { const b = $('#' + id); if (b) b.click(); };
   const sousMenu = (titre, l) => { feuille(`<h2>${titre}</h2><div class="menu-grille">${l.map(([id, ico, lab]) => `<button class="mtuile" data-t="${id}"><span>${ico}</span><b>${lab}</b></button>`).join('')}</div>`); $$('#feuille-corps [data-t]').forEach((b) => (b.onclick = () => { fermerFeuille(); clic(b.dataset.t); })); };
   const [bA, bJ, bD, bP, bM] = nb.children;
