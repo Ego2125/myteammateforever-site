@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="op-build" content="20261219162633">
+<meta name="op-build" content="20261219163319">
 <meta name="theme-color" content="#04121f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -704,6 +704,31 @@ body:has(#feuille:not([hidden])) #navbas{display:none!important}
 body[data-ecran="accueil"] #bandeau-maj{display:none}
 @keyframes majPulse{0%,100%{box-shadow:0 0 14px rgba(242,193,78,.25)}50%{box-shadow:0 0 30px rgba(242,193,78,.6)}}
 @media (max-width:520px){.maj-carte{flex-wrap:wrap}.maj-btn{width:100%;padding:12px}}
+
+/* ===================== aperçu en grand (doigt maintenu) ===================== */
+.carte,.carte img,.opt-carte,.cvie{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#plateau .carte,#plateau .cvie{touch-action:none}
+#apercu{position:fixed;inset:0;z-index:300;pointer-events:none;display:grid;place-items:center;background:rgba(2,8,16,.72);backdrop-filter:blur(3px);animation:apIn .12s ease-out}
+#apercu[hidden]{display:none}
+#apercu .ap-corps{width:min(92vw,430px);max-height:94dvh;overflow:hidden;display:flex;flex-direction:column;gap:6px;padding:10px 12px 12px;border-radius:18px;
+  background:linear-gradient(170deg,rgba(18,52,86,.98),rgba(6,22,38,.98));border:1px solid rgba(242,193,78,.55);box-shadow:0 20px 60px rgba(0,0,0,.7)}
+#apercu .zi{display:flex;justify-content:center}
+#apercu .ap-txt{display:flex;flex-direction:column;gap:6px;min-width:0}
+#apercu .zi{flex:0 1 auto;min-height:0}
+#apercu .zi img{height:min(46dvh,520px);width:auto;max-width:100%;aspect-ratio:.716;object-fit:contain;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+#apercu h3{margin:2px 0 0;font-family:var(--titre);color:var(--or);font-size:20px;text-align:center}
+#apercu .ap-txt{flex:1 1 auto;min-height:0}
+#apercu .zm{text-align:center;font-size:13px;color:var(--doux)}
+#apercu .zt{font-size:14px;line-height:1.4;overflow:hidden;background:rgba(0,0,0,.25);border-radius:10px;padding:8px 10px;white-space:pre-line}
+#apercu .z-en{font-size:12px;opacity:.75;margin:0;max-height:10dvh;overflow:hidden}
+#apercu .alerte{font-size:12px}
+@media (orientation:landscape) and (max-height:560px){
+  #apercu .ap-corps{width:min(96vw,820px);flex-direction:row;align-items:flex-start;column-gap:14px}
+  #apercu .zi{flex:0 0 auto}#apercu .zi img{height:86dvh}
+  #apercu .ap-txt{flex:1}
+  #apercu .zt{max-height:54dvh;font-size:14px}
+}
+@keyframes apIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 </style>
 <script>if (globalThis.OP_VISUELS_EN) globalThis.OP_VISUELS = Object.assign(globalThis.OP_VISUELS || {}, globalThis.OP_VISUELS_EN);</script>
 </head>
@@ -3891,18 +3916,44 @@ function toast(t, cls) { const z = $('#toasts'); if (!z) return; if ([...z.child
 OP.toast = toast;
 
 // ---------------------------------------------------------------- zoom
-function zoom(id) {
-  const k = K(id); if (!k) return;
-  const z = $('#zoom'); if (!z) return;
+function zoom(id) { const z = $('#zoom'); if (!z) return; const h = htmlZoom(id); if (h) z.innerHTML = h; }
+function htmlZoom(id) {
+  const k = K(id); if (!k) return '';
   const e = OP.EFF[id];
   const infos = [CATFR[k.k], [...k.col].map((c) => COULFR[c]).join('/'), k.k === 'L' ? `Vie ${k.c}` : (k.c != null ? `coût ${k.c}` : ''), k.p != null ? `puissance ${k.p}` : '', k.ct ? `Contre +${k.ct}` : '', (k.a || []).length ? `<${k.a.join('/')}>` : ''].filter(Boolean).join(' · ');
-  z.innerHTML = `<div class="zi"><img src="${IMG(id, 600)}" data-cid="${id}" alt=""></div><h3>${esc(k.n)}</h3><div class="zm">${esc(infos)}</div><div class="zm">${esc((k.t || []).join(' / '))} · ${id}</div>
+  return `<div class="zi"><img src="${IMG(id, 600)}" data-cid="${id}" alt=""></div><h3>${esc(k.n)}</h3><div class="zm">${esc(infos)}</div><div class="zm">${esc((k.t || []).join(' / '))} · ${id}</div>
     ${k.tradu ? `<p class="z-en">${esc(k.en || '—')}</p>` : ''}
     <div class="zt ${k.tradu ? 'fr' : ''}">${formater(k.tx) || '<i style="color:var(--pale)">Pas d\'effet.</i>'}${k.tr ? `\n<span class="kw k">Déclenchement</span> ${formater(k.tr)}` : ''}${k.tradu ? '<small class="z-tr">Traduction non officielle (carte sortie seulement en anglais)</small>' : ''}</div>
     ${horsFormat(k, 'standard') ? '<div class="zm" style="color:var(--or)">Bloc 1 : jouable en Extra Regulation uniquement.</div>' : ''}
     ${e && !e.ok ? `<div class="alerte">⚠ Une partie de l'effet de cette carte n'est pas encore appliquée automatiquement : elle joue sans cette partie.</div>` : ''}`;
 }
 function zoomVide() { const z = $('#zoom'); if (z) z.innerHTML = '<div class="zvide">Survole une carte pour la voir en grand, avec son texte officiel.<br><br>Clique sur tes cartes pour agir : jouer, attaquer, donner des DON!!, activer un effet.<br><br>Raccourcis : <b>F</b> fin du tour, <b>C</b> conseil, <b>Échap</b> annuler.</div>'; }
+// ---------------------------------------------------------------- aperçu en grand : doigt maintenu sur une carte, relâcher pour fermer
+const APERCU = { actif: false, t: null, x0: 0, y0: 0, id: null, tactile: false, bloqueClic: false };
+function afficherApercu(id) {
+  const h = htmlZoom(id); if (!h) return;
+  let a = $('#apercu'); if (!a) { a = document.createElement('div'); a.id = 'apercu'; document.body.appendChild(a); }
+  if (APERCU.id !== id) { const i = h.indexOf('</div>') + 6; a.innerHTML = `<div class="ap-corps">${h.slice(0, i)}<div class="ap-txt">${h.slice(i)}</div></div>`; APERCU.id = id; }
+  a.hidden = false; APERCU.actif = true;
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
+}
+function cacherApercu() { clearTimeout(APERCU.t); APERCU.t = null; const a = $('#apercu'); if (a) a.hidden = true; if (APERCU.actif) { APERCU.bloqueClic = true; setTimeout(() => { APERCU.bloqueClic = false; }, 350); } APERCU.actif = false; APERCU.id = null; }
+const carteSousDoigt = (x, y) => { for (const el of document.elementsFromPoint(x, y)) { if (el.closest && el.closest('#apercu')) continue; const c = el.closest && el.closest('[data-id]'); if (c && OP.CARTES[c.dataset.id] && c.closest('#plateau, #feuille, #editeur, #prep, .bandeau')) return c.dataset.id; } return null; };
+document.addEventListener('pointerdown', (e) => {
+  APERCU.tactile = e.pointerType === 'touch'; if (!APERCU.tactile) return;
+  const id = carteSousDoigt(e.clientX, e.clientY); if (!id) return;
+  clearTimeout(APERCU.t); APERCU.x0 = e.clientX; APERCU.y0 = e.clientY;
+  APERCU.t = setTimeout(() => afficherApercu(id), 330);
+}, true);
+document.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'touch') return;
+  if (APERCU.actif) { const id = carteSousDoigt(e.clientX, e.clientY); if (id && id !== APERCU.id) afficherApercu(id); return; }
+  if (APERCU.t && Math.hypot(e.clientX - APERCU.x0, e.clientY - APERCU.y0) > 10) { clearTimeout(APERCU.t); APERCU.t = null; }
+}, true);
+document.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') cacherApercu(); }, true);
+document.addEventListener('pointercancel', (e) => { if (e.pointerType === 'touch') cacherApercu(); }, true);
+document.addEventListener('click', (e) => { if (APERCU.bloqueClic) { e.stopPropagation(); e.preventDefault(); } }, true);
+document.addEventListener('contextmenu', (e) => { if (APERCU.tactile && e.target.closest && e.target.closest('[data-id]')) e.preventDefault(); }, true);
 function zoomMobile(id) { if (!$('#feuille').hidden) return; feuille(`<div id="zoom" style="max-width:420px;margin:0 auto"></div><div class="boutons"><button class="principal" data-fermer>Fermer</button></div>`, { cls: 'centre' }); zoom(id); }
 document.addEventListener('mouseover', (e) => { const c = e.target.closest('[data-id]'); if (c && c.dataset.id && OP.CARTES[c.dataset.id] && !c.closest('#zoom')) zoom(c.dataset.id); });
 
@@ -4270,7 +4321,7 @@ function carteTerrain(G, c, actions) {
   if (G.combat && G.combat.cible === c) el.classList.add('cible');
   if (P.choix) { if (P.choix.map.has(c.u)) { el.classList.add('choisissable'); if (P.choix.sel.has(P.choix.map.get(c.u))) el.classList.add('choisi'); } else el.classList.add('pas-choix'); }
   el.onclick = (e) => { e.stopPropagation(); if (P.choix && P.choix.map.has(c.u)) { P.choix.basculer(c.u); return; } clicTerrain(G, c, actions, el); };
-  el.oncontextmenu = (e) => { e.preventDefault(); zoomMobile(c.id); };
+  el.oncontextmenu = (e) => { e.preventDefault(); if (!APERCU.tactile) zoomMobile(c.id); };
   return el;
 }
 // ---------------------------------------------------------------- tapis de jeu (disposition du tapis officiel)
@@ -4433,15 +4484,14 @@ const glisse = { el: null, fini: false };
 function brancherGlisse() {
   const pl = $('#plateau'); if (!pl || pl.dataset.glisse) return; pl.dataset.glisse = '1';
   let d = null;
-  let appui = null;
   pl.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch') { const c = e.target.closest('[data-id]'); clearTimeout(appui && appui.t); if (c) { const x0 = e.clientX, y0 = e.clientY; appui = { x0, y0, t: setTimeout(() => { if (d && d.on) return; d = null; glisse.fini = true; setTimeout(() => { glisse.fini = false; }, 400); zoomMobile(c.dataset.id); }, 480) }; } }
+    if (APERCU.actif) return;
     if (!P || !P.resolveAction || P.G.act !== MOI || e.button > 0) return;
     const src = e.target.closest('[data-drag]'); if (!src) return;
     d = { src, x: e.clientX, y: e.clientY, on: false, type: src.dataset.drag, u: src.dataset.u };
   });
   window.addEventListener('pointermove', (e) => {
-    if (appui && Math.hypot(e.clientX - appui.x0, e.clientY - appui.y0) > 9) { clearTimeout(appui.t); appui = null; }
+    if (APERCU.actif) { if (d && d.on) finir(e, true); d = null; return; }
     if (!d) return;
     if (!d.on) {
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 9) return;
@@ -4476,10 +4526,10 @@ function brancherGlisse() {
     else if (dd.type === 'don') { const t = cibleSous(e, dd); if (t) { const a = dd.dons.find((x) => x.u === t); if (a) { volDon(MOI, t, 1); agir(a); return; } } }
     rendre();
   };
-  window.addEventListener('pointerup', (e) => { if (appui) { clearTimeout(appui.t); appui = null; } finir(e, false); });
+  window.addEventListener('pointerup', (e) => finir(e, false));
   window.addEventListener('pointercancel', (e) => finir(e, true));
   // empêcher le clic qui suit un glisser
-  pl.addEventListener('click', (e) => { if (glisse.fini) { e.stopPropagation(); e.preventDefault(); } }, true);
+  pl.addEventListener('click', (e) => { if (glisse.fini || APERCU.bloqueClic) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 function cibleSous(e, d) {
   const l = document.elementsFromPoint(e.clientX, e.clientY);
@@ -4546,7 +4596,7 @@ function rendre() {
     if (k.k !== 'L') { const v = OP.coutJeu(G, MOI, c); if (v !== (k.c || 0)) { const d = document.createElement('div'); d.className = 'co2 ' + (v < k.c ? 'moins' : 'plus'); d.textContent = v; el.appendChild(d); } }
     if (OP.EFF[c.id] && !OP.EFF[c.id].ok) { const d = document.createElement('div'); d.className = 'nonge'; d.textContent = '⚠'; el.appendChild(d); }
     el.onclick = (e) => { e.stopPropagation(); clicMain(G, c, a, el); };
-    el.oncontextmenu = (e) => { e.preventDefault(); zoomMobile(c.id); };
+    el.oncontextmenu = (e) => { e.preventDefault(); if (!APERCU.tactile) zoomMobile(c.id); };
     mm.appendChild(el);
   });
   // commandes
