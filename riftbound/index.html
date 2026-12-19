@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="rb-build" content="20261219225810">
+<meta name="rb-build" content="20261219230413">
 <meta name="theme-color" content="#0b1424">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Riftbound">
@@ -1526,23 +1526,66 @@ function trouverCarte(nom) {
   const cands = Object.keys(PAR_NOM).filter((n) => n.endsWith(' ' + k) || n.startsWith(k + ' ') || n === k);
   return cands.length === 1 ? PAR_NOM[cands[0]] : (cands.map((c) => PAR_NOM[c]).find((d) => d.type === 'legende') || null);
 }
+// La base de cartes est gardée dans IndexedDB (place quasi illimitée). Avant, elle était dans le localStorage,
+// partagé avec les autres simulateurs du site (One Piece, Gundam) : une fois plein, la base ne s'enregistrait plus
+// et l'appli la retéléchargeait à chaque ouverture, avec des decks « introuvables » le temps du chargement.
+const idb = {
+  ouvrir() {
+    return (this.p ||= Promise.race([new Promise((ok, ko) => { const r = indexedDB.open('riftbound', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }), new Promise((_, ko) => setTimeout(() => ko(new Error('IndexedDB lent')), 4000))]));
+  },
+  async lire(k) { try { const db = await this.ouvrir(); return await new Promise((ok) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null); }); } catch { return null; } },
+  async ecrire(k, v) { try { const db = await this.ouvrir(); return await new Promise((ok) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(true); t.onerror = t.onabort = () => ok(false); }); } catch { return false; } },
+};
+let baseEnCours = true;
+async function pageAPI(page, essais = 3) {
+  for (let i = 1; ; i++) {
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+      const r = await fetch(`${API}?size=100&page=${page}`, { signal: ctl.signal }); clearTimeout(t);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } catch (e) { if (i >= essais) throw e; await new Promise((x) => setTimeout(x, 800 * i)); }
+  }
+}
+async function telechargerBase(etat) {
+  const j1 = await pageAPI(1), toutes = (j1.items || []).map(convertir);
+  const nb = Math.min(79, j1.pages || (j1.items?.length < 100 ? 1 : 30));
+  const reste = []; for (let p = 2; p <= nb; p++) reste.push(p);
+  for (let i = 0; i < reste.length; i += 5) { // 5 pages à la fois : bien plus rapide sur téléphone
+    const lots = await Promise.all(reste.slice(i, i + 5).map((p) => pageAPI(p)));
+    for (const j of lots) toutes.push(...(j.items || []).map(convertir));
+    if (etat) etat.textContent = `Chargement de la base… ${toutes.length} cartes`;
+    if (lots.some((j) => !(j.items || []).length)) break;
+  }
+  return toutes;
+}
+async function sauverBase(toutes) {
+  const v = { t: Date.now(), c: toutes };
+  if (await idb.ecrire('base', v)) { try { localStorage.removeItem('rb-base-v1'); } catch {} }
+  else stock.ecrire('rb-base-v1', v);
+}
 async function chargerBase(majForcee) {
   const etat = $('#etat-base');
-  const cache = stock.lire('rb-base-v1', null);
-  if (cache && !majForcee && Date.now() - cache.t < 3 * 864e5) { indexer(cache.c); return true; }
-  const toutes = [];
-  for (let page = 1; page < 80; page++) {
-    const r = await fetch(`${API}?size=100&page=${page}`);
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json();
-    const items = j.items || [];
-    toutes.push(...items.map(convertir));
-    etat.textContent = `Chargement de la base… ${toutes.length} cartes`;
-    if (!items.length || (j.pages && page >= j.pages)) break;
-  }
-  indexer(toutes);
-  stock.ecrire('rb-base-v1', { t: Date.now(), c: toutes });
-  return false;
+  try {
+    const cache = majForcee ? null : (await idb.lire('base')) || stock.lire('rb-base-v1', null);
+    if (cache?.c?.length > 100) {
+      indexer(cache.c);
+      if (!(await idb.lire('base'))) sauverBase(cache.c); // ancienne copie du localStorage : on la déplace
+      if (Date.now() - cache.t > 3 * 864e5) majBaseFond(); // un peu ancienne : on joue tout de suite, mise à jour en arrière-plan
+      return true;
+    }
+    const toutes = await telechargerBase(etat);
+    indexer(toutes); await sauverBase(toutes);
+    return false;
+  } finally { baseEnCours = false; }
+}
+async function majBaseFond() {
+  try {
+    const toutes = await telechargerBase(null); if (toutes.length < 100) return;
+    indexer(toutes); await sauverBase(toutes);
+    if (typeof construireCatalogue === 'function') construireCatalogue();
+    if (typeof majRapports === 'function') majRapports();
+  } catch (e) { console.warn('Mise à jour de la base en arrière-plan impossible', e); }
 }
 
 // =====================================================================
@@ -4998,6 +5041,8 @@ const PRESETS = {
 };
 let deckMoi = null, deckIA = null;
 function rapport(zone, texte) {
+  if (baseEnCours && Object.keys(PAR_NOM).length < 2) { $(zone).innerHTML = '<p class="aide">⏳ Chargement des cartes… le deck sera vérifié dans quelques secondes.</p>'; return null; }
+  if (Object.keys(PAR_NOM).length < 2) { $(zone).innerHTML = '<p class="err">La base de cartes n’a pas pu se charger (connexion ?). Vérifie Internet puis ferme et rouvre l’appli.</p>'; return null; }
   const r = lireDeck(texte), err = deckValide(r), el = $(zone);
   const ids = [r.legende, r.champion, ...Object.keys(r.liste)].filter(Boolean);
   const nAuto = Object.entries(r.liste).filter(([id]) => carte(id).auto).reduce((t, [, n]) => t + n, 0);
@@ -7090,7 +7135,7 @@ $('#opt-chrono').querySelectorAll('button').forEach((b) => b.classList.toggle('o
   const sauv = stock.lire('rb-decks', null);
   $('#deck-moi').value = sauv?.moi || PRESETS['Annie'];
   $('#deck-ia').value = sauv?.ia || PRESETS['Garen'];
-  try { construireCatalogue(); } catch (e) { console.error('Catalogue', e); } // decks disponibles tout de suite, complétés quand la base est chargée
+  try { construireCatalogue(); majRapports(); } catch (e) { console.error('Catalogue', e); } // decks disponibles tout de suite, complétés quand la base est chargée
   const etatB = $('#etat-base');
   try {
     const cache = await chargerBase(false);
