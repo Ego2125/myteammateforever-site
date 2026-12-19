@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="rb-build" content="20261219203307">
+<meta name="rb-build" content="20261219224857">
 <meta name="theme-color" content="#0b1424">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Riftbound">
@@ -770,6 +770,12 @@ html.tel.paysage .lx-liste{grid-template-columns:1fr 1fr}
 
 <style>
 .ligne-deck{display:flex;gap:8px}.ligne-deck select{flex:1}.ligne-deck button{flex:0 0 auto}
+.choix-deck{display:none}html.tel .ligne-deck select{display:none}
+html.tel .ligne-deck .choix-deck{display:flex;flex:1 1 auto;min-width:0;align-items:center;justify-content:space-between;gap:6px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--t);border-radius:10px}
+.choix-deck span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.choix-deck i{font-style:normal;opacity:.7}
+#cd-q{width:100%;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--t);background:var(--bg);color:var(--ink);font-size:15px;margin-bottom:6px}
+.cd-liste{display:grid;gap:4px;max-height:62vh;overflow:auto}.cd-g{margin:8px 0 2px;font:700 12px var(--cond);text-transform:uppercase;letter-spacing:.04em;color:var(--doux)}
+.cd-o{text-align:left;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:var(--ink);font-size:14px}.cd-o.on{border-color:var(--moi);background:rgba(95,224,210,.14)}
 #editeur{max-width:1280px;margin:0 auto;padding:14px 14px 40px}
 .ed-tete{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .ed-tete input{flex:1 1 240px;font-family:var(--cond);font-size:22px;font-weight:600}
@@ -5026,7 +5032,7 @@ function majSiege(q, d, texte) {
 function majRapports() {
   deckMoi = rapport('#rapport-moi', $('#deck-moi').value);
   deckIA = rapport('#rapport-ia', $('#deck-ia').value);
-  majSiege('moi', deckMoi, $('#deck-moi').value); majSiege('ia', deckIA, $('#deck-ia').value); majHero(); if (typeof appliquerNiveauDeck === 'function') appliquerNiveauDeck();
+  majSiege('moi', deckMoi, $('#deck-moi').value); majSiege('ia', deckIA, $('#deck-ia').value); majHero(); if (typeof majBoutonsDeck === 'function') majBoutonsDeck(); if (typeof appliquerNiveauDeck === 'function') appliquerNiveauDeck();
   stock.ecrire('rb-decks', { moi: $('#deck-moi').value, ia: $('#deck-ia').value });
   $('#btn-jouer').disabled = $('#btn-simu').disabled = $('#btn-bo3').disabled = $('#btn-deux').disabled = !(deckMoi && deckIA && Object.keys(BASE).length > 1);
 }
@@ -6243,11 +6249,45 @@ function construireCatalogue() {
     $(s).innerHTML = '<option value="">— Choisir un deck —</option>' + g.map((gr) => `<optgroup label="${esc(gr.groupe)}">${gr.decks.map((d) => `<option value="${esc(d.id)}">${esc(d.nom)}</option>`).join('')}</optgroup>`).join('');
     $(s).value = v;
   }
+  if (typeof majBoutonsDeck === 'function') majBoutonsDeck();
 }
 function deckDuCatalogue(id) { for (const g of CATALOGUE) for (const d of g.decks) if (d.id === id) return d.texte || (d.texte = genererDeck(d.gen)); return null; }
 for (const [s, champ] of [['#sel-moi', '#deck-moi'], ['#sel-ia', '#deck-ia']])
   $(s).addEventListener('change', () => { const t = deckDuCatalogue($(s).value); if (t) { $(champ).value = t; majRapports(); } });
-['#deck-moi', '#deck-ia'].forEach((q, i) => $(q).addEventListener('input', () => ($(['#sel-moi', '#sel-ia'][i]).value = '')));
+['#deck-moi', '#deck-ia'].forEach((q, i) => $(q).addEventListener('input', () => { $(['#sel-moi', '#sel-ia'][i]).value = ''; majBoutonsDeck(); }));
+// Téléphone : la liste déroulante native ne s'ouvre pas dans certaines applis installées (Android) et ses 97 decks
+// y sont pénibles à parcourir. On la remplace par un bouton qui ouvre un sélecteur avec recherche, classé par groupe.
+for (const [s, cote] of [['#sel-moi', 'moi'], ['#sel-ia', 'ia']]) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'choix-deck'; b.id = 'choix-' + cote;
+  b.onclick = () => ouvrirChoixDeck(s, cote); $(s).after(b);
+  $(s).addEventListener('change', majBoutonsDeck);
+}
+function majBoutonsDeck() {
+  for (const [s, cote] of [['#sel-moi', 'moi'], ['#sel-ia', 'ia']]) {
+    const b = $('#choix-' + cote), o = $(s).selectedOptions[0]; if (!b) continue;
+    const charge = $(cote === 'ia' ? '#deck-ia' : '#deck-moi')?.value.trim();
+    b.innerHTML = `<span>${esc(o && o.value ? o.textContent : charge ? 'Changer de deck…' : '— Choisir un deck —')}</span><i>▾</i>`;
+  }
+}
+function ouvrirChoixDeck(s, cote) {
+  const sel = $(s), actuel = sel.value;
+  feuille(`<h2>${cote === 'ia' ? '🤖 Deck de l’IA' : '🃏 Ton deck'}</h2>
+    <input type="search" id="cd-q" placeholder="Rechercher une légende (ex. Jinx, Kai'Sa…)" autocomplete="off">
+    <div class="cd-liste" id="cd-l"></div><div class="boutons"><button class="discret" data-fermer>Annuler</button></div>`);
+  const sansAcc = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const maj = () => {
+    const q = sansAcc($('#cd-q').value.trim());
+    const html = [...sel.querySelectorAll('optgroup')].map((g) => {
+      const os = [...g.children].filter((o) => !q || sansAcc(o.textContent + ' ' + g.label).includes(q));
+      return os.length ? `<h3 class="cd-g">${esc(g.label)}</h3>` + os.map((o) => `<button type="button" class="cd-o ${o.value === actuel ? 'on' : ''}" data-v="${esc(o.value)}">${esc(o.textContent)}</button>`).join('') : '';
+    }).join('');
+    $('#cd-l').innerHTML = html || '<p class="aide">Aucun deck ne correspond.</p>';
+    $('#cd-l').querySelectorAll('[data-v]').forEach((x) => (x.onclick = () => { sel.value = x.dataset.v; $('#feuille').hidden = true; sel.dispatchEvent(new Event('change', { bubbles: true })); }));
+  };
+  $('#cd-q').addEventListener('input', maj); maj();
+  $('#cd-l .cd-o.on')?.scrollIntoView({ block: 'center' });
+}
+majBoutonsDeck();
 
 // ---------- Éditeur de deck ----------
 let ed = null;
