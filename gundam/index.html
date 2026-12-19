@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#080d18">
 <title>Simulateur Gundam Card Game</title>
-<meta name="gd-build" content="20261219191615">
+<meta name="gd-build" content="20261219192220">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -809,6 +809,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #apercu .zt{font-size:1em;line-height:1.42;max-height:none;overflow:visible;overflow-wrap:anywhere}
 #apercu .ap-corps.couche{flex-direction:row;width:min(94vw,860px);align-items:center;gap:14px}
 #apercu .couche .ap-txt{flex:1 1 0;width:auto;min-width:0}
+
+.vol{display:flex;align-items:center;gap:12px;font-weight:700;margin:8px 0}.vol input{flex:1;min-width:0;accent-color:var(--or)}.vol b{min-width:56px;text-align:right}
+.sons{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px}
+.sl{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--ligne);border-radius:10px}.sl span{flex:1;min-width:0;line-height:1.2}.sl.perso{border-color:var(--or)}.sl button{flex:none;min-width:42px;min-height:38px}.sl [hidden]{display:none}
 </style>
 </head>
 <body>
@@ -2392,6 +2396,132 @@ IA.conseil = async (G) => choisirSimule(G, 'difficile', { classement: true });
 IA.controleur = (niv) => async (G, pi, req) => repondre(G, pi, req, niv);
 })(globalThis.GD = globalThis.GD || {});
 </script>
+<script>// Bruitages « mecha » : tous les sons sont fabriqués ici par synthèse (aucun extrait d'anime ou de jeu).
+// Chaque son est calculé une fois (OfflineAudioContext) puis rejoué depuis la mémoire.
+(() => {
+  const GD = globalThis.GD, S = (GD.SONS = {});
+  const SR = 44100;
+  // ------------------------------------------------------------ atelier
+  function atelier(c, sortie) {
+    const A = { c };
+    const bus = c.createGain(); bus.connect(sortie);
+    const env = (g, t, d, v, a = 0.004, forme = 'exp') => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); if (forme === 'lin') g.gain.linearRampToValueAtTime(0.0001, t + d); else if (forme === 'tenu') { g.gain.setValueAtTime(v, t + d * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + d); } else g.gain.exponentialRampToValueAtTime(0.0001, t + d); };
+    let seed = 7; const alea = () => (seed = (seed * 16807) % 2147483647) / 2147483647; A.alea = alea; A.graine = (n) => { seed = n; };
+    const courbe = (k) => { const x = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const v = i / 512 - 1; x[i] = Math.tanh(v * k) / Math.tanh(k); } return x; };
+    let tamp = null; const blanc = () => { if (tamp) return tamp; tamp = c.createBuffer(1, SR * 3, SR); const x = tamp.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = alea() * 2 - 1; return tamp; };
+    const chaine = (o) => { const g = c.createGain(); let n = g; if (o.sature) { const w = c.createWaveShaper(); w.curve = courbe(o.sature); n.connect(w); n = w; } if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; n.connect(p); n = p; } n.connect(o.vers || bus); return g; };
+    // note : f → f2, type d'onde, modulation de fréquence facultative
+    A.ton = (f, d, v, t = 0, o = {}) => {
+      const s = c.createOscillator(), g = chaine(o); s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); if (o.f2) s.frequency.exponentialRampToValueAtTime(o.f2, t + (o.df || d));
+      if (o.fm) { const m = c.createOscillator(), mg = c.createGain(); m.frequency.setValueAtTime(o.fm, t); if (o.fm2) m.frequency.exponentialRampToValueAtTime(o.fm2, t + d); mg.gain.setValueAtTime(o.im || 100, t); if (o.im2) mg.gain.exponentialRampToValueAtTime(o.im2, t + d); m.connect(mg); mg.connect(s.frequency); m.start(t); m.stop(t + d + 0.02); }
+      let n = s; if (o.filtre) { const q = c.createBiquadFilter(); q.type = o.filtre; q.frequency.setValueAtTime(o.fc || 1000, t); if (o.fc2) q.frequency.exponentialRampToValueAtTime(o.fc2, t + d); q.Q.value = o.q || 1; s.connect(q); n = q; }
+      n.connect(g); env(g, t, d, v, o.a, o.forme || (o.f2 > f * 1.5 ? 'tenu' : 'exp')); s.start(t); s.stop(t + d + 0.02);
+    };
+    // souffle : bruit filtré dont la fréquence glisse
+    A.bruit = (d, v, t = 0, o = {}) => {
+      const s = c.createBufferSource(); s.buffer = blanc(); s.loop = true; const q = c.createBiquadFilter(); q.type = o.filtre || 'bandpass'; q.frequency.setValueAtTime(o.fc || 1000, t); if (o.fc2) q.frequency.exponentialRampToValueAtTime(o.fc2, t + (o.df || d)); q.Q.value = o.q || 0.8;
+      const g = chaine(o); s.connect(q); q.connect(g); env(g, t, d, v, o.a, o.forme || (o.fc2 > (o.fc || 1000) * 3 ? 'tenu' : 'exp')); s.start(t, alea() * 1.5); s.stop(t + d + 0.02);
+    };
+    // métal : partiels inharmoniques
+    A.metal = (f, d, v, t = 0, o = {}) => { [1, 1.47, 2.09, 2.56, 3.39, 4.08, 5.43].forEach((r, i) => A.ton(f * r * (1 + (alea() - 0.5) * 0.02), d * (1 - i * 0.1), (v * 0.5) / (1 + i * 0.55), t, { type: i < 2 ? 'triangle' : 'sine', a: 0.001, ...o })); A.bruit(0.03, v * 0.7, t, { fc: 3500, q: 0.6, a: 0.001 }); };
+    // servomoteur
+    A.servo = (d, v, t, f = 320, f2 = 520) => { A.ton(f, d, v, t, { f2, type: 'sawtooth', fm: 46, im: 40, filtre: 'bandpass', fc: f * 3, fc2: f2 * 3, q: 2.5, a: 0.02, forme: 'tenu' }); A.bruit(d, v * 0.25, t, { fc: 2600, q: 3, a: 0.02, forme: 'tenu' }); };
+    A.bip = (f, d, v, t) => { A.ton(f, d, v, t, { type: 'square', filtre: 'lowpass', fc: f * 2.5, a: 0.002, forme: 'tenu' }); };
+    // queue de réverbération (hangar)
+    A.espace = (dur, taux) => { const n = Math.floor(SR * dur), b = c.createBuffer(2, n, SR); for (let k = 0; k < 2; k++) { const x = b.getChannelData(k); let y = 0; for (let i = 0; i < n; i++) { y += 0.35 * ((alea() * 2 - 1) - y); x[i] = y * Math.pow(1 - i / n, 2.6); } } const v = c.createConvolver(); v.buffer = b; const g = c.createGain(); g.gain.value = taux; bus.connect(v); v.connect(g); g.connect(sortie); };
+    return A;
+  }
+  // ------------------------------------------------------------ recettes : [durée, niveau, fabrication]
+  const explosion = (A, t, k = 1) => {
+    A.ton(150 * k, 0.9, 0.6, t, { f2: 38, type: 'sine', sature: 3, a: 0.003 });
+    A.bruit(1.5, 0.9, t, { filtre: 'lowpass', fc: 5200, fc2: 190, q: 0.5, sature: 3.5, a: 0.003 });
+    A.bruit(0.16, 0.6, t, { filtre: 'highpass', fc: 1800, a: 0.001 });
+    for (let i = 0; i < 9; i++) A.bruit(0.05 + A.alea() * 0.07, 0.10 + A.alea() * 0.14, t + 0.18 + A.alea() * 0.85, { fc: 900 + A.alea() * 3200, q: 4, a: 0.001, pan: A.alea() * 1.4 - 0.7 });
+  };
+  const tir = (A, t, f, d, v) => {
+    A.ton(f, d, v * 0.55, t, { f2: f * 0.09, df: d * 0.75, type: 'sawtooth', fm: 173, fm2: 60, im: f * 0.5, im2: 20, filtre: 'lowpass', fc: 7000, fc2: 600, sature: 2.5, a: 0.002 });
+    A.ton(f * 1.51, d * 0.6, v * 0.28, t, { f2: f * 0.2, type: 'square', filtre: 'bandpass', fc: 3200, fc2: 700, q: 1.2, a: 0.002 });
+    A.bruit(d * 0.9, v * 0.4, t, { fc: 5200, fc2: 500, q: 0.7, a: 0.002 });
+    A.ton(190, d * 0.5, v * 0.3, t, { f2: 70, a: 0.002, sature: 2 });
+  };
+  const R = {
+    clic: [0.12, 0.35, (A) => { A.bip(1850, 0.035, 0.3, 0.005); A.bip(2480, 0.04, 0.2, 0.035); }],
+    erreur: [0.5, 0.6, (A) => { A.bip(196, 0.13, 0.5, 0.01); A.bip(165, 0.2, 0.5, 0.17); }],
+    pioche: [0.5, 0.55, (A) => { A.bruit(0.16, 0.5, 0.01, { fc: 900, fc2: 4200, q: 1.4, a: 0.03 }); A.metal(1250, 0.07, 0.22, 0.13); A.bip(1480, 0.05, 0.22, 0.17); A.bip(2217, 0.08, 0.2, 0.235); }],
+    ressource: [0.7, 0.55, (A) => { A.ton(110, 0.42, 0.5, 0.01, { f2: 330, type: 'sawtooth', filtre: 'lowpass', fc: 400, fc2: 2200, q: 4, a: 0.05 }); A.metal(420, 0.14, 0.4, 0.4); A.bip(990, 0.09, 0.14, 0.43); }],
+    ex: [0.9, 0.6, (A) => { A.ton(220, 0.5, 0.4, 0.01, { f2: 880, type: 'sawtooth', filtre: 'lowpass', fc: 600, fc2: 4500, q: 5, a: 0.05 }); [880, 1320, 1760].forEach((f, i) => A.ton(f, 0.4, 0.2, 0.36 + i * 0.05, { type: 'triangle' })); }],
+    paye: [0.16, 0.35, (A) => { A.ton(700, 0.07, 0.4, 0.005, { f2: 260, type: 'triangle' }); A.bruit(0.03, 0.25, 0.005, { fc: 3000, a: 0.001 }); }],
+    // lancement par catapulte : verrous, montée, propulseurs
+    pose: [1.9, 0.85, (A) => { A.metal(170, 0.22, 0.6, 0.01); A.servo(0.22, 0.2, 0.06, 260, 420); A.metal(240, 0.16, 0.45, 0.27); A.ton(92, 1.1, 0.4, 0.3, { f2: 300, type: 'sawtooth', filtre: 'lowpass', fc: 260, fc2: 1500, q: 2, sature: 2, a: 0.12 }); A.bruit(1.25, 0.75, 0.34, { fc: 320, fc2: 2600, df: 0.5, q: 0.6, a: 0.1 }); A.bruit(0.9, 0.35, 0.55, { filtre: 'highpass', fc: 3800, a: 0.08 }); A.espace(0.9, 0.22); }],
+    poseBase: [1.9, 0.9, (A) => { A.ton(70, 0.8, 0.8, 0.02, { f2: 34, sature: 2, a: 0.004 }); A.metal(92, 0.9, 0.6, 0.02); A.servo(0.6, 0.18, 0.2, 130, 95); A.metal(140, 0.5, 0.5, 0.78); A.ton(55, 0.9, 0.3, 0.8, { type: 'sawtooth', filtre: 'lowpass', fc: 240, a: 0.1, forme: 'lin' }); A.espace(1.2, 0.3); }],
+    // ordre radio : souffle de liaison + signaux codés
+    commande: [0.9, 0.55, (A) => { A.bruit(0.5, 0.16, 0.01, { fc: 2100, q: 1.4, a: 0.01, forme: 'tenu' }); [1320, 1320, 1760, 1175, 1975].forEach((f, i) => A.bip(f, 0.045, 0.26, 0.05 + i * 0.07)); A.ton(500, 0.35, 0.3, 0.44, { f2: 1900, type: 'sawtooth', filtre: 'bandpass', fc: 900, fc2: 3000, q: 2, a: 0.03 }); }],
+    // le pilote monte : cockpit qui se ferme, mise sous tension
+    pilote: [1.5, 0.7, (A) => { A.servo(0.3, 0.26, 0.01, 480, 250); A.metal(210, 0.2, 0.55, 0.3); A.bruit(0.35, 0.3, 0.33, { filtre: 'highpass', fc: 4200, a: 0.01 }); A.ton(80, 0.8, 0.4, 0.42, { f2: 240, type: 'sawtooth', filtre: 'lowpass', fc: 300, fc2: 1800, q: 3, a: 0.1 }); [880, 1175, 1568].forEach((f, i) => A.bip(f, 0.07, 0.17, 0.62 + i * 0.1)); A.espace(0.5, 0.15); }],
+    // Lien établi : résonance cristalline
+    lien: [2.2, 0.8, (A) => { A.servo(0.22, 0.2, 0.01, 480, 260); A.metal(210, 0.18, 0.45, 0.22); A.ton(180, 0.5, 0.3, 0.25, { f2: 1400, type: 'sawtooth', filtre: 'bandpass', fc: 500, fc2: 4000, q: 3, a: 0.2 }); [587, 880, 1109, 1480, 1760, 2637].forEach((f, i) => { A.ton(f, 1.3 - i * 0.08, 0.2, 0.62 + i * 0.045, { fm: f * 2.01, im: f * 0.5, im2: 4, a: 0.005 }); A.ton(f * 1.004, 1.2, 0.09, 0.64 + i * 0.045, { a: 0.02 }); }); A.espace(1.4, 0.45); }],
+    tir: [1.2, 0.85, (A) => { A.ton(700, 0.15, 0.55, 0.005, { f2: 3200, type: 'sawtooth', filtre: 'bandpass', fc: 2500, q: 2, a: 0.08 }); tir(A, 0.14, 2600, 0.55, 1); A.espace(0.8, 0.25); }],
+    tir2: [1.2, 0.85, (A) => { A.graine(91); [0.02, 0.15, 0.28].forEach((t, i) => tir(A, t, 2100 + i * 260, 0.26, 0.75)); A.espace(0.7, 0.22); }],
+    // sabre laser : allumage, balayage, crépitement
+    sabre: [1.5, 0.85, (A) => { A.bruit(0.12, 0.4, 0.01, { fc: 2000, fc2: 6000, q: 1, a: 0.01 }); for (const [f, v] of [[92, 0.42], [139, 0.28], [185.5, 0.2]]) { A.ton(f, 0.42, v, 0.04, { f2: f * 1.08, type: 'sawtooth', filtre: 'lowpass', fc: 1100, q: 2, a: 0.05, forme: 'tenu' }); A.ton(f * 1.1, 0.5, v * 1.5, 0.4, { f2: f * 2.3, df: 0.16, type: 'sawtooth', filtre: 'bandpass', fc: 600, fc2: 2600, q: 1.4, sature: 2, a: 0.05 }); } A.bruit(0.34, 0.5, 0.4, { fc: 700, fc2: 3600, df: 0.18, q: 1, a: 0.08 }); A.graine(33); for (let i = 0; i < 10; i++) A.bruit(0.03, 0.28, 0.56 + A.alea() * 0.3, { fc: 2500 + A.alea() * 4500, q: 3, a: 0.001, pan: A.alea() - 0.5 }); A.espace(0.6, 0.18); }],
+    // canon lourd : longue charge puis décharge
+    canon: [2.5, 0.95, (A) => { A.ton(130, 0.64, 1.1, 0.01, { f2: 1500, type: 'sawtooth', fm: 31, im: 30, filtre: 'bandpass', fc: 400, fc2: 3600, q: 2.5, a: 0.4 }); A.bruit(0.62, 0.6, 0.02, { fc: 600, fc2: 5000, q: 2, a: 0.45 }); tir(A, 0.64, 1500, 1.1, 1.1); A.bruit(1.2, 0.7, 0.64, { filtre: 'lowpass', fc: 2600, fc2: 160, sature: 3, a: 0.004 }); A.ton(110, 1.0, 0.55, 0.64, { f2: 45, sature: 2.5, a: 0.004 }); A.espace(1.4, 0.35); }],
+    impact: [1, 0.85, (A) => { A.ton(210, 0.24, 0.6, 0.005, { f2: 65, sature: 3, a: 0.002 }); A.metal(310, 0.42, 0.6, 0.005); A.bruit(0.3, 0.6, 0.005, { filtre: 'lowpass', fc: 5200, fc2: 400, sature: 2, a: 0.002 }); A.graine(57); for (let i = 0; i < 5; i++) A.bruit(0.03, 0.18, 0.08 + A.alea() * 0.25, { fc: 3500 + A.alea() * 3000, q: 4, a: 0.001 }); A.espace(0.5, 0.2); }],
+    ko: [2.4, 1, (A) => { A.metal(260, 0.25, 0.45, 0.005); explosion(A, 0.03); A.graine(12); explosion(A, 0.34, 0.8); A.espace(1.5, 0.35); }],
+    // Bouclier détruit : champ d'énergie qui éclate
+    bouclier: [1.5, 0.85, (A) => { A.ton(1900, 0.2, 0.3, 0.005, { f2: 320, type: 'sawtooth', fm: 90, im: 500, filtre: 'bandpass', fc: 2600, fc2: 900, q: 1.5, a: 0.002 }); A.ton(190, 0.3, 0.4, 0.02, { f2: 60, sature: 2.5, a: 0.003 }); A.graine(77); for (let i = 0; i < 14; i++) A.ton(1800 + A.alea() * 4600, 0.2 + A.alea() * 0.5, 0.22, 0.05 + A.alea() * 0.28, { a: 0.001, pan: A.alea() * 1.6 - 0.8 }); A.bruit(0.5, 0.4, 0.03, { filtre: 'highpass', fc: 2600, a: 0.002 }); A.espace(0.9, 0.3); }],
+    bloque: [1.1, 0.85, (A) => { A.metal(390, 0.6, 0.85, 0.005); A.metal(585, 0.45, 0.45, 0.02); A.ton(95, 0.25, 0.6, 0.005, { f2: 50, a: 0.002 }); A.ton(230, 0.45, 0.3, 0.03, { type: 'square', fm: 57, im: 160, filtre: 'bandpass', fc: 1800, q: 1.2, a: 0.01 }); A.espace(0.7, 0.28); }],
+    // Burst : alerte du poste de pilotage puis montée d'énergie
+    burst: [1.7, 0.75, (A) => { for (let i = 0; i < 3; i++) { A.ton(740, 0.13, 0.36, 0.01 + i * 0.2, { f2: 988, type: 'square', filtre: 'lowpass', fc: 2600, a: 0.006, forme: 'tenu' }); } A.ton(160, 0.5, 0.45, 0.58, { f2: 1600, type: 'sawtooth', filtre: 'lowpass', fc: 500, fc2: 5200, q: 4, a: 0.15 }); A.bruit(0.55, 0.35, 0.95, { fc: 4200, fc2: 900, q: 0.7, a: 0.01 }); [659, 988, 1319].forEach((f) => A.ton(f, 0.6, 0.2, 0.98, { type: 'triangle' })); A.espace(0.8, 0.25); }],
+    soin: [1.2, 0.6, (A) => { for (let i = 0; i < 5; i++) A.metal(900 + i * 130, 0.05, 0.16, 0.02 + i * 0.075); [523, 659, 784, 1047].forEach((f, i) => A.ton(f, 0.4, 0.26, 0.2 + i * 0.1, { type: 'triangle', a: 0.02 })); A.espace(0.7, 0.25); }],
+    activer: [0.8, 0.6, (A) => { A.ton(300, 0.3, 0.35, 0.01, { f2: 1500, type: 'sawtooth', filtre: 'bandpass', fc: 700, fc2: 3000, q: 2, a: 0.04 }); A.bip(1245, 0.06, 0.24, 0.27); A.bip(1661, 0.12, 0.24, 0.35); }],
+    cible: [0.6, 0.45, (A) => { A.bip(1976, 0.04, 0.28, 0.01); A.bip(1976, 0.04, 0.28, 0.1); A.bip(2637, 0.2, 0.3, 0.19); }],
+    plus: [0.6, 0.5, (A) => { A.ton(220, 0.36, 0.45, 0.01, { f2: 780, type: 'sawtooth', filtre: 'lowpass', fc: 700, fc2: 3500, q: 4, a: 0.03 }); A.bip(1568, 0.09, 0.14, 0.3); }],
+    moins: [0.6, 0.5, (A) => { A.ton(620, 0.42, 0.45, 0.01, { f2: 120, type: 'sawtooth', filtre: 'lowpass', fc: 2600, fc2: 350, q: 4, a: 0.01 }); }],
+    repos: [0.5, 0.45, (A) => { A.servo(0.26, 0.4, 0.01, 420, 190); A.metal(180, 0.12, 0.35, 0.25); }],
+    defausse: [0.45, 0.45, (A) => { A.bruit(0.25, 0.5, 0.01, { fc: 3600, fc2: 500, q: 1.2, a: 0.02 }); A.metal(330, 0.08, 0.22, 0.2); }],
+    retour: [0.9, 0.55, (A) => { A.bruit(0.6, 0.55, 0.01, { fc: 500, fc2: 4500, q: 0.9, a: 0.4, forme: 'lin' }); A.ton(140, 0.6, 0.35, 0.01, { f2: 700, type: 'sawtooth', filtre: 'lowpass', fc: 1200, a: 0.4, forme: 'lin' }); }],
+    tour: [1, 0.6, (A) => { A.ton(90, 0.6, 0.35, 0.01, { f2: 180, type: 'sawtooth', filtre: 'lowpass', fc: 300, fc2: 1200, q: 3, a: 0.1 }); [784, 1047, 1568].forEach((f, i) => A.bip(f, i === 2 ? 0.2 : 0.07, 0.24, 0.16 + i * 0.12)); A.espace(0.5, 0.18); }],
+    tourAdv: [0.9, 0.5, (A) => { [0.01, 0.3].forEach((t) => A.ton(415, 0.4, 0.4, t, { f2: 392, type: 'triangle', a: 0.004 })); A.espace(0.8, 0.4); }],
+    victoire: [3.4, 0.8, (A) => { const cor = (f, d, t, v = 0.2) => { for (const r of [1, 1.006, 0.5]) A.ton(f * r, d, v, t, { type: 'sawtooth', filtre: 'lowpass', fc: f * 1.5, fc2: f * 4, q: 1, a: 0.03, forme: 'tenu' }); }; [[392, 0.2, 0.02], [523, 0.2, 0.24], [587, 0.2, 0.46], [784, 0.62, 0.68], [698, 0.2, 1.32], [784, 1.4, 1.54]].forEach(([f, d, t]) => cor(f, d, t)); [[262, 0.62, 0.68], [330, 0.62, 0.68], [349, 0.2, 1.32], [392, 1.4, 1.54], [523, 1.4, 1.54], [659, 1.4, 1.54]].forEach(([f, d, t]) => cor(f, d, t, 0.1)); [0.68, 1.54].forEach((t) => { A.ton(88, 0.4, 0.7, t, { f2: 48, a: 0.003 }); A.bruit(0.7, 0.16, t, { filtre: 'highpass', fc: 5000, a: 0.003 }); }); A.espace(1.4, 0.3); }],
+    defaite: [2.8, 0.75, (A) => { A.ton(330, 1.9, 0.45, 0.01, { f2: 36, type: 'sawtooth', fm: 11, im: 14, filtre: 'lowpass', fc: 1800, fc2: 120, q: 3, a: 0.02, forme: 'lin' }); [0.1, 0.6, 1.1].forEach((t, i) => A.bip(440 - i * 70, 0.18, 0.2, t)); A.metal(85, 0.9, 0.5, 1.75); A.ton(60, 0.8, 0.5, 1.75, { f2: 30, a: 0.004 }); A.espace(1.3, 0.35); }],
+  };
+  S.liste = Object.keys(R);
+  // ------------------------------------------------------------ calcul puis lecture
+  const memo = {}, persos = {};
+  S.calculer = (k) => (memo[k] ||= new Promise((ok, ko) => {
+    const [d, niveau, f] = R[k]; const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; const c = new O(2, Math.ceil(SR * d), SR);
+    const g = c.createGain(), hp = c.createBiquadFilter(), pk = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 95; hp.Q.value = 0.6; pk.type = 'peaking'; pk.frequency.value = 1700; pk.Q.value = 0.5; pk.gain.value = 5; g.connect(hp); hp.connect(pk); pk.connect(c.destination); f(atelier(c, g));
+    const fin = (b) => { // même volume perçu d'un son à l'autre, et fondu final pour éviter les « clics »
+      let m = 0; for (let n = 0; n < b.numberOfChannels; n++) for (const v of b.getChannelData(n)) m = Math.max(m, Math.abs(v)); const q = 1 / (m || 1), dr = k === 'clic' || k === 'victoire' ? 1 : 2.2, dt = Math.tanh(dr), L = b.length, F = Math.min(2000, L);
+      for (let n = 0; n < b.numberOfChannels; n++) { const x = b.getChannelData(n); for (let i = 0; i < L; i++) x[i] = (Math.tanh(x[i] * q * dr) / dt) * niveau * (i > L - F ? (L - i) / F : 1); } ok(b); };
+    c.oncomplete = (e) => fin(e.renderedBuffer); const p = c.startRendering(); if (p && p.catch) p.catch(ko);
+  }).catch((e) => { delete memo[k]; throw e; }));
+  let ctx = null, maitre = null; const dernier = {}; let impactA = 0;
+  const ouvrir = () => { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); maitre = ctx.createDynamicsCompressor(); maitre.threshold.value = -14; maitre.ratio.value = 5; maitre.attack.value = 0.003; maitre.release.value = 0.2; maitre.connect(ctx.destination); } if (ctx.state !== 'running') ctx.resume(); return ctx; };
+  // Les navigateurs n'autorisent le son qu'après un premier geste
+  for (const ev of ['pointerup', 'keydown']) addEventListener(ev, () => { if (ctx) ouvrir(); }, { passive: true });
+  const ECART = { paye: 70, pioche: 110, ressource: 140, repos: 160, clic: 40, defausse: 120, cible: 200, plus: 160, moins: 160 };
+  S.jouer = async (k, vol, o = {}) => {
+    if (!vol || !R[k]) return; const t = performance.now(); if (t - (dernier[k] ?? -1e9) < (ECART[k] || 90)) return; dernier[k] = t;
+    try {
+      ouvrir(); let quand = t + (o.delai || 0);
+      if (o.attaque) impactA = t + o.attaque; if (o.impact) quand = Math.max(quand, impactA + (o.impact === 2 ? 170 : 0));
+      const b = persos[k] || (await S.calculer(k)); const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = Math.min(1, vol) * 0.9; if (!persos[k] && k !== 'victoire' && k !== 'defaite') s.playbackRate.value = 0.97 + Math.random() * 0.06;
+      s.connect(g); g.connect(maitre); s.start(ctx.currentTime + Math.max(0, quand - performance.now()) / 1000); S.joues = (S.joues || 0) + 1; (S.trace ||= []).push(k); if (S.trace.length > 200) S.trace.shift();
+    } catch { /* audio indisponible */ }
+  };
+  S.preparer = async () => { for (const k of S.liste) { try { await S.calculer(k); } catch { return; } await new Promise((r) => setTimeout(r, 15)); } };
+  // ------------------------------------------------------------ sons personnels (fichiers de l'utilisateur, gardés sur l'appareil)
+  const base = () => new Promise((ok, ko) => { const r = indexedDB.open('gd-sons', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const req = async (mode, f) => { const d = await base(); return new Promise((ok, ko) => { const t = d.transaction('s', mode), r = f(t.objectStore('s')); t.oncomplete = () => { ok(r.result); d.close(); }; t.onerror = () => ko(t.error); }); };
+  const decoder = (ab) => new Promise((ok, ko) => { const p = ouvrir().decodeAudioData(ab, ok, ko); if (p && p.catch) p.catch(ko); });
+  S.aPerso = (k) => !!persos[k];
+  S.mettrePerso = async (k, fichier) => { const ab = await fichier.arrayBuffer(); const b = await decoder(ab.slice(0)); if (b.duration > 12) throw new Error('long'); await req('readwrite', (s) => s.put(ab, k)); persos[k] = b; };
+  S.oterPerso = async (k) => { delete persos[k]; await req('readwrite', (s) => s.delete(k)); };
+  S.chargerPersos = async () => { try { const cles = await req('readonly', (s) => s.getAllKeys()); for (const k of cles) { try { persos[k] = await decoder(await req('readonly', (s) => s.get(k))); } catch { /* fichier illisible */ } } } catch { /* stockage indisponible */ } };
+})();
+</script>
 <script>// Interface du simulateur Gundam Card Game
 (function (GD) {
 'use strict';
@@ -2451,32 +2581,44 @@ const n = tx.length; let t = n > 520 ? 2.55 : n > 400 ? 2.85 : n > 280 ? 3.15 : 
 }
 
 // ---------------------------------------------------------------- sons
-let VOL = stock.lire('gd-vol', 0.6), actx = null;
-function son(k) {
-  if (!VOL) return;
-  try {
-    actx ||= new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === 'suspended') actx.resume();
-    const t = actx.currentTime + 0.01, out = actx.createGain(); out.gain.value = VOL * 0.35; out.connect(actx.destination);
-    const ton = (f, d, type = 'sine', v = 0.5, t0 = 0, f2) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t + t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + t0 + d); g.gain.setValueAtTime(v, t + t0); g.gain.exponentialRampToValueAtTime(0.001, t + t0 + d); o.connect(g); g.connect(out); o.start(t + t0); o.stop(t + t0 + d + 0.02); };
-    const bruit = (d, v = 0.3, t0 = 0, hp = 800) => { const n = actx.sampleRate * d, b = actx.createBuffer(1, n, actx.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = actx.createBufferSource(); s.buffer = b; const f = actx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; const g = actx.createGain(); g.gain.value = v; s.connect(f); f.connect(g); g.connect(out); s.start(t + t0); };
-    switch (k) {
-      case 'pioche': ton(880, 0.06, 'triangle', 0.25); break;
-      case 'pose': ton(180, 0.18, 'sine', 0.6, 0, 90); bruit(0.05, 0.15, 0, 2000); break;
-      case 'don': ton(1320, 0.06, 'triangle', 0.18); break;
-      case 'attaque': bruit(0.25, 0.25, 0, 1500); ton(300, 0.2, 'sawtooth', 0.15, 0, 120); break;
-      case 'ko': bruit(0.35, 0.35, 0, 400); ton(120, 0.3, 'square', 0.2, 0, 40); break;
-      case 'degat': ton(220, 0.25, 'square', 0.25, 0, 110); bruit(0.15, 0.2, 0, 900); break;
-      case 'contre': ton(660, 0.08, 'triangle', 0.3); ton(990, 0.12, 'triangle', 0.25, 0.06); break;
-      case 'decl': [523, 784, 1046].forEach((f, i) => ton(f, 0.14, 'triangle', 0.3, i * 0.07)); break;
-      case 'tour': ton(440, 0.1, 'square', 0.12); ton(660, 0.14, 'square', 0.12, 0.09); break;
-      case 'victoire': [523, 659, 784, 1046].forEach((f, i) => ton(f, 0.3, 'triangle', 0.35, i * 0.12)); break;
-      case 'defaite': [392, 330, 262].forEach((f, i) => ton(f, 0.4, 'sawtooth', 0.2, i * 0.18)); break;
-      case 'clic': ton(1200, 0.03, 'square', 0.08); break;
-      case 'erreur': ton(160, 0.15, 'square', 0.2); break;
-    }
-  } catch { /* audio indisponible */ }
+let VOL = stock.lire('gd-vol', 0.6);
+function son(k, o) { GD.SONS.jouer(k, VOL, o); }
+// quel bruitage pour quel événement du jeu
+function sonEvenement(e) {
+  const G = P.G, u = e.u != null ? GD.trouver(G, e.u) : null;
+  switch (e.t) {
+    case 'pioche': if (e.pi === MOI) son('pioche'); break;
+    case 'joue': { const k = K(e.id); son(k && k.k === 'B' ? 'poseBase' : 'pose'); break; }
+    case 'event': son('commande'); break;
+    case 'pilote': son(e.lie ? 'lien' : 'pilote'); break;
+    case 'attaque': { let ap = 0; try { ap = GD.ap(G, u); } catch {} const k = ap >= 6 ? 'canon' : e.cible > 0 ? 'sabre' : ap >= 4 ? 'tir' : 'tir2'; son(k, { attaque: k === 'canon' ? 640 : k === 'sabre' ? 480 : 260 }); break; }
+    case 'bloque': son('bloque'); break;
+    case 'blesse': son('impact', { impact: 1 }); break;
+    case 'degat': son('bouclier', { impact: 1 }); break;
+    case 'ko': son('ko', { impact: 2 }); break;
+    case 'decl': son('burst', { impact: 2 }); break;
+    case 'soin': case 'activer': case 'cible': case 'ressource': case 'ex': case 'paye': case 'repos': case 'defausse': case 'retour': son(e.t); break;
+    case 'revele': case 'bouclierMain': son('activer'); break;
+    case 'pow': son(e.v < 0 ? 'moins' : 'plus'); break;
+    case 'tour': son(e.pi === MOI || P.deux ? 'tour' : 'tourAdv'); break;
+  }
 }
+// menu des bruitages : volume, écoute, fichiers personnels
+const SONS_FR = [['pioche', 'Pioche'], ['pose', 'Déploiement d’une Unité'], ['poseBase', 'Déploiement d’une Base'], ['pilote', 'Pilote associé'], ['lien', 'Lien établi'], ['commande', 'Carte Commande'], ['tir2', 'Attaque légère (tirs)'], ['tir', 'Attaque (rayon)'], ['sabre', 'Attaque d’une Unité (sabre)'], ['canon', 'Grosse attaque (AP 6 et plus)'], ['bloque', 'Blocage'], ['impact', 'Dégâts reçus'], ['bouclier', 'Bouclier détruit'], ['ko', 'Unité détruite'], ['burst', 'Burst'], ['activer', 'Effet activé'], ['cible', 'Cible choisie'], ['soin', 'Réparation'], ['plus', 'Bonus d’AP'], ['moins', 'Malus d’AP'], ['ressource', 'Nouvelle Ressource'], ['ex', 'Ressource EX'], ['paye', 'Paiement du coût'], ['repos', 'Unité épuisée'], ['defausse', 'Défausse'], ['retour', 'Retour en main'], ['tour', 'Début de ton tour'], ['tourAdv', 'Tour adverse'], ['victoire', 'Victoire'], ['defaite', 'Défaite']];
+function ouvrirSons(apres) {
+  feuille(`<h2>🔊 Bruitages</h2>
+    <label class="vol">Volume <input type="range" id="s-vol" min="0" max="100" value="${Math.round(VOL * 100)}"><b id="s-pc"></b></label>
+    <p class="niv-desc">Touche ▶ pour écouter. Avec 📁, tu peux mettre ton propre fichier son (12 secondes maximum) : il reste sur cet appareil.</p>
+    <div class="sons">${SONS_FR.map(([k, n]) => `<div class="sl" data-s="${k}"><button class="secondaire petit" data-ecoute aria-label="Écouter">▶</button><span>${n}</span><button class="discret petit" data-fich aria-label="Choisir un fichier">📁</button><button class="discret petit" data-oter aria-label="Remettre le son d'origine">↺</button></div>`).join('')}</div>
+    <input type="file" id="s-fich" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden><div class="boutons"><button class="principal" id="s-ok">Fermer</button></div>`);
+  const maj = () => { $('#s-pc').textContent = VOL ? Math.round(VOL * 100) + ' %' : 'coupé'; $$('.sl').forEach((l) => { const p = GD.SONS.aPerso(l.dataset.s); l.classList.toggle('perso', p); $('[data-oter]', l).hidden = !p; }); };
+  $('#s-vol').oninput = (e) => { VOL = +e.target.value / 100; stock.ecrire('gd-vol', VOL); maj(); }; $('#s-vol').onchange = () => son('cible');
+  let pour = null; const F = $('#s-fich');
+  F.onchange = async () => { const f = F.files[0]; F.value = ''; if (!f || !pour) return; try { await GD.SONS.mettrePerso(pour, f); son(pour); toast('Son enregistré.'); } catch (e) { toast(e.message === 'long' ? 'Ce son dépasse 12 secondes.' : 'Ce fichier ne peut pas être lu.', 'alerte'); } maj(); };
+  $$('.sl').forEach((l) => { const k = l.dataset.s; $('[data-ecoute]', l).onclick = () => { if (!VOL) return toast('Le volume est coupé.', 'alerte'); son(k); }; $('[data-fich]', l).onclick = () => { pour = k; F.click(); }; $('[data-oter]', l).onclick = async () => { await GD.SONS.oterPerso(k); son(k); maj(); }; });
+  $('#s-ok').onclick = () => { fermerFeuille(); if (apres) apres(); }; maj();
+}
+GD.UI.ouvrirSons = ouvrirSons;
 
 // ---------------------------------------------------------------- texte des cartes
 const KWC = [[/^Burst/, 'k'], [/^(Principale|Activation･Principale|Déploiement)/, 't'], [/^(Action|Activation･Action|Attaque|Détruite)/, 'r'], [/^(Avec Pilote|En Lien|Lien établi|Pilote)/, 'd']];
@@ -2526,11 +2668,12 @@ function ouvrirOptions() {
       <div class="choix"><button data-act="toujours" class="${P.actions !== 'combat' ? 'on' : ''}">Toujours me demander</button><button data-act="combat" class="${P.actions === 'combat' ? 'on' : ''}">Seulement pendant les combats</button></div>
       <p class="niv-desc">Une étape d'action a lieu dans chaque combat et à la fin de chaque tour. Le jeu ne te demande rien quand tu n'as rien à jouer.</p></div>
     <div class="bloc"><h3>Mes données</h3><p class="niv-desc">Decks, historique, médailles, réglages et dernière partie : sauvegarde-les dans un fichier pour les retrouver sur un autre appareil.</p><div class="boutons" style="justify-content:flex-start"><button class="secondaire" id="opt-exp">💾 Exporter mes données</button><button class="secondaire" id="opt-imp">📂 Importer</button></div></div>
+    <div class="bloc"><h3>Bruitages</h3><p class="niv-desc">Volume, écoute de chaque bruitage et sons personnels.</p><div class="boutons" style="justify-content:flex-start"><button class="secondaire" id="opt-sons">🔊 Régler les bruitages</button></div></div>
     <div class="bloc"><h3>Animations</h3>
       <div class="choix"><button data-anim="1" class="${P.anim !== false ? 'on' : ''}">Activées</button><button data-anim="0" class="${P.anim === false ? 'on' : ''}">Réduites</button></div></div>
     <p class="niv-desc" style="text-align:center;opacity:.7">Version ${(document.querySelector('meta[name="gd-build"]') || {}).content || 'PC'}</p>
     <div class="boutons"><button class="principal" data-fermer>Fermer</button></div>`);
-  $('#opt-exp').onclick = exporterDonnees; $('#opt-imp').onclick = importerDonnees;
+  $('#opt-sons').onclick = () => ouvrirSons(ouvrirOptions); $('#opt-exp').onclick = exporterDonnees; $('#opt-imp').onclick = importerDonnees;
   const charge = (b, ids0) => { if (b) b.onclick = async () => {
     b.disabled = true; const ids = ids0().filter((id) => K(id) && K(id).img); let n = 0; const prog = $('#opt-prog');
     for (let i = 0; i < ids.length; i += 8) { await precharger(ids.slice(i, i + 8)); n = Math.min(ids.length, i + 8); if (prog && prog.isConnected) prog.textContent = `${n} / ${ids.length} visuels…`; }
@@ -2832,7 +2975,7 @@ function lancerPartie(o) {
     mode: null, sel: null, resolveAction: null, debut: Date.now(), log: [], seed, rejeu: o.rejeu ? { a: o.rejeu.filter((x) => x.a).map((x) => x.a), r: o.rejeu.filter((x) => 'r' in x).map((x) => x.r), tout: o.rejeu } : null, premierOpt: o.premier, vus: new Set() };
   G.choixEx = { 0: o.choixEx != null ? o.choixEx : (!o.lecon && !o.tuto && GD.PREF.exChoix === 'choix') }; P.choixEx = G.choixEx[0];
   if (P.rejeu) { P.log = o.rejeu.slice(); P.rejeu = rejeuOrdonne(o.rejeu); }
-  G.onEv = onEv;
+  G.onEv = onEv; if (VOL) GD.SONS.preparer();
   ecran('jeu'); zoomVide(); $('#journal').innerHTML = ''; $('#journal').dataset.n = 0; requestAnimationFrame(() => { ajusterTailles(); if (P) rendre(); });
   appliquerTapis();
   rendre();
@@ -2914,8 +3057,7 @@ function agir(a) { if (P && P.resolveAction) { son('clic'); P.resolveAction(a); 
 // ---------------------------------------------------------------- événements → sons / animations
 function onEv(e) {
   if (!P || (P.rejeu && P.rejeu.a.length)) return;
-  const sons = { pioche: e.pi === MOI ? 'pioche' : null, joue: 'pose', event: 'pose', pilote: 'decl', attaque: 'attaque', ko: 'ko', degat: 'degat', blesse: 'degat', soin: 'contre', decl: 'decl', tour: e.pi === MOI ? 'tour' : null, ressource: 'don', ex: 'don', paye: 'don', bloque: 'attaque' };
-  if (sons[e.t]) son(sons[e.t]);
+  sonEvenement(e);
   if (e.t === 'ko') explose(e.u);
   if (e.t === 'attaque') elanAttaque(e.u, e.cible);
   if (e.t === 'joue' || e.t === 'event') effetCarte(e.u, 'pose');
@@ -3516,13 +3658,13 @@ function menuPause() {
   const vit = P.vitesse >= 1.5 ? 'lente' : P.vitesse <= 0.5 ? 'rapide' : 'normale';
   feuille(`<h2>Menu</h2>
     <div class="mgroupe">Partie</div><div class="menu-grille">${t('mp-reprendre', '▶️', 'Reprendre', 'or')}${t('mp-journal', '📜', 'Journal')}${t('mp-def', '🗑️', 'Ta Défausse')}${t('mp-defa', '🗑️', 'Défausse adverse')}</div>
-    <div class="mgroupe">Réglages</div><div class="menu-grille">${t('mp-vit', '⏩', `Vitesse IA : ${vit}`)}${t('mp-son', VOL ? '🔊' : '🔇', VOL ? 'Son activé' : 'Son coupé')}${t('mp-coach', '💡', P.coach ? 'Conseil affiché' : 'Conseil masqué')}${t('mp-vis', '🖼️', GD.PREF.visuels === 'en' ? 'Cartes en anglais' : 'Texte français')}</div>
+    <div class="mgroupe">Réglages</div><div class="menu-grille">${t('mp-vit', '⏩', `Vitesse IA : ${vit}`)}${t('mp-son', VOL ? '🔊' : '🔇', VOL ? 'Bruitages' : 'Son coupé')}${t('mp-coach', '💡', P.coach ? 'Conseil affiché' : 'Conseil masqué')}${t('mp-vis', '🖼️', GD.PREF.visuels === 'en' ? 'Cartes en anglais' : 'Texte français')}</div>
     <div class="mgroupe">Quitter</div><div class="menu-grille">${t('mp-quitter', '🚪', 'Quitter (sauvegardée)')}${t('mp-aband', '🏳️', 'Abandonner', 'rouge')}</div>`);
   $('#mp-reprendre').onclick = fermerFeuille;
   $('#mp-journal').onclick = () => { const j = $('#journal'); feuille(`<h2>Journal</h2><div class="journal-feuille">${j ? j.innerHTML : ''}</div><div class="boutons"><button class="principal" id="jf-ok">Fermer</button></div>`); const jf = $('.journal-feuille'); if (jf) jf.scrollTop = jf.scrollHeight; $('#jf-ok').onclick = fermerFeuille; };
   $('#mp-def').onclick = () => voirDefausse(P.G, MOI); $('#mp-defa').onclick = () => voirDefausse(P.G, ADV);
   $('#mp-vit').onclick = () => { P.vitesse = P.vitesse >= 1.5 ? 0.4 : P.vitesse <= 0.5 ? 1 : 1.6; PREP.vitesse = P.vitesse; sauverPrep(); menuPause(); };
-  $('#mp-son').onclick = () => { VOL = VOL ? 0 : 0.6; stock.ecrire('gd-vol', VOL); menuPause(); };
+  $('#mp-son').onclick = () => ouvrirSons(menuPause);
   $('#mp-coach').onclick = () => { P.coach = !P.coach; fermerFeuille(); rendre(); };
   $('#mp-vis').onclick = () => { GD.PREF.visuels = GD.PREF.visuels === 'en' ? 'fr' : 'en'; stock.ecrire('gd-pref', GD.PREF); fermerFeuille(); $$('#plateau img[data-cid]').forEach((i) => { delete i.dataset.essai; i.src = IMG(i.dataset.cid); }); rendre(); };
   $('#mp-aband').onclick = () => { fermerFeuille(); const G = P.G; if (G.fin) return; G.fin = { gagnant: ADV, raison: 'abandon' }; if (P.resolveAction) P.resolveAction('stop'); finPartie(G); };
@@ -3844,13 +3986,13 @@ function ouvrirTapis() {
 // bouton retour d'Android : ferme ce qui est ouvert, sinon revient à l'accueil ; false = rien à fermer
 GD.UI.retour = function () {
   if (menuOuvert) { fermerMenu(); return true; }
-  if (!$('#feuille').hidden) { const b = $('#feuille [data-fermer], #feuille #mp-reprendre'); if (b) b.click(); else toast('Réponds d\'abord à ce choix.'); return true; }
+  if (!$('#feuille').hidden) { const b = $('#feuille [data-fermer], #feuille #mp-reprendre, #feuille #s-ok'); if (b) b.click(); else toast('Réponds d\'abord à ce choix.'); return true; }
   const id = document.body.dataset.ecran; if (!id || id === 'accueil') return false;
   if (id === 'jeu') { const m = $('#b-menu') || $('#rv-q'); if (m) m.click(); return true; }
   ecran('accueil'); rendreAccueil(); return true;
 };
 GD.demarrerUI = function () {
-  GD.chargerBase();
+  GD.chargerBase(); GD.SONS.chargerPersos();
   // barre de navigation du bas (téléphone)
   const nb = document.createElement('nav'); nb.id = 'navbas';
   nb.innerHTML = `<button data-vers="accueil" class="on"><span>🏠</span>Accueil</button><button data-vers="prep"><span>⚔️</span>Jouer</button><button data-vers="editeur"><span>🛠️</span>Decks</button><button data-vers="lecons regles"><span>🎓</span>Apprendre</button><button data-vers="simu histo"><span>☰</span>Plus</button>`;
