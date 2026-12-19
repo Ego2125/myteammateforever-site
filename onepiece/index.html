@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="op-build" content="20261219163319">
+<meta name="op-build" content="20261219201847">
 <meta name="theme-color" content="#04121f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -729,6 +729,19 @@ body[data-ecran="accueil"] #bandeau-maj{display:none}
   #apercu .zt{max-height:54dvh;font-size:14px}
 }
 @keyframes apIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+
+/* ===================== scène centrale (carte jouée en grand au milieu) ===================== */
+.scene-carte{position:fixed;z-index:180;pointer-events:none;perspective:1200px;will-change:transform,opacity}
+.scene-carte .sc-in{position:absolute;inset:0;transform-style:preserve-3d}
+.scene-carte .sc-face,.scene-carte .sc-dos{position:absolute;inset:0;border-radius:calc(var(--rad,10px)*1.6);overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 18px 50px rgba(0,0,0,.65),0 0 0 2px rgba(242,193,78,.55),0 0 40px rgba(242,193,78,.35)}
+.scene-carte .sc-face img{width:100%;height:100%;object-fit:cover;display:block}
+.scene-carte .sc-dos{transform:rotateY(180deg);background:linear-gradient(160deg,#173f6b,#071629)}
+.dos-off-carte .scene-carte .sc-dos{background:var(--img-dos-carte) center/100% 100% no-repeat}
+.scene-carte.adv .sc-face{box-shadow:0 18px 50px rgba(0,0,0,.65),0 0 0 2px rgba(255,110,110,.7),0 0 40px rgba(255,80,80,.35)}
+.scene-carte .sc-label{position:absolute;left:50%;top:-16px;transform:translate(-50%,-100%);white-space:nowrap;padding:5px 14px;border-radius:20px;font:800 14px/1.2 system-ui;letter-spacing:.02em;color:#2a1606;background:linear-gradient(180deg,#ffe08a,#e2a92b);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.scene-carte.adv .sc-label{color:#fff;background:linear-gradient(180deg,#d8414d,#8e1621)}
+.scene-carte .sc-nom{position:absolute;left:50%;bottom:-12px;transform:translate(-50%,100%);white-space:nowrap;font-family:var(--titre);font-size:20px;color:var(--or);text-shadow:0 2px 8px #000}
+@media (max-width:760px){.scene-carte .sc-label{font-size:12px;top:-10px}.scene-carte .sc-nom{font-size:16px}}
 </style>
 <script>if (globalThis.OP_VISUELS_EN) globalThis.OP_VISUELS = Object.assign(globalThis.OP_VISUELS || {}, globalThis.OP_VISUELS_EN);</script>
 </head>
@@ -4255,14 +4268,65 @@ function onEv(e) {
   if (sons[e.t]) son(sons[e.t]);
   if (e.t === 'ko') requestAnimationFrame(() => explose(e.u));
   if (e.t === 'attaque') elanAttaque(e.u, e.cible);
-  if (e.t === 'joue' || e.t === 'event') effetCarte(e.u, 'pose');
+  if (e.t === 'joue' || e.t === 'event') {
+    const at = SCENE.attente;
+    if (at && at.u === e.u) { SCENE.attente = null; clearTimeout(at.t); setTimeout(() => at.d.partir(e.t === 'event' ? null : { u: e.u }), 70); }
+    else if (e.t === 'event' && e.pi === MOI) enScene(e.id, { pi: MOI, label: 'Événement', tenir: 480 });
+    effetCarte(e.u, 'pose');
+  }
+  if (e.t === 'contre') enScene(e.id, { pi: e.pi, label: e.v ? `Contre +${e.v}` : 'Contre', dos: e.pi === ADV, tenir: 520 });
+  if (e.t === 'decl') enScene(e.id, { pi: e.pi, depart: 'vie', label: 'Déclenchement', dos: true, tenir: 700, vers: { u: e.u } });
   if (e.t === 'degat') { const L = P.G.p[e.pi] && P.G.p[e.pi].leader; if (L) effetCarte(L.u, 'secousse'); }
   if (e.t === 'activer' || e.t === 'decl' || e.t === 'contre') effetCarte(e.u, 'eclat');
   if (e.t === 'don' && !glisse.fini) volDon(e.pi, e.u, e.n);
   if (e.t === 'tour') setTimeout(() => annonceTour(e.pi), 60);
   if (e.t === 'pow') setTimeout(() => { const el = document.querySelector(`#plateau [data-u="${e.u}"]`); if (el) flotter(el, (e.v > 0 ? '+' : '') + e.v, e.v < 0); }, 30);
-  if (e.t === 'decl' && e.pi === ADV) toast(`Déclenchement adverse : ${OP.nomC(e.id)} !`);
   if (e.t === 'revele' && e.pi === ADV) toast(`L'IA révèle ${OP.nomC(e.id)} et l'ajoute à sa main.`);
+}
+// ---------------------------------------------------------------- scène centrale : la carte jouée apparaît en grand au milieu, puis rejoint sa place
+const SCENE = { file: Promise.resolve(), attente: null };
+function rectEl(el) { if (!el) return null; const r = el.getBoundingClientRect(); return r.width ? r : null; }
+function rectDepart(pi, quoi) {
+  if (quoi === 'vie') return rectEl($(`#plateau .camp.${pi === MOI ? 'moi' : 'adv'} .z-vie`));
+  if (quoi && quoi.u != null) return rectEl($(`#plateau [data-u="${quoi.u}"]`));
+  if (pi === MOI) { const m = rectEl($('#plateau .mamain')); return m ? { left: m.left + m.width / 2 - 30, top: m.top, width: 60, height: 84 } : null; }
+  const h = rectEl($('#plateau .mainadv')) || rectEl($('#plateau .hud'));
+  return h ? { left: h.left + h.width / 2 - 25, top: h.top, width: 50, height: 70 } : { left: innerWidth / 2 - 25, top: -80, width: 50, height: 70 };
+}
+function rectArrivee(pi, vers) {
+  if (vers && vers.u != null) { const r = rectEl($(`#plateau [data-u="${vers.u}"]`)); if (r) return r; }
+  return rectEl($(`#plateau [data-pile="def-${pi}"]`));
+}
+// id : carte ; o.pi : joueur ; o.label : étiquette ; o.dos : arrive face cachée et se retourne ; o.depart / o.vers ; o.tenir (ms)
+function devoiler(id, o = {}) {
+  if (!animOk() || !K(id)) return { pret: Promise.resolve(), partir: () => {} };
+  const v = Math.min(1.5, Math.max(0.35, P.vitesse || 1));
+  const Hc = Math.min(innerHeight * 0.52, 430), Wc = Math.min(Hc * 0.716, innerWidth * 0.62), Hf = Wc / 0.716;
+  const cx = innerWidth / 2, cy = innerHeight * 0.46;
+  const el = document.createElement('div'); el.className = 'scene-carte' + (o.pi === ADV ? ' adv' : ' moi');
+  el.style.cssText = `width:${Wc}px;height:${Hf}px;left:${cx - Wc / 2}px;top:${cy - Hf / 2}px`;
+  el.innerHTML = `<div class="sc-in"><div class="sc-face"><img src="${IMG(id, 600)}" alt=""></div><div class="sc-dos"></div></div>${o.label ? `<div class="sc-label">${esc(o.label)}</div>` : ''}<div class="sc-nom">${esc(OP.nomC(id))}</div>`;
+  document.body.appendChild(el);
+  const r0 = rectDepart(o.pi, o.depart);
+  const tr = (r) => r ? `translate(${r.left + r.width / 2 - cx}px,${r.top + r.height / 2 - cy}px) scale(${Math.max(0.12, r.width / Wc).toFixed(3)})` : 'translate(0,40px) scale(.6)';
+  const tIn = 300 * v, inner = el.querySelector('.sc-in');
+  el.animate([{ transform: tr(r0), opacity: 0.4 }, { transform: 'translate(0,-6px) scale(1.04)', opacity: 1, offset: 0.75 }, { transform: 'none', opacity: 1 }], { duration: tIn, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+  if (o.dos) inner.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: 0.35 }, { transform: 'rotateY(0deg)' }], { duration: tIn + 260 * v, easing: 'ease-in-out', fill: 'both' });
+  son('pose');
+  let parti = false;
+  const partir = (vers) => {
+    if (parti) return; parti = true;
+    const r1 = rectArrivee(o.pi, vers === undefined ? o.vers : vers);
+    const a = el.animate([{ transform: 'none', opacity: 1 }, { transform: r1 ? tr(r1) : 'translate(0,-30px) scale(.7)', opacity: r1 ? 0.85 : 0 }], { duration: 320 * v, easing: 'cubic-bezier(.5,0,.75,.5)', fill: 'both' });
+    a.onfinish = () => el.remove(); setTimeout(() => el.remove(), 900);
+  };
+  const pret = pause((tIn + (o.dos ? 260 * v : 0) + (o.tenir != null ? o.tenir : 650) * v));
+  return { pret, partir };
+}
+// file d'attente : une seule carte au centre à la fois
+function enScene(id, o) {
+  const suite = SCENE.file.then(async () => { const d = devoiler(id, o); await d.pret; if (!o.garder) d.partir(); return d; });
+  SCENE.file = suite.catch(() => {}); return suite;
 }
 function explose(u) { const el = document.querySelector(`#plateau [data-u="${u}"]`); if (!el) return; const r = el.getBoundingClientRect(); const f = document.createElement('div'); f.className = 'explose'; f.style.cssText = `left:${r.left - 20}px;top:${r.top - 20}px;width:${r.width + 40}px;height:${r.height + 40}px`; document.body.appendChild(f); setTimeout(() => f.remove(), 700); }
 function flotter(el, txt, neg) { const r = el.getBoundingClientRect(); const d = document.createElement('div'); d.className = 'flotte' + (neg ? ' neg' : ''); d.textContent = txt; d.style.cssText = `left:${r.left + r.width / 2 - 24}px;top:${r.top}px`; document.body.appendChild(d); setTimeout(() => d.remove(), 1000); }
@@ -4272,8 +4336,16 @@ async function annoncer(G, a) {
   const c = a.u ? OP.trouver(G, a.u) : null;
   let t = '', s = '', id = null;
   switch (a.k) {
-    case 'jouer': id = c.id; t = `L'IA ${K(c.id).k === 'E' ? 'active' : 'joue'} ${OP.nomC(c.id)}`; s = `${CATFR[K(c.id).k]} · coût ${OP.coutJeu(G, ADV, c)}`; break;
-    case 'activer': id = c.id; t = `L'IA active l'effet de ${OP.nomC(c.id)}`; break;
+    case 'jouer': {
+      if (animOk()) {
+        await SCENE.file; const d = devoiler(c.id, { pi: ADV, dos: true, label: K(c.id).k === 'E' ? 'Événement' : `${CATFR[K(c.id).k]} · coût ${OP.coutJeu(G, ADV, c)}`, tenir: 700 });
+        setDernier(`L'IA ${K(c.id).k === 'E' ? 'active' : 'joue'} ${OP.nomC(c.id)}.`);
+        await d.pret; SCENE.attente = { u: c.u, d, t: setTimeout(() => { if (SCENE.attente && SCENE.attente.d === d) { SCENE.attente = null; d.partir(null); } }, 1500) };
+        return;
+      }
+      id = c.id; t = `L'IA ${K(c.id).k === 'E' ? 'active' : 'joue'} ${OP.nomC(c.id)}`; s = `${CATFR[K(c.id).k]} · coût ${OP.coutJeu(G, ADV, c)}`; break;
+    }
+    case 'activer': if (animOk()) { setDernier(`L'IA active l'effet de ${OP.nomC(c.id)}.`); await enScene(c.id, { pi: ADV, depart: { u: c.u }, vers: { u: c.u }, label: 'Effet activé', tenir: 650 }); return; } id = c.id; t = `L'IA active l'effet de ${OP.nomC(c.id)}`; break;
     case 'attaque': { id = c.id; const cib = OP.trouver(G, a.cible); t = `${OP.nomC(c.id)} attaque ${K(cib.id).k === 'L' ? 'ton Leader' : OP.nomC(cib.id)}`; s = `${OP.puissance(G, c)} contre ${OP.puissance(G, cib)}`; P.fleche = { de: c.u, vers: cib.u }; rendre(); break; }
     case 'don': await delai(160); return;
     case 'fin': setDernier("L'IA termine son tour."); await delai(350); return;
@@ -4414,6 +4486,7 @@ function capturer() {
   return m;
 }
 function jouerFlip(avant) {
+  jouerFlip.n = 0;
   if (!animOk() || !avant.size) return;
   const pl = $('#plateau'); const dur = Math.max(140, 420 * Math.min(1.4, P.vitesse || 1));
   const vus = new Set();
@@ -4435,7 +4508,12 @@ function jouerFlip(avant) {
     const fin = getComputedStyle(e).transform;
     const deb = `translate(${dx}px,${dy}px) scale(${s.toFixed(3)}) ${a.tf && a.tf !== 'none' ? a.tf : ''}`;
     e.style.zIndex = 30;
-    const an = e.animate([{ transform: deb, opacity: nouveau ? 0.4 : 1 }, { transform: fin === 'none' ? 'none' : fin, opacity: 1 }], { duration: dur, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    const pioche = nouveau && !!e.closest('.mamain');
+    const finT = fin === 'none' ? 'none' : fin;
+    const an = pioche
+      ? e.animate([{ transform: deb, opacity: 0.5 }, { transform: `translate(${dx * 0.45}px,${dy * 0.45 - 60}px) scale(1.18) rotate(-6deg)`, opacity: 1, offset: 0.55 }, { transform: finT, opacity: 1 }], { duration: dur * 1.5, delay: (jouerFlip.n = (jouerFlip.n || 0) + 1) * 110 - 110, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'backwards' })
+      : e.animate([{ transform: deb, opacity: nouveau ? 0.4 : 1 }, { transform: finT, opacity: 1 }], { duration: dur, easing: 'cubic-bezier(.2,.75,.25,1)' });
+    if (pioche) { const im = e.querySelector('img') || e; im.animate([{ filter: 'brightness(0) sepia(1) hue-rotate(180deg) saturate(3)', transform: 'rotateY(90deg)' }, { filter: 'brightness(0) sepia(1) hue-rotate(180deg) saturate(3)', transform: 'rotateY(90deg)', offset: 0.45 }, { filter: 'none', transform: 'rotateY(0)' }], { duration: dur * 1.5, delay: jouerFlip.n * 110 - 110, easing: 'ease-out', fill: 'backwards' }); }
     an.onfinish = an.oncancel = () => { e.style.zIndex = ''; };
     const faceAvant = a.cache, face = !e.querySelector('.dos') && !(e.classList.contains('cvie') && !e.classList.contains('vis'));
     if (faceAvant && face) { const im = e.querySelector('.img') || e; im.animate([{ transform: 'rotateY(90deg)' }, { transform: 'rotateY(90deg)', offset: 0.45 }, { transform: 'rotateY(0)' }], { duration: dur * 1.25, easing: 'ease-out' }); }
