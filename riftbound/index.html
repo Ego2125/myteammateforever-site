@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="rb-build" content="20261219225249">
+<meta name="rb-build" content="20261219225810">
 <meta name="theme-color" content="#0b1424">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Riftbound">
@@ -770,7 +770,7 @@ html.tel.paysage .lx-liste{grid-template-columns:1fr 1fr}
 
 <style>
 .ligne-deck{display:flex;gap:8px}.ligne-deck select{flex:1}.ligne-deck button{flex:0 0 auto}
-.choix-deck{display:none}html.tel .ligne-deck select{display:none}
+.choix-deck{display:none!important}
 html.tel .ligne-deck .choix-deck{display:flex;flex:1 1 auto;min-width:0;align-items:center;justify-content:space-between;gap:6px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--t);border-radius:10px}
 .choix-deck span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.choix-deck i{font-style:normal;flex:none;font-size:11.5px;font-weight:700;color:var(--moi);border:1px solid rgba(95,224,210,.45);border-radius:99px;padding:2px 8px}
 html.tel.paysage .cd-liste{grid-template-columns:1fr 1fr}
@@ -5011,7 +5011,7 @@ function rapport(zone, texte) {
 function majBoutonGuide() { try { const f = stock.lire('rb-lecons', {}), b = $('#t-tuto'); if (!b) return; const n = LECONS_G.filter((L) => f[L.id]).length + (f.examen ? 1 : 0); b.innerHTML = `🎓 Partie guidée <small class="cpt-g">${n}/${LECONS_G.length + 1}</small>`; } catch {} }
 setTimeout(() => majBoutonGuide(), 0);
 function afficherHub() { $('#prep').hidden = true; $('#hub').hidden = false; majHero(); majBoutonGuide(); majProgRegles(); majTuileHist(); majReprise(); scrollTo(0, 0); }
-function afficherPrep() { $('#hub').hidden = true; $('#prep').hidden = false; scrollTo(0, 0); }
+function afficherPrep() { $('#hub').hidden = true; $('#prep').hidden = false; scrollTo(0, 0); try { if (!CATALOGUE.length || $('#sel-moi').options.length < 2) construireCatalogue(); } catch (e) { console.error(e); } }
 window.__ouvrirPrep = () => { afficherPrep(); document.querySelectorAll('details.coller').forEach((d) => (d.open = true)); };
 function majHero() {
   const z = $('#hero-cartes'); if (!z || !Object.keys(PAR_NOM).length) return;
@@ -6234,16 +6234,16 @@ function genererDeck(legId) {
 let CATALOGUE = [];
 function construireCatalogue() {
   const g = [];
-  const mes = mesDecks();
+  let mes = []; try { mes = (mesDecks() || []).filter((d) => d && d.nom && d.texte); } catch {}
   if (mes.length) g.push({ groupe: 'Mes decks', decks: mes.map((d) => ({ id: 'm:' + d.nom, nom: d.nom, texte: d.texte })) });
   g.push({ groupe: 'Decks de démarrage (effets 100 % automatiques)', decks: Object.entries(PRESETS).map(([k, t]) => ({ id: 'd:' + k, nom: k, texte: t })) });
   for (const nomG of ['Méta actuelle (Radiance)', 'Tournois Vendetta : une liste par légende'])
     g.push({ groupe: nomG, decks: TOURNOI.filter((t) => t.groupe === nomG).sort((a, b) => nomG.startsWith('Méta') ? 0 : a.nom.localeCompare(b.nom)) });
-  if (Object.keys(PAR_NOM).length) {
+  if (Object.keys(PAR_NOM).length) try {
     const couvertes = new Set([...TOURNOI.map((t) => norm(t.legNom)), ...Object.values(PRESETS).map((t) => norm(t.split('\n')[1].replace(/^\d+\s+/, '')))]);
     const legs = uniques((d) => d.type === 'legende' && !couvertes.has(norm(d.nom))).sort((a, b) => a.nom.localeCompare(b.nom));
     if (legs.length) g.push({ groupe: 'Autres légendes (decks générés automatiquement)', decks: legs.map((d) => ({ id: 'g:' + d.id, nom: d.nom, gen: d.id })) });
-  }
+  } catch (e) { console.error('Autres légendes', e); }
   CATALOGUE = g;
   for (const s of ['#sel-moi', '#sel-ia']) {
     const v = $(s).value;
@@ -6258,7 +6258,7 @@ for (const [s, champ] of [['#sel-moi', '#deck-moi'], ['#sel-ia', '#deck-ia']])
 ['#deck-moi', '#deck-ia'].forEach((q, i) => $(q).addEventListener('input', () => { $(['#sel-moi', '#sel-ia'][i]).value = ''; majBoutonsDeck(); }));
 // Téléphone : la liste déroulante native ne s'ouvre pas dans certaines applis installées (Android) et ses 97 decks
 // y sont pénibles à parcourir. On la remplace par un bouton qui ouvre un sélecteur avec recherche, classé par groupe.
-for (const [s, cote] of [['#sel-moi', 'moi'], ['#sel-ia', 'ia']]) {
+for (const [s, cote] of [].filter(() => false)) { // sélecteur tactile désactivé : liste déroulante native partout
   const b = document.createElement('button'); b.type = 'button'; b.className = 'choix-deck'; b.id = 'choix-' + cote;
   b.onclick = () => ouvrirChoixDeck(s, cote); $(s).after(b);
   $(s).addEventListener('change', majBoutonsDeck);
@@ -7090,6 +7090,7 @@ $('#opt-chrono').querySelectorAll('button').forEach((b) => b.classList.toggle('o
   const sauv = stock.lire('rb-decks', null);
   $('#deck-moi').value = sauv?.moi || PRESETS['Annie'];
   $('#deck-ia').value = sauv?.ia || PRESETS['Garen'];
+  try { construireCatalogue(); } catch (e) { console.error('Catalogue', e); } // decks disponibles tout de suite, complétés quand la base est chargée
   const etatB = $('#etat-base');
   try {
     const cache = await chargerBase(false);
