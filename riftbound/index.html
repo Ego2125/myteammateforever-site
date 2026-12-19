@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="rb-build" content="20261213120557">
+<meta name="rb-build" content="20261219203307">
 <meta name="theme-color" content="#0b1424">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Riftbound">
@@ -959,6 +959,19 @@ html.tel button.lc{min-height:34px;padding:3px 8px}html.tel .lc-liste{gap:3px}ht
 html.tel.paysage #fc:has(#o-vitesse) h3{display:none}html.tel.paysage #fc:has(#o-vitesse) .choix button{min-height:30px}html.tel.paysage #fc:has(#o-vitesse) .opt-l{padding:2px 0;font-size:13px}
 html.tel.paysage #accueil{padding-top:4px;padding-bottom:2px}
 
+
+/* ===== scène centrale (carte jouée en grand au milieu) ===== */
+.scene-carte{position:fixed;z-index:180;pointer-events:none;perspective:1200px;will-change:transform,opacity}
+.scene-carte .sc-in{position:absolute;inset:0;transform-style:preserve-3d}
+.scene-carte .sc-face,.scene-carte .sc-dos{position:absolute;inset:0;border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 18px 50px rgba(0,0,0,.65),0 0 0 2px rgba(95,224,210,.55),0 0 40px rgba(95,224,210,.35)}
+.scene-carte .sc-face img{width:100%;height:100%;object-fit:cover;display:block}
+.scene-carte .sc-repli{width:100%;height:100%;display:grid;place-items:center;padding:12px;text-align:center;font:700 18px system-ui;color:#fff;background:#1b2433}
+.scene-carte .sc-dos{transform:rotateY(180deg);background:radial-gradient(circle at 50% 50%,rgba(95,224,210,.4) 0 13%,transparent 14%),repeating-linear-gradient(45deg,#17345f 0 5px,#11294d 5px 10px)}
+.scene-carte.adv .sc-face{box-shadow:0 18px 50px rgba(0,0,0,.65),0 0 0 2px rgba(255,122,102,.7),0 0 40px rgba(255,122,102,.35)}
+.scene-carte .sc-label{position:absolute;left:50%;top:-16px;transform:translate(-50%,-100%);white-space:nowrap;padding:5px 14px;border-radius:20px;font:800 14px/1.2 system-ui;color:#1b1206;background:linear-gradient(180deg,#ffe08a,#e2a92b);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.scene-carte.adv .sc-label{color:#fff;background:linear-gradient(180deg,#d8414d,#8e1621)}
+.scene-carte .sc-nom{position:absolute;left:50%;bottom:-12px;transform:translate(-50%,100%);white-space:nowrap;font:800 19px system-ui;color:#fff;text-shadow:0 2px 8px #000}
+@media (max-width:760px){.scene-carte .sc-label{font-size:12px;top:-10px}.scene-carte .sc-nom{font-size:15px}}
 </style>
 <section id="editeur" class="ecran" aria-label="Éditeur de deck">
   <header class="ed-tete">
@@ -3750,6 +3763,54 @@ async function autoPasser() {
   await pause(Math.min(vitesse, 400));
   if (etat === avant && monTour() && enFenetre(etat)) await agir({ type: 'passer' });
 }
+
+// ---------- scène centrale : la carte jouée par l'adversaire apparaît en grand au milieu, puis rejoint sa place ----------
+const SCENE = { file: Promise.resolve(), attente: null };
+function scRect(el) { if (!el) return null; const r = el.getBoundingClientRect(); return r.width ? r : null; }
+function scDepart(pi, d) {
+  if (d && d.u != null) { const r = scRect(document.querySelector(`#plateau [data-uid="${d.u}"]`)); if (r) return r; }
+  const m = scRect(document.querySelector(pi === MOI ? '#main' : '.main-adv'));
+  if (m) return { left: m.left + m.width / 2 - 28, top: m.top, width: 56, height: 78 };
+  return { left: innerWidth / 2 - 28, top: pi === MOI ? innerHeight : -80, width: 56, height: 78 };
+}
+function scArrivee(pi, v) {
+  if (v && v.u != null) { const r = scRect(document.querySelector(`#plateau [data-uid="${v.u}"]`)); if (r) return r; }
+  const p = (null); return p ? scRect(document.querySelector(p)) : null;
+}
+function devoiler(id, o = {}) {
+  if (!(!reduit())) return { pret: Promise.resolve(), partir: () => {} };
+  const v = Math.min(1.5, Math.max(0.35, 1));
+  const Hc = Math.min(innerHeight * 0.52, 430), Wc = Math.min(Hc * 0.716, innerWidth * 0.62), Hf = Wc / 0.716;
+  const cx = innerWidth / 2, cy = innerHeight * 0.46;
+  const el = document.createElement('div'); el.className = 'scene-carte' + (o.pi === MOI ? ' moi' : ' adv');
+  el.style.cssText = `width:${Wc}px;height:${Hf}px;left:${cx - Wc / 2}px;top:${cy - Hf / 2}px`;
+  const src = (carte(id).img || '');
+  el.innerHTML = `<div class="sc-in"><div class="sc-face">${src ? `<img src="${src}" alt="">` : `<div class="sc-repli">${esc(carte(id).nom)}</div>`}</div><div class="sc-dos"></div></div>${o.label ? `<div class="sc-label">${esc(o.label)}</div>` : ''}<div class="sc-nom">${esc(carte(id).nom)}</div>`;
+  document.body.appendChild(el);
+  const imEl = el.querySelector('.sc-face img'); if (imEl) imEl.addEventListener('error', () => { imEl.outerHTML = `<div class="sc-repli">${esc(carte(id).nom)}</div>`; }, { once: true });
+  const r0 = scDepart(o.pi, o.depart);
+  const tr = (r) => r ? `translate(${r.left + r.width / 2 - cx}px,${r.top + r.height / 2 - cy}px) scale(${Math.max(0.12, r.width / Wc).toFixed(3)})` : 'translate(0,40px) scale(.6)';
+  const tIn = 300 * v, inner = el.querySelector('.sc-in');
+  el.animate([{ transform: tr(r0), opacity: 0.4 }, { transform: 'translate(0,-6px) scale(1.04)', opacity: 1, offset: 0.75 }, { transform: 'none', opacity: 1 }], { duration: tIn, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+  if (o.dos) inner.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(180deg)', offset: 0.35 }, { transform: 'rotateY(0deg)' }], { duration: tIn + 260 * v, easing: 'ease-in-out', fill: 'both' });
+  try { son('pose'); } catch (e) {}
+  let parti = false;
+  const partir = (vers) => {
+    if (parti) return; parti = true;
+    const r1 = scArrivee(o.pi, vers === undefined ? o.vers : vers);
+    const a = el.animate([{ transform: 'none', opacity: 1 }, { transform: r1 ? tr(r1) : 'translate(0,-30px) scale(.7)', opacity: r1 ? 0.85 : 0 }], { duration: 320 * v, easing: 'cubic-bezier(.5,0,.75,.5)', fill: 'both' });
+    a.onfinish = () => el.remove(); setTimeout(() => el.remove(), 900);
+  };
+  const pret = new Promise((r) => setTimeout(r, tIn + (o.dos ? 260 * v : 0) + (o.tenir != null ? o.tenir : 650) * v));
+  return { pret, partir };
+}
+function enScene(id, o) {
+  const suite = SCENE.file.then(async () => { const d = devoiler(id, o); await d.pret; if (!o.garder) d.partir(); return d; });
+  SCENE.file = suite.catch(() => {}); return suite;
+}
+async function scenePose(id, o, vers) { await SCENE.file; const d = devoiler(id, o); await d.pret; SCENE.attente = { d, vers }; }
+function sceneFin() { const at = SCENE.attente; if (!at) return; SCENE.attente = null; setTimeout(() => at.d.partir(at.vers), 60); }
+
 async function tourIA() {
   if (ctxPartie.deux) return suiteDeux();
   iaEnCours = true; rendre(); bandeau(`<span class="ia">${etat.actif === IA ? 'L’IA joue son tour…' : 'L’IA réagit…'}</span>`);
@@ -3758,12 +3819,23 @@ async function tourIA() {
     await pause(vitesse);
     if (!iaEnCours) return; // partie annulée ou quittée pendant le tour de l'IA
     const a = ctxPartie.lecon ? coupPassif(etat) : choisirCoup(etat, ctxPartie.tuto ? 'facile' : ctxPartie.examen ? 'moyen' : niveau), avant = new Set(Object.keys(etat.unites));
+    let scn = false;
+    if ((a.type === 'jouer' || a.type === 'champion') && !reduit()) {
+      const j = etat.joueurs[IA], h = a.cache ? (j.caches || []).find((x) => x.hid === a.cache) : null;
+      const id = h ? h.id : a.type === 'jouer' ? j.main[a.main] : j.champion, c = carte(id);
+      if (id && c) {
+        const lab = h ? 'Carte cachée révélée' : a.type === 'champion' ? 'Champion' : `${({ unite: 'Unité', sort: 'Sort', equipement: 'Équipement' })[c.type] || 'Carte'} · ${c.e || 0} énergie`;
+        await scenePose(id, { pi: IA, dos: a.type === 'jouer' && !h, label: lab, depart: h ? { u: null } : null, tenir: 650 }, null); scn = true;
+        if (!iaEnCours) { SCENE.attente && SCENE.attente.d.partir(null); SCENE.attente = null; return; }
+      }
+    }
     partieRec?.coups.push(a);
     etat = appliquer(etat, a); nouveauxLogs(true);
     if (a.type === 'deplacer') { a.uids.forEach((u) => dernierIA.uids.add(u)); if (a.vers !== 'base') dernierIA.champs.add(a.vers); }
     if (a.type === 'jouer' || a.type === 'champion') Object.keys(etat.unites).filter((u) => !avant.has(u)).forEach((u) => dernierIA.uids.add(u));
     if (a.type === 'jouer' && typeof a.cible === 'number') dernierIA.champs.add(a.cible);
     rendre();
+    if (scn && SCENE.attente) { const nu = Object.keys(etat.unites).find((u) => !avant.has(u)); SCENE.attente.vers = nu ? { u: nu } : null; sceneFin(); }
   }
   iaEnCours = false; cacherBandeau(); rendre(); sauverEnCours();
   if (verifierPuzzle()) return;
