@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="op-build" content="20261219134953">
+<meta name="op-build" content="20261219152417">
 <meta name="theme-color" content="#04121f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -533,14 +533,15 @@ body.sans-anim *{animation:none!important;transition:none!important}
 .cvie::after{inset:14% 10%!important;border-radius:4px!important;background:none!important;border:1px solid rgba(242,193,78,.45)}
 .cvie.vis{background:#000!important}
 .p-deck .epaisseur{box-shadow:calc(var(--n)*1px) calc(var(--n)*1px) 0 #0a1c33,calc(var(--n)*1.6px) calc(var(--n)*1.6px) 0 #050e1c!important}
-.dos-off-carte .dos,.dos-off-carte .cvie:not(.vis){background:var(--img-dos-carte) center/cover no-repeat!important;border-color:rgba(0,0,0,.5)!important}
-.dos-off-carte .cvie:not(.vis){background-size:auto 100%!important;background-image:var(--img-dos-carte)!important;transform:translateX(-50%)}
+.dos-off-carte .dos,.dos-off-carte .p-deck .carte .dos{background:var(--img-dos-carte) center/100% 100% no-repeat!important;border-color:rgba(0,0,0,.45)!important}
+.dos-off-carte .cvie:not(.vis){background:none!important}
+.dos-off-carte-h .cvie:not(.vis){background:var(--img-dos-carte-h) center/100% 100% no-repeat!important;border-color:rgba(0,0,0,.45)!important;box-shadow:0 2px 4px rgba(0,0,0,.5)}
 .dos-off-carte .dos::after,.dos-off-carte .cvie::after{display:none}
 /* dos de DON!! : clair, comme les vraies cartes DON!! (dos blanc) */
 .cdon.dos-don{background:radial-gradient(ellipse at 50% 40%,#ffffff,#e9e4d8 70%,#cfc7b4)!important;border-color:#b9a679!important}
 .cdon.dos-don::before{border-color:rgba(120,96,40,.35);background:none}
 .cdon.dos-don i{opacity:1;color:#2b2213;text-shadow:none;-webkit-text-stroke:0;transform:rotate(-20deg);font-size:calc(var(--dw)*.3)}
-.dos-off-don .cdon.dos-don{background:var(--img-dos-don) center/cover no-repeat!important}
+.dos-off-don .cdon.dos-don{background:var(--img-dos-don) center/100% 100% no-repeat!important;border-color:rgba(0,0,0,.35)!important}
 .dos-off-don .cdon.dos-don::before,.dos-off-don .cdon.dos-don i{display:none}
 
 /* cartes dans les fenêtres (main de départ, choix) : proportions réelles */
@@ -5059,7 +5060,7 @@ OP.demarrerUI = function () {
   bP.onclick = () => sousMenu('Apprendre', [['t-tuto', '🎓', 'Partie guidée'], ['t-lecons', '🧩', 'Leçons et défis'], ['t-regles', '📖', 'Règles']]);
   bM.onclick = () => { const l = [['t-simu', '📊', 'Simuler un matchup'], ['t-histo', '🏆', 'Mes parties'], ['t-options', '⚙️', 'Options'], ['t-tapis', '🖼️', 'Tapis de jeu']]; const ins = $('#t-installer'); if (ins && !ins.hidden) l.push(['t-installer', '📲', 'Installer l\'appli']); sousMenu('Plus', l); };
   // dos officiels des cartes (fichiers dos/carte.webp et dos/don.webp s'ils sont présents)
-  for (const [k, f] of [['carte', OP.DOS_CARTE || 'dos/carte.webp'], ['don', OP.DOS_DON || 'dos/don.webp']]) { const im = new Image(); im.onload = () => { document.documentElement.style.setProperty('--img-dos-' + k, `url("${f}")`); document.body.classList.add('dos-off-' + k); }; im.src = f; }
+  for (const [k, f] of [['carte', OP.DOS_CARTE || 'dos/carte.webp'], ['carte-h', OP.DOS_CARTE_H || 'dos/carte-h.webp'], ['don', OP.DOS_DON || 'dos/don.webp']]) { const im = new Image(); im.onload = () => { document.documentElement.style.setProperty('--img-dos-' + k, `url("${f}")`); document.body.classList.add('dos-off-' + k); }; im.src = f; }
   $$('[data-retour]').forEach((b) => (b.onclick = () => { ecran('accueil'); rendreAccueil(); }));
   const jouer = () => { ecran('prep'); rendrePrep(); };
   $('#t-jouer').onclick = jouer; $('#t-jouer2').onclick = jouer;
