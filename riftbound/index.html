@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="rb-build" content="20261219230413">
+<meta name="rb-build" content="20261219230713">
 <meta name="theme-color" content="#0b1424">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Riftbound">
@@ -1555,6 +1555,7 @@ async function telechargerBase(etat) {
     const lots = await Promise.all(reste.slice(i, i + 5).map((p) => pageAPI(p)));
     for (const j of lots) toutes.push(...(j.items || []).map(convertir));
     if (etat) etat.textContent = `Chargement de la base… ${toutes.length} cartes`;
+    if (baseEnCours) for (const z of ['#rapport-moi', '#rapport-ia']) { const el = $(z); if (el && /Chargement des cartes/.test(el.textContent)) el.innerHTML = `<p class="aide">⏳ Chargement des cartes… ${toutes.length} / ${j1.total || nb * 100}. Ça ne se fait qu’une fois : ensuite l’appli s’ouvre directement.</p>`; }
     if (lots.some((j) => !(j.items || []).length)) break;
   }
   return toutes;
