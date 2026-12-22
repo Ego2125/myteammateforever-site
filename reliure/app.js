@@ -28,7 +28,8 @@ const NEUF = () => ({ v: 1, lots: [], souhaits: [], classeurs: [], scelles: [], 
 let S = NEUF(), P = {}; // P : prix {clé:{t, d:{sig:{e,u,…}}, h:[[jour,prix]]}}
 let tS, tP;
 const errS = () => toast('Enregistrement impossible : mémoire du téléphone pleine ?');
-const garder = () => { calcul = null; clearTimeout(tS); tS = setTimeout(() => ecrire('etat', S).catch(errS), 80); };
+let ecrireSuivi = (k, v) => ecrire(k, v); // la sauvegarde en ligne s'y accroche
+const garder = () => { calcul = null; clearTimeout(tS); tS = setTimeout(() => ecrireSuivi('etat', S).catch(errS), 80); };
 const garderP = () => { calcul = null; clearTimeout(tP); tP = setTimeout(() => ecrire('prix', P).catch(errS), 600); };
 addEventListener('pagehide', () => { ecrire('etat', S).catch(() => {}); ecrire('prix', P).catch(() => {}); });
 

@@ -4,7 +4,7 @@ const bouge = () => S.reg.anim !== false && !matchMedia('(prefers-reduced-motion
 
 /* ---------- photos perso ---------- */
 var PH = {};
-function garderPH() { return ecrire('photos', PH).catch(errS); }
+function garderPH() { return ecrireSuivi('photos', PH).catch(errS); }
 lire('photos').then((x) => { if (x) { PH = x; rendre(true); } }).catch(() => {});
 { const av = sources; sources = (c, q, lg) => PH[c.k] ? [{ u: PH[c.k] }] : av(c, q, lg); }
 ACT.photo = (e) => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => i.files[0] && recadrer(i.files[0], e.dataset.k); i.click(); };

@@ -84,3 +84,6 @@ main{overflow-x:clip}
 .k.non .im{filter:grayscale(.75);opacity:.62}
 .tv:after{background:linear-gradient(#1b1d2147,#1b1d218c)}.lt{text-shadow:0 1px 3px #000,0 2px 14px #000}
 .k.oui .im{box-shadow:0 0 0 2px var(--acc),0 3px 10px #0005}
+.cdr{font:700 21px/1.5 ui-monospace,monospace;letter-spacing:.04em;text-align:center;background:var(--page2);border-radius:12px;padding:14px 8px;overflow-wrap:anywhere;user-select:all}
+
+label.et:not([hidden]){display:block;margin:0}
