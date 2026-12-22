@@ -1,6 +1,6 @@
 // Reliure : appli installable, utilisable hors connexion
-const VERSION = 'reliure-20261222130942';
-const COEUR = ['./', './app.js', './app.css', './extra.js', './dresseur.js', './accueil.js', './maj.js', './nuage.js', './alertes.js', './amis.js', './emblemes.js', './bilan.js', './valise3d.js', './gradees.js', './actus.json', './extra.css', './cartes.json', './prix-jp.json', './nouveautes.json', './manifest.webmanifest', './icon-192.png', './f/bri.woff2', './f/fig.woff2', './f/figx.woff2'];
+const VERSION = 'reliure-20261222153451';
+const COEUR = ['./', './app.js', './app.css', './extra.js', './dresseur.js', './accueil.js', './maj.js', './nuage.js', './alertes.js', './amis.js', './emblemes.js', './bilan.js', './valise3d.js', './gradees.js', './ventes.js', './etagere.js', './scelles.json', './actus.json', './extra.css', './cartes.json', './prix-jp.json', './nouveautes.json', './manifest.webmanifest', './icon-192.png', './f/bri.woff2', './f/fig.woff2', './f/figx.woff2'];
 const LOURD = ['./ocr/tesseract.min.js', './ocr/worker.min.js', './ocr/core.js', './ocr/fra.bin', './3d/three.min.js'], MAX = 6000;
 self.addEventListener('install', (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(COEUR)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('reliure-') && ![VERSION, 'reliure-images', 'reliure-ocr1'].includes(x)).map((x) => caches.delete(x)))).then(() => self.clients.claim()).then(() => { caches.open('reliure-ocr1').then(async (c) => { for (const u of LOURD) if (!(await c.match(u))) await c.add(u).catch(() => {}); }); })));

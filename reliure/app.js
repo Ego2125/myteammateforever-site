@@ -24,7 +24,7 @@ let dbp;
 const db = () => dbp ||= new Promise((ok, ko) => { const r = indexedDB.open('reliure', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
 const lire = async (k) => { const d = await db(); return new Promise((ok, ko) => { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); };
 const ecrire = async (k, v) => { const d = await db(); return new Promise((ok, ko) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = t.onabort = () => ko(t.error); }); };
-const NEUF = () => ({ v: 1, lots: [], souhaits: [], classeurs: [], valises: [], scelles: [], ventes: [], psa: {}, libres: {}, histo: [], ech: { d: [], r: [], cash: 0 }, echanges: [], badges: {}, buts: [], reg: { lang: 'fr', etat: 'NM', ref: 'trend', clair: false, gris: true, usd: 1.0707, jpy: 173.05, tauxDate: '2026-12-21', region: 'w', sauve: null } });
+const NEUF = () => ({ v: 1, lots: [], souhaits: [], classeurs: [], valises: [], scelles: [], ventes: [], psa: {}, vg: {}, etag: { st: 'chene', tri: 'type' }, libres: {}, histo: [], ech: { d: [], r: [], cash: 0 }, echanges: [], badges: {}, buts: [], reg: { lang: 'fr', etat: 'NM', ref: 'trend', clair: false, gris: true, usd: 1.0707, jpy: 173.05, tauxDate: '2026-12-21', region: 'w', sauve: null } });
 let S = NEUF(), P = {}; // P : prix {clé:{t, d:{sig:{e,u,…}}, h:[[jour,prix]]}}
 let tS, tP;
 const errS = () => toast('Enregistrement impossible : mémoire du téléphone pleine ?');
@@ -212,7 +212,7 @@ function prixC(c, sig) {
   return null;
 }
 /** Valeur unitaire d'un lot : valeur saisie, sinon fiche PSA (PSA 10 seulement), sinon cote */
-function valeur(l) { if (l.val != null) return l.val; if (l.co) { const f = S.psa[l.c]; if (l.co === 'PSA' && l.note === '10' && f) { const z = f.a?.fr10 ?? f.a?.us10 ?? f.a?.jp10; if (z != null) return z; } return null; } const c = carte(l.c); return c ? prixV(c, l.v)?.e ?? null : null; }
+function valeur(l) { if (l.val != null) return l.val; if (l.co) { const m = venteV(l); if (m != null) return m; const f = S.psa[l.c]; if (l.co === 'PSA' && l.note === '10' && f) { const z = f.a?.fr10 ?? f.a?.us10 ?? f.a?.jp10; if (z != null) return z; } return null; } const c = carte(l.c); return c ? prixV(c, l.v)?.e ?? null : null; }
 let enCours = null;
 let majPrix = async (force, dire) => {
   if (enCours) return; const ks = [...new Set([...S.lots.map((l) => l.c), ...S.souhaits.map((w) => w.c)])].filter((k) => C.has(k) && (force || !P[k] || Date.now() - P[k].t > 20 * 36e5));
@@ -228,7 +228,7 @@ let calcul = null;
 function bilan() {
   if (calcul) return calcul; let v = 0, a = 0, va = 0, n = 0, sans = 0; const u = new Set();
   for (const l of S.lots) { const x = valeur(l); n += l.q; u.add(l.c); if (x == null) sans += l.q; else { v += x * l.q; if (l.pa != null) va += x * l.q; } if (l.pa != null && x != null) a += l.pa * l.q; }
-  for (const s of S.scelles) { if (s.val != null) { v += s.val * s.q; if (s.pa != null) { va += s.val * s.q; a += s.pa * s.q; } } else sans += s.q; }
+  for (const s of S.scelles) { const x = valS(s); if (x != null) { v += x * s.q; if (s.pa != null) { va += x * s.q; a += s.pa * s.q; } } else sans += s.q; }
   return calcul = { v, a, gain: va - a, n, u, sans };
 }
 function instantane() { if (!S.lots.length && !S.scelles.length) return; calcul = null; const b = bilan(), d = jour(); S.histo = S.histo.filter((x) => x[0] !== d); S.histo.push([d, +b.v.toFixed(2)]); if (S.histo.length > 1500) S.histo.shift(); garder(); }
@@ -445,7 +445,7 @@ VUES.doubles = () => { const q = qtes(), L = [...q].filter(([, n]) => n > 1).map
 ACT.partDoubles = () => partager('Mes doubles', 'Mes doubles :\n' + [...qtes()].filter(([, n]) => n > 1).map(([k, n]) => { const c = carte(k); return `${n - 1}× ${c.nom} — ${cod(c)} ${numero(c)}`; }).join('\n'));
 VUES.souhaits = () => { const L = S.souhaits.map((w) => ({ w, c: carte(w.c) })).filter((x) => x.c); return `${tete('Souhaits', { ret: false, d: L.length ? `<button class="ic" data-a="partSouhaits" aria-label="Partager">${ic('part')}</button>` : '' })}${ongl('souhaits')}${L.length ? L.map(({ w, c }) => { const e = prixV(c, w.v)?.e; return ligne(c, `${esc(cod(c))} · ${esc(numero(c))}${w.no ? ' · ' + esc(w.no) : ''}`, `<b class="n ${e && w.cible && e <= w.cible ? 'plus' : ''}">${eur(e)}</b><small>${w.cible ? 'obj. ' + eur(w.cible) : ''}</small>`); }).join('') : '<p class="vide">Touche la cloche sur une carte pour la suivre et fixer un prix objectif.</p>'}`; };
 ACT.partSouhaits = () => partager('Ma liste de recherche', 'Je cherche :\n' + S.souhaits.map((w) => { const c = carte(w.c); return `${c.nom} — ${cod(c)} ${numero(c)}`; }).join('\n'));
-const TYS = ['Booster', 'Display', 'Coffret Dresseur d’Élite', 'Coffret', 'Deck', 'Tripack', 'Tin', 'Promo scellée', 'Autre'];
+const TYS = ['Booster', 'Display', 'Coffret Dresseur d’Élite', 'Coffret', 'Bundle', 'Deck', 'Tripack', 'Blister', 'Tin', 'Promo scellée', 'Autre'];
 VUES.scelles = () => `${tete('Scellés', { ret: false, d: `<button class="ic" data-a="scelle" aria-label="Ajouter un produit scellé">${ic('plus')}</button>` })}${ongl('scelles')}${S.scelles.map((s) => `<button class="li" data-a="scelle" data-i="${s.i}"><span class="g"><b>${esc(s.nom)}</b><small>${esc(s.t)} · ${nl(s.l)} · ×${s.q}</small></span><span class="r"><b class="n">${eur(s.val)}</b>${s.val != null && s.pa ? `<small class="n ${sg(s.val - s.pa)}">${pct((s.val / s.pa - 1) * 100)}</small>` : ''}</span></button>`).join('') || '<p class="vide">Boosters vintage, displays, coffrets : ajoute-les avec le bouton + en haut.</p>'}`;
 ACT.scelle = (e) => { const s = S.scelles.find((x) => x.i === e.dataset.i); feuille(`<h2 style="margin-top:0">${s ? 'Modifier le produit' : 'Produit scellé'}</h2><form class="f">${ch('nom', 'Nom', s?.nom, { type: 'text', t: 1, ph: 'Booster Neo Genesis' })}${sel('t', 'Type', TYS.map((x) => [x, x]), s?.t)}${sel('l', 'Langue', LANGS, s?.l || S.reg.lang)}${ch('q', 'Quantité', s?.q || 1, { im: 'numeric' })}${ch('d', 'Date d’achat', s?.d || jour(), { type: 'date' })}${ch('pa', 'Prix d’achat à l’unité (€)', s?.pa)}${ch('val', 'Valeur actuelle à l’unité (€)', s?.val)}<button class="b p t">Enregistrer</button>${s ? '<button type="button" class="b d t" id="sp">Supprimer</button>' : ''}</form>`, (f) => { soumettre(f, (v) => { if (!v.nom.trim()) { toast('Donne un nom au produit'); return; } const o = { nom: v.nom.trim(), t: v.t, l: v.l, q: Math.max(1, Math.round(nb(v.q) || 1)), d: v.d, pa: nb(v.pa), val: nb(v.val) }; if (s) Object.assign(s, o); else S.scelles.push({ i: uid(), ...o }); garder(); instantane(); fermer(() => rendre(true)); }); $('#sp', f)?.addEventListener('click', () => { S.scelles = S.scelles.filter((x) => x !== s); garder(); fermer(() => rendre(true)); }); }); };
 
