@@ -1,0 +1,14 @@
+<!DOCTYPE html><meta charset="utf-8"><title>sonde</title><pre id="o">en cours</pre><script>
+(async()=>{const o=document.getElementById('o'),J=async u=>{for(let i=0;i<3;i++)try{const r=await fetch(u);if(r.status===404)return null;if(r.ok)return r.json()}catch{}return null};
+const lot=async(L,n,f)=>{const R=[];let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<L.length){const k=i++;R[k]=await f(L[k])}}));return R};
+const im=u=>new Promise(k=>{const i=new Image();i.referrerPolicy='no-referrer';const t=setTimeout(()=>k(false),15000);i.onload=()=>{clearTimeout(t);k(i.naturalWidth>100)};i.onerror=()=>{clearTimeout(t);k(false)};i.src=u});
+const d=await (await fetch('cartes.json')).json(),out=[];
+const nos=new Set(d.sets.map(s=>s.r+':'+s.id));for(const [l,r] of [['fr','w'],['en','w'],['ja','j']]){const S=await J(`https://api.tcgdex.net/v2/${l}/sets`);out.push('NOUV '+l+' '+S.length+' '+S.filter(s=>!nos.has(r+':'+s.id)).map(s=>s.id+'='+s.name+'('+s.cardCount.total+')').join(', '))}
+const W=d.sets.filter(s=>s.r==='w'&&s.c.some(c=>c[1])),A=await lot(W,8,async s=>{const a=await J('https://api.tcgdex.net/v2/fr/sets/'+encodeURIComponent(s.id));const ok=new Set((a?.cards||[]).filter(c=>c.image).map(c=>c.localId)),fr=s.c.filter(c=>c[1]).map(c=>c[0]);return{id:s.id,n:fr.length,api:a?.cards?.length||0,m:fr.filter(x=>!ok.has(x))}});
+const mq=A.filter(x=>x.m.length);out.push('MANQUE '+mq.reduce((n,x)=>n+x.m.length,0)+' : '+mq.map(x=>x.id+' '+x.m.length+'/'+x.n).join(', '));o.textContent=out.join('\n')+'\nimages...';
+const B='https://assets.pokemon.com/static-assets/content-assets/cms2-fr-fr/img/cards/web/';
+await lot(mq,4,async x=>{const id=x.id.toUpperCase(),z=id.replace(/([A-Z])0+(\d)/,'$1$2'),C=[...new Set([id,z,z.replace('.','pt'),id.replace('.','pt'),z.replace(/\.5/,'5')])],nz=n=>n.replace(/^0+(?=\d)/,''),F=[nz,n=>n];let best=null;const e=[x.m[0],x.m[x.m.length>>1],x.m[x.m.length-1]];
+for(const c of C){for(const f of F){for(const n of e)if(await im(`${B}${c}/${c}_FR_${f(n)}.png`)){best=[c,F.indexOf(f)];break}if(best)break}if(best)break}
+if(best){const g=await lot(x.m,8,n=>im(`${B}${best[0]}/${best[0]}_FR_${F[best[1]](n)}.png`)),k=x.m.filter((_,i)=>!g[i]);x.r=x.id+'>'+best[0]+(best[1]?'':'')+':'+best[1]+' ok '+(x.m.length-k.length)+'/'+x.m.length+(k.length?' non '+k.slice(0,12).join('/'):'')}else x.r=x.id+' RIEN '+x.m.length+' ex '+x.m.slice(0,3).join('/');out.push(x.r);o.textContent=out.join('\n')});
+out.push('FINI');o.textContent=out.join('\n')})().catch(e=>{document.getElementById('o').textContent='ERR '+e.stack})
+</script>
