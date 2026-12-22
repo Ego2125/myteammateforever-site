@@ -1,5 +1,5 @@
 // Reliure : appli installable, utilisable hors connexion
-const VERSION = 'reliure-20261222210318';
+const VERSION = 'reliure-20261222211851';
 const COEUR = ['./', './app.js', './app.css', './extra.js', './dresseur.js', './accueil.js', './maj.js', './nuage.js', './alertes.js', './amis.js', './emblemes.js', './bilan.js', './valise3d.js', './gradees.js', './ventes.js', './etagere.js', './confort.js', './scelles.json', './actus.json', './extra.css', './cartes.json', './prix-jp.json', './nouveautes.json', './manifest.webmanifest', './icon-192.png', './f/bri.woff2', './f/fig.woff2', './f/figx.woff2'];
 const LOURD = ['./ocr/tesseract.min.js', './ocr/worker.min.js', './ocr/core.js', './ocr/fra.bin', './3d/three.min.js'], MAX = 6000;
 self.addEventListener('install', (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(COEUR)).then(() => self.skipWaiting())));
@@ -13,7 +13,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   /* seules les images lisibles sont gardées : une réponse opaque compterait pour plusieurs Mo */
-  if (['assets.tcgdex.net', 'tcgplayer-cdn.tcgplayer.com', 'images.pokemontcg.io'].includes(u.hostname) && !fermes.has(u.hostname)) e.respondWith(caches.open('reliure-images').then(async (c) => { const v = await c.match(r.url); if (v) return v; let x; try { x = await fetch(r.url, { mode: 'cors', credentials: 'omit' }); } catch { try { x = await fetch(r); } catch { return Response.error(); } fermes.add(u.hostname); return x; } if (x.ok) c.put(r.url, x.clone()).then(() => tailler(c)).catch(() => {}); return x; }));
+  if (['assets.tcgdex.net', 'tcgplayer-cdn.tcgplayer.com', 'images.pokemontcg.io', 'raw.githubusercontent.com'].includes(u.hostname) && !fermes.has(u.hostname)) e.respondWith(caches.open('reliure-images').then(async (c) => { const v = await c.match(r.url); if (v) return v; let x; try { x = await fetch(r.url, { mode: 'cors', credentials: 'omit' }); } catch { try { x = await fetch(r); } catch { return Response.error(); } fermes.add(u.hostname); return x; } if (x.ok) c.put(r.url, x.clone()).then(() => tailler(c)).catch(() => {}); return x; }));
 });
 
 /* ---------- alertes de prix, appli fermée ---------- */
