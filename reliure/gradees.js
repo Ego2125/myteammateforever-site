@@ -180,5 +180,5 @@ Object.assign(GRP, { gradees: 'collection', valise: 'collection', boitier: 'coll
 
 /* quitter une valise la referme d'abord ; y revenir la rouvre */
 { const av = rendre; let part = false, ou = ''; rendre = (g) => { if (part) return; const h = location.hash, W = V3, el = $('#v3'), fin = () => { part = false; valVue = null; ou = h0(); av(location.hash === h ? g : false); };
-    if (ou.startsWith('#/valise~') && h !== ou && W?.fermer && el && el.getBoundingClientRect().bottom > 140) { part = true; let fait = false; const une = () => { if (!fait) { fait = true; fin(); } }; $('#v3f').hidden = true; W.fermer(une); setTimeout(une, 1700); return; }
+    if (ou.startsWith('#/valise~') && h !== ou && W?.fermer && el && el.getBoundingClientRect().bottom > 140) { part = true; let fait = false; const une = () => { if (!fait) { fait = true; fin(); } }; $('#v3f').hidden = true; W.fermer(() => setTimeout(une, 220)); /* fermée, on la voit un instant */ setTimeout(une, 6000); return; }
     if (h !== ou && ou.startsWith('#/valise~')) valVue = null; ou = h; av(g); }; const h0 = () => location.hash; }

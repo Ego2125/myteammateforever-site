@@ -24,10 +24,10 @@ function scene3(el, fov = 32) {
   const pm = new T3.PMREMGenerator(R), rt = pm.fromScene(st, .03); sc.environment = rt.texture; pm.dispose();
   const o = { R, sc, cam, sale: () => { sale = true; }, taille: null, maj: null,
     /** animation de 0 à 1 */
-    vers: (ms, f, apres, tjs) => { if (!anime3() && !(tjs && S.reg.anim !== false)) { f(1); apres?.(); sale = true; return null; } const a = { t: 0, ms, f, apres }; A.add(a); return a; }, stop: (a) => A.delete(a),
+    vers: (ms, f, apres, tjs) => { if (!anime3() && !(tjs && S.reg.anim !== false)) { f(1); apres?.(); sale = true; return null; } const a = { t: 0, ms, f, apres, tjs }; A.add(a); return a; }, stop: (a) => A.delete(a),
     detruire: () => { fin = true; cancelAnimationFrame(id); ro.disconnect(); const vu = new Set(), lib = (x) => { if (!x || vu.has(x)) return; vu.add(x); x.dispose?.(); }; sc.traverse((m) => { lib(m.geometry); for (const t of [m.material].flat()) if (t) { lib(t.map); lib(t.bumpMap); lib(t); } }); rt.dispose(); R.dispose(); R.forceContextLoss(); R.domElement.remove(); } };
   const mesure = () => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); o.taille?.(w, h); sale = true; }, ro = new ResizeObserver(mesure); ro.observe(el);
-  const tour = (t) => { if (fin) return; id = requestAnimationFrame(tour); const d = Math.min(50, t - der); der = t; for (const a of [...A]) { a.t = Math.min(1, a.t + d / a.ms); a.f(a.t); sale = true; if (a.t >= 1) { A.delete(a); a.apres?.(); } } if (fin) return; if (o.maj?.(d / 1000)) sale = true; if (sale && !document.hidden) { sale = false; R.render(sc, cam); } };
+  const tour = (t) => { if (fin) return; id = requestAnimationFrame(tour); const dt = t - der, d = Math.min(50, dt); der = t; for (const a of [...A]) { a.t = Math.min(1, a.t + (a.tjs ? Math.min(130, dt) : d) / a.ms); /* le couvercle garde sa durée réelle, même sur un téléphone lent */ a.f(a.t); sale = true; if (a.t >= 1) { A.delete(a); a.apres?.(); } } if (fin) return; if (o.maj?.(d / 1000)) sale = true; if (sale && !document.hidden) { sale = false; R.render(sc, cam); } };
   mesure(); id = requestAnimationFrame(tour); return o;
 }
 const texte3 = (R, cv) => { const t = new T3.CanvasTexture(cv); t.colorSpace = T3.SRGBColorSpace; t.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); return t; };
