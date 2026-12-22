@@ -149,5 +149,7 @@ input:not([type=checkbox]):not([type=range]):focus,select:focus,textarea:focus{o
 @media(prefers-reduced-motion:reduce){#feuille,#voile,#gloire{animation:none}}
 @media(max-width:480px){.notes button{flex:1 1 0;min-width:0;padding:0}}
 .b,.ic,.fl,.mth>*,.ts,.idp,.pr,.cats button{transition:transform .12s,filter .12s}:is(.b,.ic,.fl,.mth>*,.ts,.idp,.pr,.cats button):active{transform:scale(.97);filter:brightness(.93)}
-#gloire:has(>.em){display:grid;grid-template-columns:auto auto;column-gap:13px;align-items:center;text-align:left}#gloire>.em{width:42px!important;height:42px!important;margin:0;grid-row:1/3}#gloire:has(>.em) b{align-self:end}#gloire:has(>.em) span:not(.em):not(.em *){align-self:start}
+#gloire:has(>b:nth-child(2)){display:grid;grid-template-columns:auto auto;column-gap:13px;align-items:center;text-align:left}#gloire>:first-child:not(b){width:46px!important;height:46px!important;margin:0!important;grid-row:1/3}#gloire>:first-child:not(b).trio{width:auto!important;height:auto!important}#gloire:has(>b:nth-child(2))>b{align-self:end}#gloire>b+span{align-self:start}
 .gx{bottom:calc(var(--nav) + 150px)}.avb .gx{bottom:calc(var(--nav) + 160px)}
+.li .im>.im{width:100%;border-radius:inherit}
+#gloire .trio{gap:4px}#gloire .trio svg{width:50px;height:50px}
