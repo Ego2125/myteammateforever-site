@@ -1,4 +1,4 @@
-/* Emblèmes des badges : dessins originaux de Reliure, un par badge */
+/* Emblèmes des badges : dessins originaux de Bindex, un par badge */
 'use strict';
 const DESSINS = (() => {
   const W = '#fff6e6', K = '#1d2025', c = (x, y, r = 0, f = W, w = 13, h = 18) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="2" fill="${f}" stroke="${K}" stroke-width="1.3" transform="rotate(${r} ${x} ${y})"/>`;
