@@ -1,5 +1,5 @@
 // Reliure : appli installable, utilisable hors connexion
-const VERSION = 'reliure-20261222005450';
+const VERSION = 'reliure-20261222010145';
 const COEUR = ['./', './app.js', './app.css', './extra.js', './dresseur.js', './extra.css', './cartes.json', './manifest.webmanifest', './icon-192.png', './f/bri.woff2', './f/fig.woff2', './f/figx.woff2'];
 const LOURD = ['./ocr/tesseract.min.js', './ocr/worker.min.js', './ocr/core.js', './ocr/fra.bin'], MAX = 6000;
 self.addEventListener('install', (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(COEUR)).then(() => self.skipWaiting())));
