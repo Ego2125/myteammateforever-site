@@ -177,3 +177,8 @@ Object.assign(GRP, { gradees: 'collection', valise: 'collection', boitier: 'coll
 { const av = VUES.scan; VUES.scan = () => av().replace('<div class="cam">', `<a class="b l" href="#/slab" style="margin-bottom:12px">${ic('vit')} Scanner une carte gradée</a><div class="cam">`); }
 { const av = VUES.carte; VUES.carte = (k) => av(k).replace('Mettre en classeur</button>', `Mettre en classeur</button><a class="b" href="${lien('apercu', k)}">Aperçu gradé</a>`); }
 { const av = VUES.collection; VUES.collection = () => { const h = av(), n = gradees().reduce((s, l) => s + l.q, 0); return n ? h.replace(/(<div class="tete">[\s\S]*?<\/div>)/, `$1<a class="b l" href="#/gradees" style="margin-bottom:12px">${ic('vit')} Mes gradées et valises (${n})</a>`) : h; }; }
+
+/* quitter une valise la referme d'abord ; y revenir la rouvre */
+{ const av = rendre; let part = false, ou = ''; rendre = (g) => { if (part) return; const h = location.hash, W = V3, el = $('#v3'), fin = () => { part = false; valVue = null; ou = h0(); av(location.hash === h ? g : false); };
+    if (ou.startsWith('#/valise~') && h !== ou && W?.fermer && el && el.getBoundingClientRect().bottom > 140) { part = true; let fait = false; const une = () => { if (!fait) { fait = true; fin(); } }; $('#v3f').hidden = true; W.fermer(une); setTimeout(une, 3500); return; }
+    if (h !== ou && ou.startsWith('#/valise~')) valVue = null; ou = h; av(g); }; const h0 = () => location.hash; }
