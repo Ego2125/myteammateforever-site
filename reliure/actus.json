@@ -1,0 +1,82 @@
+{
+ "maj": "2026-12-22",
+ "actus": [
+  {
+   "tag": "Prochaine série · ME07",
+   "titre": "Poings Fluides",
+   "texte": "Les Méga-Évolutions Z arrivent le 6 février. Avant-premières dès le 23 janvier.",
+   "date": "2027-02-06",
+   "debut": "2026-12-01",
+   "fin": "2027-02-20",
+   "carte": "me01-179",
+   "lien": "https://www.pokebip.com/news/7645/jcc-pokemon-nouvelle-extension-mega-evolution-poings-fluides"
+  },
+  {
+   "tag": "Carte dévoilée",
+   "titre": "Tetsuo Hara dessine pour Pokémon",
+   "texte": "Le cocréateur de Ken le Survivant signe une illustration spéciale de Poings Fluides.",
+   "debut": "2026-12-20",
+   "fin": "2027-02-06",
+   "carte": "me02.5-113",
+   "lien": "https://www.keengamer.com/articles/news/new-pokemon-tcg-flowing-fists-card-revealed/"
+  },
+  {
+   "tag": "Chine",
+   "titre": "La Méga-Évolution débarque",
+   "texte": "Première série Méga en chinois simplifié le 15 janvier.",
+   "date": "2027-01-15",
+   "debut": "2026-12-06",
+   "fin": "2027-01-31",
+   "carte": "me01-188",
+   "lien": "https://www.bilibili.com/video/BV1MpC3zuEKw/"
+  },
+  {
+   "tag": "Chine",
+   "titre": "Gem Pack Vol. 8",
+   "texte": "Quatre cartes brillantes par booster et un Moumouton inédit.",
+   "date": "2027-01-15",
+   "debut": "2026-12-18",
+   "fin": "2027-01-31",
+   "carte": "sv07-124",
+   "lien": "https://www.pokemon.cn/tcg/product/25063.html"
+  },
+  {
+   "tag": "Taïwan",
+   "titre": "Aura Seeker est sorti en chinois",
+   "texte": "La série de Méga-Lucario Z est disponible depuis le 4 décembre.",
+   "debut": "2026-12-04",
+   "fin": "2027-01-10",
+   "carte": "mep-012",
+   "lien": "https://asia.pokemon-card.com/tw/archive/special/card/m7/"
+  },
+  {
+   "tag": "Coffret",
+   "titre": "Journée Pokémon 2027",
+   "texte": "La collection annuelle est annoncée pour le 29 janvier.",
+   "date": "2027-01-29",
+   "debut": "2026-12-15",
+   "fin": "2027-02-28",
+   "carte": "30th-149",
+   "lien": "https://icv2.com/articles/news/view/64116/pokemon-tcg-2027-product-release-calendar"
+  },
+  {
+   "tag": "Coffret",
+   "titre": "Collection Premium Méga-Lucario Z",
+   "texte": "Annoncée pour le 6 mars aux États-Unis.",
+   "date": "2027-03-06",
+   "debut": "2026-12-21",
+   "fin": "2027-03-20",
+   "carte": "me01-160",
+   "lien": "https://icv2.com/articles/news/view/64148/the-pokemon-company-unveils-mega-lucario-z-premium-collection-slated-q1-2027"
+  },
+  {
+   "tag": "Japon · non confirmé",
+   "titre": "MEGA×MEGA Parade",
+   "texte": "Ce booster haut de gamme sortirait le 19 février. Rien d’officiel pour l’instant.",
+   "debut": "2026-12-01",
+   "fin": "2027-02-19",
+   "carte": "me02.5-294",
+   "lien": "https://gamerch.com/pokemoncard/785849"
+  }
+ ]
+}
