@@ -106,3 +106,4 @@ label.et:not([hidden]){display:block;margin:0}
 .plusv .i{width:28px;height:28px}
 .notes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}.notes::-webkit-scrollbar{display:none}.notes button{text-align:center;flex:1 0 46px;min-height:52px;padding:0 9px;border-radius:12px;background:var(--page);font:700 19px/1.1 Bri}.notes small{display:block;font:600 10.5px/1.2 Fig;white-space:nowrap;color:inherit}.notes .on{background:var(--acc);color:#fff}
 .cadre.slab{aspect-ratio:1/1.64;height:94%}.cadre.slab:before{top:2.5%;height:15.5%}.cadre.slab:after{bottom:7%;top:22%;height:auto;left:9%;right:9%}
+.v3.plat{display:grid;place-items:center}.v3.plat canvas{position:absolute;inset:3% 0;margin:auto;height:94%;width:auto}
