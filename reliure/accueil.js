@@ -1,8 +1,9 @@
 /* Accueil : bandeaux d'actualités, nouvelles séries et rappels de la collection */
 'use strict';
 let ACTUS = [], bi = 0;
+const plein10 = (d) => d.length === 4 ? d + '-07-01' : d.length === 7 ? d + '-15' : d;
 const jours = (d) => Math.round((new Date(d + 'T12:00') - new Date(jour() + 'T12:00')) / 864e5);
-const dlong = (d) => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(d.slice(0, 4) === jour().slice(0, 4) ? {} : { year: 'numeric' }) });
+const dlong = (d) => d.length < 8 ? fdate(d) : new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(d.slice(0, 4) === jour().slice(0, 4) ? {} : { year: 'numeric' }) });
 const derniere = (r) => SETS.filter((s) => s.r === r && s.cat === 'ext' && s.d <= jour() && s.cartes.length > 20).at(-1);
 function bandeaux() {
   const q = qtes(), L = [], t = jour();
@@ -28,10 +29,3 @@ ACT.bnd = (e) => { allerB(+e.dataset.n); };
 }; }
 /* actus.json est relu à chaque ouverture : les bandeaux changent sans mettre l'appli à jour */
 (async () => { try { const r = await fetch('actus.json', { cache: 'no-cache' }); if (r.ok) ACTUS = (await r.json()).actus || []; } catch {} if (D && route()[0] === '' && ACTUS.length) { bi = 0; rendre(true); } })();
-/* contrôle des visuels : #/controle */
-VUES.controle = () => `${tete('Contrôle des visuels')}<p id="ctl" style="white-space:pre-wrap;font-size:13px">Lecture…</p>`;
-APRES.controle = async () => { const o = $('#ctl'); try {
-  const r = await fetch(base + 'datas.json'), t = await r.text(), J = JSON.parse(t), O = [`taille ${t.length}`], a = (l, c) => { const x = J[l]?.[c.s.s]?.[c.s.id]; return x && (Array.isArray(x) ? x.includes(c.no) : c.no in x); };
-  O.push('langues ' + Object.keys(J).join());
-  for (const [r, ls] of [['fr', ['fr']], ['en', ['en']], ['j', ['ja']], ['c', ['zh-tw', 'zh-cn']]]) { const M = []; let n = 0, m = 0; for (const s of SETS) { if (!dansS(s, r)) continue; const L = s.cartes.filter((c) => dans(c, r)), b = L.filter((c) => !ls.some((l) => a(l, c))); n += L.length; m += b.length; if (b.length) M.push(`${s.id}:${b.length}/${L.length}${r === 'fr' ? '' : ' tp' + b.filter((c) => c.tp).length}`); } O.push(`${r} total ${n} sans scan ${m}\n${M.join(' | ')}`); }
-  o.textContent = O.join('\n\n'); } catch (e) { o.textContent = 'Échec ' + e; } };
