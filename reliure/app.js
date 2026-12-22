@@ -299,7 +299,19 @@ const lSerie = (s, q) => { q = q instanceof Map ? q : qtes(); const n = avance(s
 const rail = (t, h, href) => `<section><div class="et"><h2>${t}</h2>${href ? `<a href="${href}">Tout voir</a>` : ''}</div><div class="rail">${h}</div></section>`;
 const EMBL = ['base1-4', 'neo1-9', 'swsh7-215', 'ex6-105', 'sv03.5-199'];
 const eventail = (L) => `<span class="ev" aria-hidden="true">${L.slice(0, 3).map((c) => img(c, 'low', false)).join('')}</span>`;
-function duJour() { const L = SETS.filter((s) => !s.j && s.d < '2004' && s.cat === 'ext').flatMap((s) => s.cartes).filter((c) => /holo|shining/i.test(c.rar) || c.v.some((v) => v.startsWith('holo'))).filter((c) => !c.cat); let h = 7; for (const x of jour()) h = (h * 31 + x.charCodeAt(0)) >>> 0; return L[h % L.length]; }
+/* carte du jour : au minimum une holo rare, jamais une commune ; même carte toute la journée, nouvelle à minuit (heure du téléphone) */
+const BELLE = /holo|ultra|secret|illustration|double rare|triple|hyper|shiny|shining|prime|legend|radiant|amazing|classic|character|pikachu rare|futuristic|rgb|black white|mega /i;
+const belle = (c) => !c.cat && (BELLE.test(c.rar) || c.rar === 'Rare' && c.s.d < '2003' && c.v.some((v) => v.startsWith('holo')) && !c.v.some((v) => v.startsWith('normal')));
+const scanne = (c) => sources(c, 'low').some((x) => !x.ill && !rates.has(x.u));
+let POOLJ = null;
+function duJour(d = jour()) {
+  const lo = LO(); if (POOLJ?.lo !== lo) POOLJ = { lo, L: SETS.filter((s) => !s.j && s.cat === 'ext').flatMap((s) => s.cartes).filter((c) => (lo === 'en' ? c.n2 : c.n1) && belle(c)) };
+  /* chaque carte tire un nombre pour la date : la plus haute gagne, donc deux jours de suite n'ont rien à voir */
+  let g = null, m = -1; for (const c of POOLJ.L) { let h = 2166136261; for (const x of d + c.k) h = Math.imul(h ^ x.charCodeAt(0), 16777619); h ^= h >>> 16; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h = (h ^ h >>> 16) >>> 0; if (h > m && scanne(c)) { m = h; g = c; } } return g;
+}
+{ let j0 = jour(); const voir = () => { if (jour() === j0) return; j0 = jour(); if (D && !route()[0] && !pileF) rendre(true); }, minuit = () => { const n = new Date(), m = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 1); setTimeout(() => { voir(); minuit(); }, m - n); }; minuit(); document.addEventListener('visibilitychange', () => { if (!document.hidden) voir(); });
+  /* scan introuvable : on prend la suivante plutôt qu'une carte recomposée */
+  document.addEventListener('error', (e) => { const a = e.target.closest?.('.cj'); if (!a || !navigator.onLine || !e.target.dataset?.img) return; setTimeout(() => { const c = duJour(); if (c && !route()[0] && !pileF && $('.cj') && $('.cj').getAttribute('href') !== lien('carte', c.k)) rendre(true); }, 50); }, true); }
 VUES[''] = () => {
   const b = bilan(), q = qtes(), vide = !S.lots.length && !S.scelles.length, h0 = new Date().getHours();
   const haut = `<header class="ac"><div><small>${h0 < 5 || h0 > 17 ? 'Bonsoir' : 'Bonjour'}</small><h1>Ma collection</h1></div><a class="ic" href="#/reglages" aria-label="Réglages">${ic('reg')}</a></header><a class="rech" href="#/cherche">${ic('loupe')}<span>Un Pokémon, un numéro, une série…</span></a>`;
