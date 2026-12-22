@@ -14,8 +14,8 @@ function bandeaux() {
   return L.filter(Boolean);
 }
 const BANDEAU = () => { const L = bandeaux(); return `<section class="bd" aria-label="À la une" aria-roledescription="carrousel"><div class="bdp" id="bdp">${L.map((x) => { const c = x.c && carte(x.c); return `<a class="bn" ${x.u ? `href="${esc(x.u)}" target="_blank" rel="noopener"` : `href="${x.h}"`}>${fond(c)}<span class="bt"><small>${esc(x.e)}</small><b>${esc(x.t)}</b><span>${esc(x.s)}</span>${x.p ? `<i class="n">${esc(x.p)}</i>` : ''}</span>${c ? img(c, 'low', false) : ''}</a>`; }).join('')}</div><div class="pts">${L.map((x, i) => `<button data-a="bnd" data-n="${i}" aria-label="Bandeau ${i + 1} sur ${L.length}"></button>`).join('')}</div></section>`; };
-const SORTIES = (q) => { const R = [['w', 'Dernières sorties'], ['j', 'Sorties japonaises'], ['c', 'Sorties chinoises']]; R.sort((a, b) => (b[0] === S.reg.region) - (a[0] === S.reg.region)); return R.map(([r, t]) => rail(t, SETS.filter((s) => s.r === r && s.cat === 'ext' && s.d <= jour() && s.cartes.length > 20).slice(-8).reverse().map((s) => lSerie(s, q)).join(''), '#/series').replace('<a href="#/series"', `<a href="#/series" data-a="voirReg" data-v="${r}"`)).join(''); };
-ACT.voirReg = (e) => { F.reg = e.dataset.v; F.cat = 'ext'; aller('series'); };
+const SORTIES = (q) => { const R = [['w', 'Dernières sorties'], ['j', 'Sorties japonaises'], ['c', 'Sorties chinoises']]; R.sort((a, b) => (b[0] === rg(S.reg.region)) - (a[0] === rg(S.reg.region))); return R.map(([r, t]) => rail(t, SETS.filter((s) => s.r === r && s.cat === 'ext' && s.d <= jour() && s.cartes.length > 20).slice(-8).reverse().map((s) => lSerie(s, q)).join(''), '#/series').replace('<a href="#/series"', `<a href="#/series" data-a="voirReg" data-v="${r}"`)).join(''); };
+ACT.voirReg = (e) => { F.reg = e.dataset.v === 'w' ? LO() : e.dataset.v; F.cat = 'ext'; aller('series'); };
 const allerB = (n, doux = true) => { const p = $('#bdp'); if (!p) return; const N = p.children.length; bi = (n + N) % N; p.scrollTo({ left: p.children[bi].offsetLeft - p.children[0].offsetLeft, behavior: doux ? 'smooth' : 'auto' }); };
 ACT.bnd = (e) => { allerB(+e.dataset.n); };
 { const ap = APRES['']; APRES[''] = (...a) => {
@@ -28,3 +28,10 @@ ACT.bnd = (e) => { allerB(+e.dataset.n); };
 }; }
 /* actus.json est relu à chaque ouverture : les bandeaux changent sans mettre l'appli à jour */
 (async () => { try { const r = await fetch('actus.json', { cache: 'no-cache' }); if (r.ok) ACTUS = (await r.json()).actus || []; } catch {} if (D && route()[0] === '' && ACTUS.length) { bi = 0; rendre(true); } })();
+/* contrôle des visuels : #/controle */
+VUES.controle = () => `${tete('Contrôle des visuels')}<p id="ctl" style="white-space:pre-wrap;font-size:13px">Lecture…</p>`;
+APRES.controle = async () => { const o = $('#ctl'); try {
+  const r = await fetch(base + 'datas.json'), t = await r.text(), J = JSON.parse(t), O = [`taille ${t.length}`], a = (l, c) => { const x = J[l]?.[c.s.s]?.[c.s.id]; return x && (Array.isArray(x) ? x.includes(c.no) : c.no in x); };
+  O.push('langues ' + Object.keys(J).join());
+  for (const [r, ls] of [['fr', ['fr']], ['en', ['en']], ['j', ['ja']], ['c', ['zh-tw', 'zh-cn']]]) { const M = []; let n = 0, m = 0; for (const s of SETS) { if (!dansS(s, r)) continue; const L = s.cartes.filter((c) => dans(c, r)), b = L.filter((c) => !ls.some((l) => a(l, c))); n += L.length; m += b.length; if (b.length) M.push(`${s.id}:${b.length}/${L.length}${r === 'fr' ? '' : ' tp' + b.filter((c) => c.tp).length}`); } O.push(`${r} total ${n} sans scan ${m}\n${M.join(' | ')}`); }
+  o.textContent = O.join('\n\n'); } catch (e) { o.textContent = 'Échec ' + e; } };

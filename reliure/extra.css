@@ -74,3 +74,13 @@ main{overflow-x:clip}
 .bn .im{width:92px;flex:none;box-shadow:0 8px 22px #0008}.bn .rep{display:none}.bt>i{align-self:flex-start;margin-top:10px;font-style:normal;font-weight:700;font-size:13px;line-height:1;background:#8b1c2b;color:#fff;padding:6px 9px;border-radius:9px}
 .pts{display:flex;justify-content:center}.pts button{width:20px;height:28px;display:grid;place-items:center}.pts button:before{content:"";width:6px;height:6px;border-radius:3px;background:var(--doux);opacity:.5;transition:width .2s}.pts .on:before{width:14px;opacity:1;background:var(--ros)}
 .mj{text-align:center}.mj img{width:64px;height:64px}.mj h2{margin:8px 0 2px;padding:0}.mj h2:before{display:none}.mj p{margin:0}.mjl{margin:16px 0;padding-left:20px;line-height:1.45}.mjl li{margin:8px 0}
+/* carte recomposée quand aucun scan n'existe dans la langue choisie */
+.ri{--rc:#8d939c;position:absolute;inset:0;container-type:inline-size;display:flex;flex-direction:column;background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 46%,#25282d),#25282d 78%);color:#fff;border:1px solid color-mix(in srgb,var(--rc) 60%,#25282d);border-radius:inherit;overflow:hidden;line-height:1.2}
+.ri *{display:block}.rih{display:flex!important;justify-content:space-between;align-items:baseline;gap:4cqw;padding:5cqw 6cqw 3.5cqw;font-size:max(8px,7.4cqw)}.rih b{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rih i{font-style:normal;font-size:.72em;white-space:nowrap}
+.ria{margin:0 5cqw;height:55cqw;overflow:hidden;border-radius:2cqw;background:color-mix(in srgb,var(--rc) 34%,#1b1d21);flex:none}.im .ria img{width:119%;height:auto;aspect-ratio:63/88;max-width:none;margin:-19.1% 0 0 -9.5%;object-fit:fill}
+.rip{padding:4cqw 6cqw;font-size:max(7px,6cqw);color:#d9dde2;overflow:hidden;flex:1}.rip b{color:#fff;font-size:1.12em}.rin{padding:0 6cqw 4.5cqw;font-size:max(7px,5cqw);color:#c3c8cf}
+.ri.t0{--rc:#b9b6ae}.ri.t1{--rc:#5b6f86}.ri.t2{--rc:#b79a3c}.ri.t3{--rc:#d17aa8}.ri.t4{--rc:#b9703c}.ri.t5{--rc:#d2553b}.ri.t6{--rc:#5da04f}.ri.t7{--rc:#d9b52c}.ri.t8{--rc:#8ea0ad}.ri.t9{--rc:#9a63b8}.ri.t10{--rc:#4c93cf}
+.li .rip,.li .rin,.ex .rip,.ex .rin{display:none}.vl{margin-bottom:14px}
+.k.non .im{filter:grayscale(.75);opacity:.62}
+.tv:after{background:linear-gradient(#1b1d2147,#1b1d218c)}.lt{text-shadow:0 1px 3px #000,0 2px 14px #000}
+.k.oui .im{box-shadow:0 0 0 2px var(--acc),0 3px 10px #0005}
