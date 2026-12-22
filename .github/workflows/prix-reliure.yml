@@ -1,5 +1,5 @@
-# Met à jour chaque jour reliure/prix-jp.json (prix des cartes japonaises de Reliure). Ne touche à rien d'autre.
-name: Prix Reliure
+# Chaque jour : prix des cartes japonaises (reliure/prix-jp.json) et nouvelles séries (reliure/nouveautes.json) de Bindex. Ne touche à rien d'autre.
+name: Prix et nouveautés Bindex
 
 on:
   schedule:
@@ -23,17 +23,22 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Chercher les nouvelles séries
+        continue-on-error: true
+        run: python3 .github/reliure/nouveautes.py reliure/cartes.json reliure/nouveautes.json .github/reliure/connus.json
       - name: Relever les prix
+        env:
+          FORCE: ${{ github.event_name != 'schedule' }}
         run: python3 .github/reliure/prix-tcgcsv.py .github/reliure/liens-jp.json reliure/prix-jp.json
       - name: Publier
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- reliure/prix-jp.json; then echo "Rien de nouveau"; exit 0; fi
+          git add reliure/prix-jp.json reliure/nouveautes.json .github/reliure/connus.json
+          if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
           git config user.name "prix-reliure"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reliure/prix-jp.json
-          git commit -m "Reliure : prix japonais du jour"
+          git commit -m "Bindex : prix et nouveautés du jour"
           git pull --rebase
           git push
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Publication automatique du site"
