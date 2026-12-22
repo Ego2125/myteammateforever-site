@@ -1,8 +1,8 @@
 /* Mises à jour : le contenu vient du site, donc jamais besoin de réinstaller l'APK */
 'use strict';
-const VER = '20261222012847'; let majV = null, majVu = '', majT = 0;
+const VER = '20261222013058'; let majV = null, majVu = '', majT = 0;
 const lireV = async () => { const r = await fetch('version.json', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); return r.json(); };
-const notes = (x) => `<ul class="nv">${(x.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
+const notes = (x) => `<ul class="mjl">${(x.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
 /* on n'interrompt ni une fiche ouverte, ni un scan, ni un échange */
 const occupe = () => pileF || !$('#plein').hidden || document.hidden || ['scan', 'echange', 'centrage'].includes(route()[0]) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
 function montrerMaj() {
