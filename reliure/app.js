@@ -24,7 +24,7 @@ let dbp;
 const db = () => dbp ||= new Promise((ok, ko) => { const r = indexedDB.open('reliure', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
 const lire = async (k) => { const d = await db(); return new Promise((ok, ko) => { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); };
 const ecrire = async (k, v) => { const d = await db(); return new Promise((ok, ko) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = t.onabort = () => ko(t.error); }); };
-const NEUF = () => ({ v: 1, lots: [], souhaits: [], classeurs: [], scelles: [], ventes: [], psa: {}, libres: {}, histo: [], ech: { d: [], r: [], cash: 0 }, echanges: [], badges: {}, buts: [], reg: { lang: 'fr', etat: 'NM', ref: 'trend', clair: false, gris: true, usd: 1.0707, jpy: 173.05, tauxDate: '2026-12-21', region: 'w', sauve: null } });
+const NEUF = () => ({ v: 1, lots: [], souhaits: [], classeurs: [], valises: [], scelles: [], ventes: [], psa: {}, libres: {}, histo: [], ech: { d: [], r: [], cash: 0 }, echanges: [], badges: {}, buts: [], reg: { lang: 'fr', etat: 'NM', ref: 'trend', clair: false, gris: true, usd: 1.0707, jpy: 173.05, tauxDate: '2026-12-21', region: 'w', sauve: null } });
 let S = NEUF(), P = {}; // P : prix {clé:{t, d:{sig:{e,u,…}}, h:[[jour,prix]]}}
 let tS, tP;
 const errS = () => toast('Enregistrement impossible : mémoire du téléphone pleine ?');
@@ -359,7 +359,7 @@ APRES.cherche = () => { let n = 90; const go = () => { F.cq = $('#cq').value; F.
 const ETATS = [['MT', 'Mint'], ['NM', 'Near Mint'], ['EX', 'Excellent'], ['GD', 'Good'], ['LP', 'Light Played'], ['PL', 'Played'], ['PO', 'Poor']];
 const LANGS = [['fr', 'Français'], ['en', 'Anglais'], ['ja', 'Japonais'], ['de', 'Allemand'], ['it', 'Italien'], ['es', 'Espagnol'], ['pt', 'Portugais'], ['ko', 'Coréen'], ['zh', 'Chinois'], ['nl', 'Néerlandais']];
 const nl = (l) => (LANGS.find((x) => x[0] === l) || [l, l])[1];
-const descLot = (l) => [nl(l.l), l.co ? `${l.co} ${l.note}` : l.e, vNom(l.v)].join(' · ');
+const descLot = (l) => [nl(l.l), l.co ? `${l.co} ${l.note}${l.sp ? ' ' + l.sp : ''}` : l.e, vNom(l.v)].join(' · ');
 function liens(c) {
   const e = c.eq && C.get(c.eq), en = c.s.j && c.nf && /^[\w .'’&-]+$/.test(c.nf) && !c.dex.length ? c.nf : c.s.j ? (c.dex.length ? c.dex.map((d) => D.sp.en[d - 1]).join(' ') : e?.n2 || c.n1) : c.n2 || c.nom, u = encodeURIComponent, no = c.libre ? c.no : c.no[0] === '_' ? '' : numero(c);
   const vx = c.s.j && !c.libre && c.s.d < '2001-12'; /* pas de numéro imprimé sur ces cartes */ const qe = c.s.j ? (vx ? `${en} ${(NJ[c.s.id] || '').replace(/^.*\((.*)\)$/, '$1').replace('Set de base', 'base set').replace('Fossile', 'fossil').replace(/ : .*/, '')} japanese pokemon` : `${en} ${c.no[0] === '_' ? '' : c.no} ${c.s.id} ${c.s.z ? 'chinese' : 'japanese'} pokemon`) : `${en} ${no} pokemon`, ja = c.s.j ? (vx ? `${c.n1} 旧裏` : `${c.n1} ${c.no[0] === '_' ? '' : c.no}`) : `${c.dex.length ? D.sp.ja[c.dex[0] - 1] : en}`; const id = P[c.k]?.cm?.idProduct;
