@@ -81,3 +81,14 @@ const IDEES = () => { const L = lireR(); return `${L.length ? `<div class="et" s
 ACT.idee = (e) => { const i = $('#cq'); i.value = e.dataset.v; noterR(i.value); i.blur(); i.dispatchEvent(new Event('input')); };
 ACT.effR = () => { try { localStorage.removeItem('bindex-rech'); } catch {} $('#cq').dispatchEvent(new Event('input')); };
 $('#v').addEventListener('click', (e) => { if (route()[0] === 'cherche' && e.target.closest('#res .k')) noterR($('#cq')?.value); }, true);
+
+/* ---------- finition : mouvements et gestes ---------- */
+{ const av = rendre; let der = null; rendre = (g) => { const h = location.hash, r = route()[0], pr = der; document.documentElement.classList.toggle('fixe', !bouge()); av(g); der = h; if (!g && D && pr !== null && pr !== h && bouge() && !(r === 'carte' && pr.startsWith('#/carte'))) $('#v').animate?.([{ opacity: .3 }, { opacity: 1 }], { duration: 140, easing: 'ease-out' }); }; }
+/* toucher l'onglet déjà ouvert remonte en haut */
+$('#nav').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && (a.getAttribute('href') === location.hash || a.getAttribute('href') === '#/' && !route()[0]) && scrollY > 0) { e.preventDefault(); ACT.enHaut(); } });
+/* tirer une fenêtre vers le bas la ferme */
+{ const f = $('#feuille'); let y = 0, x = 0, d = 0, ok = false, pris = false;
+  f.addEventListener('touchstart', (e) => { ok = e.touches.length === 1 && f.scrollTop <= 0 && !e.target.closest('input,select,textarea,canvas,.rail,.cats'); pris = false; d = 0; y = e.touches[0].clientY; x = e.touches[0].clientX; }, { passive: true });
+  f.addEventListener('touchmove', (e) => { if (!ok) return; d = e.touches[0].clientY - y; if (!pris) { if (Math.abs(d) < 8 && Math.abs(e.touches[0].clientX - x) < 8) return; if (d <= 0 || Math.abs(e.touches[0].clientX - x) > d) { ok = false; return; } pris = true; } if (e.cancelable) e.preventDefault(); f.style.transition = 'none'; f.style.transform = `translateY(${Math.max(0, d - 8)}px)`; }, { passive: false });
+  const fin = () => { if (!pris) return; pris = ok = false; f.style.transition = ''; if (d > 110) { f.style.transform = 'translateY(100%)'; setTimeout(() => { fermer(); setTimeout(() => { f.style.transform = ''; }, 60); }, bouge() ? 150 : 0); } else f.style.transform = ''; };
+  f.addEventListener('touchend', fin); f.addEventListener('touchcancel', () => { d = 0; fin(); }); }
