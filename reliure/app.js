@@ -172,7 +172,7 @@ const pjs = (c) => { const a = PJ && c.s.r === 'j' && PJ.p[`${c.s.id}-${c.no}`];
 const ED = '|1st-edition|';
 /** strict : seulement cette version précise */
 function prixJ(c, sig, strict) {
-  const m = pjs(c); if (!m) return null; const o = (k, ed) => ({ e: m.get(k), src: 'TCGplayer', exact: true, us: true, ed }); if (m.has(sig)) return o(sig);
+  const m = pjs(c); if (!m) return null; const o = (k, ed) => ({ e: m.get(k), src: 'TCGplayer', exact: true, us: true, ed, g: k }); if (m.has(sig)) return o(sig);
   if (strict) return null; const [t, sub, st, f, z] = sig.split('|'); if (sub && sub !== 'unlimited' || st || f || z) return null;
   /* motif non précisé dans le catalogue : on ne le devine que s'il n'en reste qu'un */
   if (t === 'reverse') { const L = [...m.keys()].filter((k) => k.startsWith('reverse|') && !c.v.includes(k)); return L.length === 1 ? o(L[0]) : null; }
@@ -200,14 +200,14 @@ function prixC(c, sig) {
 /** Valeur unitaire d'un lot : valeur saisie, sinon fiche PSA (PSA 10 seulement), sinon cote */
 function valeur(l) { if (l.val != null) return l.val; if (l.co) { const f = S.psa[l.c]; if (l.co === 'PSA' && l.note === '10' && f) { const z = f.a?.fr10 ?? f.a?.us10 ?? f.a?.jp10; if (z != null) return z; } return null; } const c = carte(l.c); return c ? prixV(c, l.v)?.e ?? null : null; }
 let enCours = null;
-async function majPrix(force, dire) {
+let majPrix = async (force, dire) => {
   if (enCours) return; const ks = [...new Set([...S.lots.map((l) => l.c), ...S.souhaits.map((w) => w.c)])].filter((k) => C.has(k) && (force || !P[k] || Date.now() - P[k].t > 20 * 36e5));
   await taux(); if (!ks.length) { instantane(); if (dire) toast('Prix déjà à jour'); return; }
   enCours = { n: 0, t: ks.length, ko: 0 }; bandeau();
   const f = async () => { while (ks.length) { const k = ks.shift(); try { await relever(C.get(k), force); } catch { enCours.ko++; if (enCours.ko > 8 && enCours.ko > enCours.n / 2) ks.length = 0; } enCours.n++; bandeau(); } };
   await Promise.all([f(), f(), f(), f()]); const ko = enCours.ko; enCours = null; bandeau(); instantane();
   if (dire || ko) toast(ko ? `${ko} prix non récupérés, réessaie avec du réseau` : 'Prix à jour'); if (['', 'collection', 'souhaits'].includes(route()[0])) rendre(true);
-}
+};
 const bandeau = () => { const e = $('#maj'); if (e) e.textContent = enCours ? `Mise à jour ${enCours.n}/${enCours.t}` : 'Actualiser les prix'; };
 async function taux() { if (S.reg.tauxDate === jour() || S.reg.tauxFixe) return; try { const j = await (await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD,JPY')).json(); if (j.rates?.USD) { S.reg.usd = j.rates.USD; S.reg.jpy = j.rates.JPY; S.reg.tauxDate = jour(); garder(); } } catch {} }
 let calcul = null;
@@ -290,13 +290,13 @@ VUES[''] = () => {
   return `${haut}<div class="he">${fond(top[0])}<div class="ht"><small>Valeur estimée</small><div class="val">${eur(b.v)}</div>${b.a ? `<span class="n ${sg(b.gain)}">${b.gain > 0 ? '+' : ''}${eur(b.gain)} · ${pct(b.gain / b.a * 100)}</span>` : ''}<button class="lk" data-a="maj">${ic('maj')} <span id="maj">Actualiser les prix</span></button></div>${eventail(top)}</div>
   <div class="chif"><div><b>${b.n}</b><small>cartes</small></div><div><b>${b.u.size}</b><small>différentes</small></div><div><b>${dx}</b><small>Pokémon</small></div><div><b>${b.sans}</b><small>sans cote</small></div></div>
   ${BANDEAU()}${S.histo.length > 1 ? `<section><div class="et"><h2>Évolution</h2></div><div class="bloc">${courbe(S.histo)}</div></section>` : ''}
-  ${al.length ? `<section><div class="et"><h2>Sous ton objectif</h2></div><div class="bloc li0">${al.map((x) => ligne(x.c, `Objectif ${eur(x.w.cible)}`, `<b class="n plus">${eur(x.e)}</b>`)).join('')}</div></section>` : ''}
+  ${al.length ? `<section><div class="et"><h2>Prix atteints</h2></div><div class="bloc li0">${al.map((x) => ligne(x.c, motAl(x.w), `<b class="n plus">${eur(x.e)}</b>`)).join('')}</div></section>` : ''}
   ${rail('Derniers ajouts', rec.map((x) => poche(x.c, q.get(x.c.k) > 1 ? q.get(x.c.k) : 0, { serie: 1, lot: x.l, prix: x.v == null ? '' : eur(x.v) })).join(''), '#/collection')}
   ${cours.length ? rail('Séries en cours', cours.map((s) => lSerie(s, q)).join('')) : ''}
   ${mv.length ? `<section><div class="et"><h2>Ça bouge</h2><small>tendance contre moyenne 30 jours</small></div><div class="bloc li0">${mv.map((x) => ligne(x.c, `${esc(cod(x.c))} · ${esc(numero(x.c))}`, `<b class="n">${eur(x.e)}</b><small class="n ${sg(x.d)}">${pct(x.d)}</small>`)).join('')}</div></section>` : ''}
   ${sorties}${jourH}`;
 };
-const alertes = () => S.souhaits.map((w) => { const c = carte(w.c), e = c && prixV(c, w.v)?.e; return c && w.cible && e && e <= w.cible ? { w, c, e } : null; }).filter(Boolean);
+const alertes = () => S.souhaits.map((w) => { const c = carte(w.c), e = c && prixV(c, w.v)?.e; return c && passe(w, e) ? { w, c, e } : null; }).filter(Boolean);
 
 let ENT = null;
 /** cartes et versions rangées par catégorie : {cat: [{c, v, sc}]} */
@@ -366,7 +366,7 @@ ACT.vlg = (e) => { const { v, k } = e.dataset; langue(v); if (route()[1] === k) 
 VUES.carte = (k) => {
   const c = carte(k); if (!c) return tete('Carte introuvable'); const p = P[c.k], L = S.lots.filter((l) => l.c === k), w = S.souhaits.find((x) => x.c === k), e = c.s.j && c.eq && C.get(c.eq), f = S.psa[k];
   const m = prixV(c), cm = m?.cm;
-  return `${tete(esc(c.nom), { d: `<button class="ic" data-a="souhait" data-k="${esc(k)}" aria-label="Souhait" style="${w ? 'color:var(--acc)' : ''}">${ic('cloche')}</button>` })}${versions(c)}<div class="fiche"><div class="grand">${fond(c)}${img(c, 'high', false)}</div><div>
+  return `${tete(esc(c.nom), { d: `<button class="ic" data-a="souhait" data-k="${esc(k)}" aria-label="Suivre le prix" style="${w ? 'color:var(--acc)' : ''}">${ic('cloche')}</button>` })}${versions(c)}<div class="fiche"><div class="grand">${fond(c)}${img(c, 'high', false)}</div><div>
   <p>${natif(c) !== c.nom ? `<b>${esc(natif(c))}</b><br>` : ''}${c.libre ? esc(c.s.nom) : `<a class="ls" href="${lien('serie', c.s.k)}">${bad(c.s)} ${esc(c.s.nom)}</a>`} · ${esc(numero(c))}</p><div class="rang">${[c.rar && (RAR[c.rar] || c.rar), c.ty >= 0 && TYF[c.ty], c.pv && c.pv + ' PV', c.ill && 'Illus. ' + c.ill].filter(Boolean).map((x) => `<span class="pt">${esc(x)}</span>`).join('')}</div>
   <div class="rang" style="margin-top:16px"><button class="b p" data-a="ajout" data-k="${esc(k)}">${ic('plus')} Ajouter à ma collection</button><button class="b" data-a="versClasseur" data-k="${esc(k)}">Mettre en classeur</button></div>
   ${L.length ? `<h2>Mes exemplaires</h2>${L.map((l) => { const v = valeur(l); return `<div class="li">${l.co ? `<span class="cqm">${coque(l, c)}</span>` : ''}<button class="g" data-a="lot" data-i="${l.i}"><b>${esc(descLot(l))}</b><small>${l.pa != null ? `Achat ${eur(l.pa)}` : 'Prix d’achat non noté'}${l.d ? ' · ' + fdate(l.d) : ''}${l.no ? ' · ' + esc(l.no) : ''}</small><small>${v == null ? 'Sans cote, touche pour saisir une valeur' : `Valeur ${eur(v)}${l.pa ? ` <span class="${sg(v - l.pa)}">${pct((v / l.pa - 1) * 100)}</span>` : ''}`}</small></button><span class="pm"><button data-a="moins" data-i="${l.i}" aria-label="Retirer un exemplaire">−</button><b>${l.q}</b><button data-a="plusUn" data-i="${l.i}" aria-label="Ajouter un exemplaire">+</button></span></div>`; }).join('')}` : ''}
