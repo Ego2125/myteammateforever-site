@@ -1,4 +1,4 @@
-# Chaque jour : prix des cartes japonaises (reliure/prix-jp.json) et nouvelles séries (reliure/nouveautes.json) de Bindex. Ne touche à rien d'autre.
+# Chaque jour : prix des cartes japonaises (reliure/prix-jp.json), nouvelles séries (reliure/nouveautes.json) et produits scellés (reliure/scelles.json) de Bindex. Ne touche à rien d'autre.
 name: Prix et nouveautés Bindex
 
 on:
@@ -29,11 +29,17 @@ jobs:
       - name: Relever les prix
         env:
           FORCE: ${{ github.event_name != 'schedule' }}
-        run: python3 .github/reliure/prix-tcgcsv.py .github/reliure/liens-jp.json reliure/prix-jp.json
+        run: python3 .github/reliure/prix-tcgcsv.py .github/reliure/liens-jp.json reliure/prix-jp.json /tmp/prix85.json
+      - name: Produits scellés
+        continue-on-error: true
+        env:
+          FORCE: ${{ github.event_name != 'schedule' }}
+        run: python3 .github/reliure/scelles.py reliure/scelles.json /tmp/prix85.json
       - name: Publier
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          [ -f reliure/scelles.json ] && git add reliure/scelles.json
           git add reliure/prix-jp.json reliure/nouveautes.json .github/reliure/connus.json
           if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
           git config user.name "prix-reliure"

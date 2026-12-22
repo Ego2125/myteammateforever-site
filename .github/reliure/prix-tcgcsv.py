@@ -42,6 +42,10 @@ for g in groupes:
 if rates > len(groupes) * .05:
     sys.exit(f'Trop de séries ratées : {rates}/{len(groupes)}, anciens prix conservés')
 
+# relevé brut, réutilisé par scelles.py pour ne pas redemander les mêmes pages
+if len(sys.argv) > 3:
+    json.dump({'m': {p: max(o.values()) for p, o in prix.items()}, 'b': bas}, open(sys.argv[3], 'w'))
+
 # liens des séries ajoutées automatiquement
 L0 = json.load(open(liens))
 plus = os.path.join(os.path.dirname(sortie), 'nouveautes.json')
