@@ -74,3 +74,12 @@ ACT.nomD = () => feuille(`<h2 style="margin-top:0">Ton nom de dresseur</h2><form
 /* badges : XP affichée, objectif déjà atteint à la création = pas de prime */
 { const av = VUES.badges; VUES.badges = () => { let h = av(); BADGES.forEach(([i, t]) => { h = h.replace(`</span><b>${t}</b>`, `</span><b>${t}</b><em>+${GAINB[i] || 0} XP</em>`); }); return `${h}`; }; }
 { const av = ACT.but; ACT.but = () => { const n = S.buts.length; av(); const f = $('#feuille form'); f?.addEventListener('submit', () => setTimeout(() => { if (S.buts.length > n) { const b = S.buts.at(-1), p = butP(b, mesures()); if (p && p.a >= p.n) { b.deja = 1; garder(); } } }, 0)); }; }
+
+/* ---------- installation par le navigateur (sans APK) ---------- */
+let invite = null; const deja = () => !!pont || matchMedia('(display-mode:standalone)').matches || navigator.standalone;
+const banInst = () => deja() || S.reg.sansInst && !/installer/.test(location.search) ? '' : invite ? `<div class="inst"><img src="icon-192.png" alt=""><span class="g"><b>Installer Reliure</b><small>Directement par ton navigateur, sans APK</small></span><button class="b p" data-a="inst">Installer</button><button class="ix" data-a="instNon" aria-label="Masquer">×</button></div>` : /installer/.test(location.search) ? `<div class="inst"><img src="icon-192.png" alt=""><span class="g"><b>Installer Reliure</b><small>${/iphone|ipad/i.test(navigator.userAgent) ? 'Dans Safari : Partager, puis « Sur l’écran d’accueil »' : 'Dans Chrome : menu ⋮, puis « Ajouter à l’écran d’accueil » et « Installer »'}</small></span></div>` : '';
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invite = e; if (D && route()[0] === '' && !pileF) rendre(true); });
+addEventListener('appinstalled', () => { invite = null; toast('Reliure est installée'); if (route()[0] === '') rendre(true); });
+ACT.inst = async () => { const e = invite; if (!e) return; invite = null; e.prompt(); await e.userChoice.catch(() => {}); if (route()[0] === '') rendre(true); };
+ACT.instNon = () => { S.reg.sansInst = true; garder(); rendre(true); };
+{ const av = VUES['']; VUES[''] = () => av().replace('<a class="rech"', banInst() + '<a class="rech"'); }
