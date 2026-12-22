@@ -1,6 +1,6 @@
 /* Mises à jour : le contenu vient du site, donc jamais besoin de réinstaller l'APK */
 'use strict';
-const VER = '20261222112419'; let majV = null, majVu = '', majT = 0;
+const VER = '20261222114344'; let majV = null, majVu = '', majT = 0;
 const lireV = async () => { const r = await fetch('version.json', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); return r.json(); };
 const notes = (x) => `<ul class="mjl">${(x.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
 /* on n'interrompt ni une fiche ouverte, ni un scan, ni un échange */
@@ -12,7 +12,7 @@ function montrerMaj() {
 async function installerMaj(e) {
   const b = e?.currentTarget; if (b) { b.disabled = true; b.textContent = 'Mise à jour…'; }
   try { await Promise.all([ecrire('etat', S), ecrire('prix', P)]); } catch { if (b) { b.disabled = false; b.textContent = 'Réessayer'; } toast('Enregistrement impossible, mise à jour annulée'); return; }
-  try { const L = ['./', 'app.js', 'app.css', 'extra.js', 'extra.css', 'dresseur.js', 'accueil.js', 'maj.js', 'nuage.js', 'alertes.js', 'amis.js', 'emblemes.js', 'cartes.json', 'prix-jp.json'], R = await Promise.all(L.map((u) => fetch(u, { cache: 'reload' }))); if (R.some((r) => !r.ok)) throw 0; await (await navigator.serviceWorker?.getRegistration())?.update(); }
+  try { const L = ['./', 'app.js', 'app.css', 'extra.js', 'extra.css', 'dresseur.js', 'accueil.js', 'maj.js', 'nuage.js', 'alertes.js', 'amis.js', 'emblemes.js', 'bilan.js', 'cartes.json', 'prix-jp.json', 'nouveautes.json'], R = await Promise.all(L.map((u) => fetch(u, { cache: 'reload' }))); if (R.some((r) => !r.ok)) throw 0; await (await navigator.serviceWorker?.getRegistration())?.update(); }
   catch { if (b) { b.disabled = false; b.textContent = 'Réessayer'; } toast('Pas de connexion, réessaie plus tard'); return; }
   location.reload();
 }
