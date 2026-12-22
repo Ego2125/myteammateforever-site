@@ -1,0 +1,39 @@
+# Met à jour chaque jour reliure/prix-jp.json (prix des cartes japonaises de Reliure). Ne touche à rien d'autre.
+name: Prix Reliure
+
+on:
+  schedule:
+    - cron: "17 21 * * *" # TCGCSV publie vers 20 h UTC
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/prix-reliure.yml"
+      - ".github/reliure/**"
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: prix-reliure
+
+jobs:
+  prix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Relever les prix
+        run: python3 .github/reliure/prix-tcgcsv.py .github/reliure/liens-jp.json reliure/prix-jp.json
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- reliure/prix-jp.json; then echo "Rien de nouveau"; exit 0; fi
+          git config user.name "prix-reliure"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reliure/prix-jp.json
+          git commit -m "Reliure : prix japonais du jour"
+          git pull --rebase
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Publication automatique du site"
