@@ -24,7 +24,7 @@ let dbp;
 const db = () => dbp ||= new Promise((ok, ko) => { const r = indexedDB.open('reliure', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
 const lire = async (k) => { const d = await db(); return new Promise((ok, ko) => { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }); };
 const ecrire = async (k, v) => { const d = await db(); return new Promise((ok, ko) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = t.onabort = () => ko(t.error); }); };
-const NEUF = () => ({ v: 1, lots: [], souhaits: [], classeurs: [], scelles: [], ventes: [], psa: {}, libres: {}, histo: [], ech: { d: [], r: [], cash: 0 }, echanges: [], badges: {}, buts: [], reg: { lang: 'fr', etat: 'NM', ref: 'trend', clair: false, usd: 1.0707, jpy: 173.05, tauxDate: '2026-12-21', region: 'w', sauve: null } });
+const NEUF = () => ({ v: 1, lots: [], souhaits: [], classeurs: [], scelles: [], ventes: [], psa: {}, libres: {}, histo: [], ech: { d: [], r: [], cash: 0 }, echanges: [], badges: {}, buts: [], reg: { lang: 'fr', etat: 'NM', ref: 'trend', clair: false, gris: true, usd: 1.0707, jpy: 173.05, tauxDate: '2026-12-21', region: 'w', sauve: null } });
 let S = NEUF(), P = {}; // P : prix {clé:{t, d:{sig:{e,u,…}}, h:[[jour,prix]]}}
 let tS, tP;
 const errS = () => toast('Enregistrement impossible : mémoire du téléphone pleine ?');
@@ -559,7 +559,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.
 document.addEventListener('change', (e) => { const k = e.target.dataset?.c; if (!k) return; F[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; rendre(true); });
 
 (async () => {
-  try { const [e, p] = await Promise.all([lire('etat'), lire('prix')]); if (e) { const n = NEUF(); S = { ...n, ...e, reg: { ...n.reg, ...e.reg } }; } if (p) P = p; } catch { setTimeout(() => toast('Stockage bloqué : la collection ne sera pas gardée'), 800); }
+  try { const [e, p] = await Promise.all([lire('etat'), lire('prix')]); if (e) { const n = NEUF(); S = { ...n, ...e, reg: { ...n.reg, ...e.reg } }; } if (p) P = p; if (!S.reg.g2) { S.reg.gris = true; S.reg.g2 = 1; } } catch { setTimeout(() => toast('Stockage bloqué : la collection ne sera pas gardée'), 800); }
   theme(); try { const r = await fetch('cartes.json'); if (!r.ok) throw 0; monter(await r.json()); } catch { $('#v').innerHTML = '<p class="vide">Le catalogue n’a pas pu être chargé.<br><br><button class="b p" onclick="location.reload()">Réessayer</button></p>'; return; }
   rendre(); navigator.storage?.persist?.().catch(() => {});
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
