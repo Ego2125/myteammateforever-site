@@ -145,8 +145,9 @@ const val1 = (cm, rev) => { if (!cm) return null; const r = S.reg.ref, o = r ===
 const usdE = (n) => n / S.reg.usd;
 const tcgp = (tp, t) => { if (!tp) return null; const L = t === 'reverse' ? ['reverse-holofoil', 'reverse'] : t === 'holo' ? ['holofoil', 'unlimited-holofoil', '1st-edition-holofoil'] : ['normal', 'unlimited', '1st-edition']; for (const k of L) { const v = tp[k]?.marketPrice || tp[k]?.midPrice; if (v) return v; } return null; };
 async function relever(c, force) {
-  if (!c || c.libre || c.s.z || c.s.x) return null;
+  if (!c || c.libre || c.s.z) return null;
   const p = P[c.k]; if (!force && p && Date.now() - p.t < 20 * 36e5) return p;
+  if (c.s.x) { if (!pjs(c)) return null; P[c.k] = { t: Date.now(), cm: null, tp: null, v: {}, h: p?.h || [] }; noter(c); garderP(); return P[c.k]; }
   const l = c.s.j ? 'ja' : c.n2 ? 'en' : 'fr';
   const r = await fetch(`${api}${l}/cards/${encodeURIComponent(c.s.id + '-' + c.no)}`, { signal: AbortSignal.timeout?.(20000) });
   if (!r.ok) throw new Error(r.status);
@@ -160,12 +161,32 @@ async function relever(c, force) {
     if (!x) { const m = bon.filter((y) => String(y.type).toLowerCase() === t && !!sub === !!y.subtype && !!st === !!(y.stamp && y.stamp.length)); if (m.length === 1) x = m[0]; }
     if (x?.pricing) n.v[sig] = { cm: x.pricing.cardmarket || null, tp: x.pricing.tcgplayer || null, id: x.thirdParty?.cardmarket };
   });
-  P[c.k] = n; const v = prixV(c); if (v) { const d = jour(); n.h = n.h.filter((x) => x[0] !== d); n.h.push([d, +v.e.toFixed(2)]); if (n.h.length > 800) n.h.shift(); }
-  garderP(); return n;
+  P[c.k] = n; noter(c); garderP(); return n;
+}
+function noter(c) { const n = P[c.k], v = prixV(c); if (v) { const d = jour(); n.h = n.h.filter((x) => x[0] !== d); n.h.push([d, +v.e.toFixed(2)]); if (n.h.length > 800) n.h.shift(); } }
+/* ---- cartes japonaises : prix du marché américain (TCGplayer), rangés dans prix-jp.json ---- */
+let PJ = null;
+const pjs = (c) => { const a = PJ && c.s.r === 'j' && PJ.p[`${c.s.id}-${c.no}`]; if (!a) return null; const m = new Map(); for (let i = 0; i < a.length; i += 2) m.set(PJ.s[a[i]], usdE(a[i + 1] / 100)); return m; };
+const ED = '|1st-edition|';
+/** strict : seulement cette version précise */
+function prixJ(c, sig, strict) {
+  const m = pjs(c); if (!m) return null; const o = (k, ed) => ({ e: m.get(k), src: 'TCGplayer', exact: true, us: true, ed }); if (m.has(sig)) return o(sig);
+  if (strict) return null; const [t, sub, st, f, z] = sig.split('|'); if (sub && sub !== 'unlimited' || st || f || z) return null;
+  /* motif non précisé dans le catalogue : on ne le devine que s'il n'en reste qu'un */
+  if (t === 'reverse') { const L = [...m.keys()].filter((k) => k.startsWith('reverse|') && !c.v.includes(k)); return L.length === 1 ? o(L[0]) : null; }
+  for (const k of [t, t === 'holo' ? 'normal' : 'holo']) if (m.has(k + '|||') && !(k !== t && c.v.includes(k + '|||'))) return o(k + '|||');
+  if (sub) return null; /* un tirage illimité ne prend pas le prix de la 1re édition */
+  for (const k of [t, t === 'holo' ? 'normal' : 'holo']) if (m.has(k + '|' + ED)) return o(k + '|' + ED, true);
+  return null;
+}
+async function chargerPJ() {
+  try { const r = await fetch('prix-jp.json'); if (!r.ok) return; const j = await r.json(); if (!j.p || !j.s) return; PJ = j; } catch { return; }
+  calcul = null; if (!pileF && ['', 'collection', 'souhaits', 'carte', 'serie', 'stats'].includes(route()[0]) && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) rendre(true);
 }
 /** Prix d'une version, en euros. {e, src, exact} ou null */
-function prixV(c, sig) {
-  const p = P[c.k]; if (!p) return null; sig ||= vDef(c); const [t, sub, st] = (sig || 'normal|||').split('|'); const x = p.v[sig];
+const prixV = (c, sig) => { sig ||= vDef(c); return (sig.split('|')[3] && !P[c.k]?.v[sig]?.cm ? prixJ(c, sig, true) : null) || prixC(c, sig) || prixJ(c, sig); };
+function prixC(c, sig) {
+  const p = P[c.k]; if (!p) return null; const [t, sub, st] = (sig || 'normal|||').split('|'); const x = p.v[sig];
   const memeProduit = x?.cm && p.cm && x.cm.idProduct === p.cm.idProduct;
   if (x?.cm) { const v = (t === 'reverse' && c.v.length > 1 ? val1(x.cm, true) : null) ?? (t === 'reverse' && memeProduit && vDef(c) !== sig ? null : val1(x.cm)); if (v) return { e: v, src: 'Cardmarket', exact: true, cm: x.cm }; }
   if (x?.tp) { const v = tcgp(x.tp, t); if (v) return { e: usdE(v), src: 'TCGplayer', exact: true }; }
@@ -291,7 +312,7 @@ VUES.series = () => {
   const V = T.filter((x) => (!F.sc || x.sc === F.sc) && mots.every((m) => (x.c.q + ' ' + norm(vNom(x.v))).includes(m))).sort((a, b) => a.c.s.d < b.c.s.d ? 1 : a.c.s.d > b.c.s.d ? -1 : a.c.num - b.c.num), pv = possV(), N = V.slice(0, F.pv ||= 120), H = new Map(); for (const x of N) { if (!H.has(x.c.s)) H.set(x.c.s, []); H.get(x.c.s).push(x); }
   return `${haut}${Q.length > 1 ? `<label style="margin-top:10px">Type<select id="sc"><option value="">Tout (${T.length})</option>${Q.map((k) => `<option value="${k}" ${F.sc === k ? 'selected' : ''}>${SOUS[k]} (${T.filter((x) => x.sc === k).length})</option>`).join('')}</select></label>` : ''}<label class="coche"><input type="checkbox" data-c="rapide" ${F.rapide ? 'checked' : ''}> Ajout rapide : toucher une carte l’ajoute</label>${listes}${[...H].map(([s, l]) => `<h2>${esc(s.code)} <small>${esc(s.nom)}</small></h2><div class="poch">${l.map((x) => pocheV(x, pv.get(x.c.k + '\n' + x.v))).join('')}</div>`).join('') || (listes ? '' : '<p class="vide">Aucune carte ne correspond.</p>')}${V.length > N.length ? `<button class="b l" data-a="plusV" style="margin-top:16px">Voir plus (${V.length - N.length})</button>` : ''}`;
 };
-const pocheV = ({ c, v }, q) => poche(c, q, { gris: 1, act: F.rapide ? 'viteV' : '', prix: P[c.k] && prixV(c, v) ? eur(prixV(c, v).e) : '' }).replace('data-k=', `data-v="${esc(v)}" data-k=`).replace(/<\/a>$/, `<span class="vv">${esc(vNom(v).replace(/^Jumbo · /, ''))}</span></a>`);
+const pocheV = ({ c, v }, q) => poche(c, q, { gris: 1, act: F.rapide ? 'viteV' : '', prix: prixV(c, v) ? eur(prixV(c, v).e) : '' }).replace('data-k=', `data-v="${esc(v)}" data-k=`).replace(/<\/a>$/, `<span class="vv">${esc(vNom(v).replace(/^Jumbo · /, ''))}</span></a>`);
 ACT.cat = (e) => { F.cat = e.dataset.v; F.sc = ''; F.pv = 120; rendre(true); };
 ACT.plusV = () => { F.pv += 120; rendre(true); };
 ACT.viteV = (e) => { const c = carte(e.dataset.k), v = e.dataset.v; ajouter(c, { v }); const n = possV().get(c.k + '\n' + v); e.classList.remove('non'); let b = $('.q', e); if (!b) { e.insertAdjacentHTML('afterbegin', '<span class="q"></span>'); b = $('.q', e); } b.textContent = n; toast(`${c.nom} ajoutée (${n})`); };
@@ -306,7 +327,7 @@ VUES.serie = (k) => {
   <div class="bs">${fond(vedette(s), 'high', s.k)}${logo(s)}</div><div class="bloc"><div class="rang" style="justify-content:space-between"><b class="n">${n} sur ${s.cartes.length}</b><small>${fdate(s.d)}</small></div><b>${esc(s.nom)}</b><div class="jau"><i style="width:${n / s.cartes.length * 100}%"></i></div>${v ? `<small>Valeur de tes cartes dans cette série : ${eur(v)}</small>` : ''}</div>
   ${s.fr && s.en ? `<div class="seg" style="margin-top:12px">${REGS.slice(0, 2).map(([x, n]) => `<button data-a="lgs" data-v="${x}" class="${LO() === x ? 'on' : ''}">${n}</button>`).join('')}</div>` : ''}<div class="seg" style="margin-top:12px">${[['tout', 'Toutes'], ['ai', 'Je les ai'], ['non', 'Manquantes']].map(([a, t]) => `<button data-a="filtre" data-v="${a}" class="${F.filtre === a ? 'on' : ''}">${t}</button>`).join('')}</div>
   <label class="coche"><input type="checkbox" data-c="rapide" ${F.rapide ? 'checked' : ''}> Ajout rapide : toucher une carte l’ajoute</label>
-  <div class="poch" style="margin-top:10px">${L.map((c) => poche(c, q.get(c.k), { gris: 1, act: F.rapide ? 'vite' : '', prix: P[c.k] ? (prixV(c) ? eur(prixV(c).e) : '') : '' })).join('')}</div>${L.length ? '' : '<p class="vide">Rien ici pour l’instant.</p>'}
+  <div class="poch" style="margin-top:10px">${L.map((c) => poche(c, q.get(c.k), { gris: 1, act: F.rapide ? 'vite' : '', prix: prixV(c) ? eur(prixV(c).e) : '' })).join('')}</div>${L.length ? '' : '<p class="vide">Rien ici pour l’instant.</p>'}
   <h2>Prix de la série</h2><p class="doux">Récupère la cote des ${s.cartes.length} cartes. Il faut du réseau.</p><button class="b" data-a="prixSerie" data-k="${esc(k)}">Charger les prix de la série</button>`;
 };
 ACT.filtre = (e) => { F.filtre = e.dataset.v; rendre(true); };
@@ -342,14 +363,19 @@ VUES.carte = (k) => {
   <p>${natif(c) !== c.nom ? `<b>${esc(natif(c))}</b><br>` : ''}${c.libre ? esc(c.s.nom) : `<a class="ls" href="${lien('serie', c.s.k)}">${bad(c.s)} ${esc(c.s.nom)}</a>`} · ${esc(numero(c))}</p><div class="rang">${[c.rar && (RAR[c.rar] || c.rar), c.ty >= 0 && TYF[c.ty], c.pv && c.pv + ' PV', c.ill && 'Illus. ' + c.ill].filter(Boolean).map((x) => `<span class="pt">${esc(x)}</span>`).join('')}</div>
   <div class="rang" style="margin-top:16px"><button class="b p" data-a="ajout" data-k="${esc(k)}">${ic('plus')} Ajouter à ma collection</button><button class="b" data-a="versClasseur" data-k="${esc(k)}">Mettre en classeur</button></div>
   ${L.length ? `<h2>Mes exemplaires</h2>${L.map((l) => { const v = valeur(l); return `<div class="li">${l.co ? `<span class="cqm">${coque(l, c)}</span>` : ''}<button class="g" data-a="lot" data-i="${l.i}"><b>${esc(descLot(l))}</b><small>${l.pa != null ? `Achat ${eur(l.pa)}` : 'Prix d’achat non noté'}${l.d ? ' · ' + fdate(l.d) : ''}${l.no ? ' · ' + esc(l.no) : ''}</small><small>${v == null ? 'Sans cote, touche pour saisir une valeur' : `Valeur ${eur(v)}${l.pa ? ` <span class="${sg(v - l.pa)}">${pct((v / l.pa - 1) * 100)}</span>` : ''}`}</small></button><span class="pm"><button data-a="moins" data-i="${l.i}" aria-label="Retirer un exemplaire">−</button><b>${l.q}</b><button data-a="plusUn" data-i="${l.i}" aria-label="Ajouter un exemplaire">+</button></span></div>`; }).join('')}` : ''}
-  <h2>Prix</h2><div id="prix">${c.libre ? '<p class="doux">Carte hors catalogue : saisis sa valeur dans ton exemplaire.</p>' : c.s.z || c.s.x ? '<p class="doux">Pas de cote automatique pour cette carte. Regarde les ventes réelles ci-dessous, puis note la valeur sur ton exemplaire.</p>' : !p ? '<p class="doux">Récupération des prix…</p>' : !m && !c.v.some((v) => prixV(c, v)) ? `<p class="doux">Aucune cote publiée pour cette carte${c.s.j ? ' japonaise' : ''}. Compare avec les ventes réelles ci-dessous, puis note la valeur dans ta fiche PSA ou ton exemplaire.</p>` : `<table><tr><th>Version</th><th>Cote</th><th>Dès</th><th>Moy. 30 j</th></tr>${c.v.map((s, i) => [s, CAT.findIndex((y) => y[0] === catV(s)[0]), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([s, g], i, A) => { const x = prixV(c, s), tt = g && (!i || A[i - 1][1] !== g) ? `<tr class="gr"><td colspan="4">${CAT[g][1]}</td></tr>` : ''; return `${tt}<tr><td>${esc(vNom(s))}</td><td><b>${x ? eur(x.e) : '—'}</b></td><td>${x?.cm?.low ? eur(x.cm.low) : '—'}</td><td>${x?.cm?.avg30 ? eur(x.cm.avg30) : '—'}</td></tr>`; }).join('')}</table><small>${(m || {}).src !== 'TCGplayer' ? 'Cardmarket, tous états et toutes langues confondus' : 'TCGplayer, converti en euros'}. Relevé le ${new Date(p.t).toLocaleDateString('fr-FR')}.</small>${courbe(p.h, { vide: cm ? `Moyenne d’hier ${eur(cm.avg1)}, sur 7 jours ${eur(cm.avg7)}, sur 30 jours ${eur(cm.avg30)}. La courbe se remplit à chaque ouverture.` : ' ' })}`}</div>
+  <h2>Prix</h2><div id="prix">${c.libre ? '<p class="doux">Carte hors catalogue : saisis sa valeur dans ton exemplaire.</p>' : c.s.z || c.s.x && !pjs(c) ? '<p class="doux">Pas de cote automatique pour cette carte. Regarde les ventes réelles ci-dessous, puis note la valeur sur ton exemplaire.</p>' : !p && !pjs(c) ? '<p class="doux">Récupération des prix…</p>' : !m && !vPrix(c).some((v) => prixV(c, v)) ? `<p class="doux">Aucune cote publiée pour cette carte${c.s.j ? ' japonaise' : ''}. Compare avec les ventes réelles ci-dessous, puis note la valeur dans ta fiche PSA ou ton exemplaire.</p>` : `<table><tr><th>Version</th><th>Cote</th><th>Dès</th><th>Moy. 30 j</th></tr>${vPrix(c).map((s, i) => [s, CAT.findIndex((y) => y[0] === catV(s)[0]), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([s, g], i, A) => { const x = prixV(c, s), tt = g && (!i || A[i - 1][1] !== g) ? `<tr class="gr"><td colspan="4">${CAT[g][1]}</td></tr>` : ''; return `${tt}<tr><td>${esc(vNom(s))}</td><td><b>${x ? eur(x.e) : '—'}</b></td><td>${x?.cm?.low ? eur(x.cm.low) : '—'}</td><td>${x?.cm?.avg30 ? eur(x.cm.avg30) : '—'}</td></tr>`; }).join('')}</table><small>${sourceP(c, p)}</small>${usa(c, m)}${courbe(p?.h || [], { vide: cm ? `Moyenne d’hier ${eur(cm.avg1)}, sur 7 jours ${eur(cm.avg7)}, sur 30 jours ${eur(cm.avg30)}. La courbe se remplit à chaque ouverture.` : ' ' })}`}</div>
   ${e ? `<div class="bloc" style="margin-top:10px"><small>Repère : version occidentale (${esc(e.s.code)} ${esc(numero(e))})</small><br><b class="n" id="rep">${prixV(e) ? eur(prixV(e).e) : '…'}</b> <small>Ce n’est pas le prix de cette carte.</small></div>` : ''}
   <h2>Fiche PSA</h2>${f ? tablePsa(k, f) : '<p class="doux">Note les prix en loose et en PSA 10 au Japon, aux USA et en France pour voir l’écart d’un coup d’œil.</p>'}<div class="rang" style="margin-top:10px"><button class="b" data-a="psa" data-k="${esc(k)}">${f ? 'Modifier la fiche' : 'Remplir la fiche'}</button><a class="b" href="${lien('rentabilite', k)}">Calculer la rentabilité</a></div>
   <h2>Voir les vraies ventes</h2><div class="rang">${liens(c).map(([n, u]) => `<a class="b" target="_blank" rel="noopener" href="${esc(u)}">${n}</a>`).join('')}</div><div id="txt"></div>
   ${c.dex.length ? `<h2>Autres cartes de ${esc(D.sp.fr[c.dex[0] - 1] || '')}</h2><a class="b" href="${lien('espece', c.dex[0])}">Voir les ${PARDEX.get(c.dex[0]).length} cartes</a>` : ''}</div></div>`;
 };
+/* versions du catalogue, plus celles que TCGplayer cote en plus (1re édition, miroir…) */
+function vPrix(c) { const m = pjs(c); if (!m) return c.v; const pris = new Set(c.v.map((v) => { const x = prixJ(c, v); return x && [...m].find(([, e]) => e === x.e)?.[0]; })); return [...c.v, ...[...m.keys()].filter((k) => !c.v.includes(k) && !pris.has(k))]; }
+function sourceP(c, p) { const X = vPrix(c).map((v) => prixV(c, v)).filter(Boolean), us = X.some((x) => x.us), o = []; if (X.some((x) => x.src === 'Cardmarket')) o.push('Cardmarket, tous états et toutes langues confondus'); if (X.some((x) => x.src === 'TCGplayer')) o.push(us ? `TCGplayer (via TCGCSV) : ventes aux États-Unis de la carte japonaise, converties en euros (prix du ${fdate(PJ.v)})` : 'TCGplayer, converti en euros'); return `${o.join('. ')}.${X.some((x) => x.ed) ? ' Prix de la 1re édition, seule cotée.' : ''}${p ? ` Relevé le ${new Date(p.t).toLocaleDateString('fr-FR')}.` : ''}`; }
+/* carte japonaise cotée des deux côtés : l'écart Europe / États-Unis */
+function usa(c, m) { if (m?.src !== 'Cardmarket') return ''; const u = prixJ(c, vDef(c)); return u && !u.ed ? `<div class="bloc" style="margin:12px 0"><small>La même carte japonaise aux États-Unis (TCGplayer, ${fdate(PJ.v)})</small><br><b class="n">${eur(u.e)}</b> <small>${pct((u.e / m.e - 1) * 100)} par rapport à Cardmarket</small></div>` : ''; }
 APRES.carte = async (k) => { const c = carte(k), h = location.hash; if (!c || c.libre) return; const avant = P[k]?.t; const e = c.s.j && c.eq && C.get(c.eq);
-  try { await relever(c); if (e) await relever(e); } catch { if (location.hash === h && !P[k]) $('#prix').innerHTML = '<p class="doux">Prix indisponibles : vérifie ta connexion.</p>'; if ($('#rep')?.textContent === '…') $('#rep').textContent = '—'; return; }
+  try { await relever(c); if (e) await relever(e); } catch { if (location.hash === h && !P[k] && !pjs(c)) $('#prix').innerHTML = '<p class="doux">Prix indisponibles : vérifie ta connexion.</p>'; if ($('#rep')?.textContent === '…') $('#rep').textContent = '—'; return; }
   if (location.hash === h && P[k]?.t !== avant && !pileF) { rendre(true); return; } if (location.hash === h && $('#rep') && e) $('#rep').textContent = prixV(e) ? eur(prixV(e).e) : '—'; };
 const tablePsa = (k, f) => { const a = f.a || {}, r = (t, x, y) => { const l = a[x], d = a[y]; return `<tr><td>${t}</td><td>${eur(l)}</td><td>${eur(d)}</td><td>${l && d ? '×' + (d / l).toFixed(1).replace('.', ',') : '—'}</td></tr>`; }; return `<table><tr><th></th><th>Loose</th><th>PSA 10</th><th>Écart</th></tr>${r('Japon', 'jp', 'jp10')}${r('USA', 'us', 'us10')}${r('France', 'fr', 'fr10')}</table><small>${f.pop != null ? `Population PSA 10 : ${f.pop}. ` : ''}Saisi le ${fdate(f.d)}.</small>`; };
 const ch = (n, t, v, o = {}) => `<label class="${o.t ? 't' : ''}">${t}<input name="${n}" ${o.type ? `type="${o.type}"` : `inputmode="${o.im || 'decimal'}"`} value="${esc(v ?? '')}" placeholder="${esc(o.ph || '')}"></label>`;
@@ -530,5 +556,5 @@ document.addEventListener('change', (e) => { const k = e.target.dataset?.c; if (
   theme(); try { const r = await fetch('cartes.json'); if (!r.ok) throw 0; monter(await r.json()); } catch { $('#v').innerHTML = '<p class="vide">Le catalogue n’a pas pu être chargé.<br><br><button class="b p" onclick="location.reload()">Réessayer</button></p>'; return; }
   rendre(); navigator.storage?.persist?.().catch(() => {});
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  if (S.lots.length || S.souhaits.length) majPrix(); else taux();
+  chargerPJ().then(() => S.lots.length || S.souhaits.length ? majPrix() : taux());
 })();
