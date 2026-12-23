@@ -1,5 +1,5 @@
 // Riftdex : appli installable, utilisable hors connexion
-const VERSION = 'riftdex-20261223080000';
+const VERSION = 'riftdex-20261223104921';
 const COEUR = ['./', './app.js', './app.css', './extra.js', './dresseur.js', './accueil.js', './maj.js', './nuage.js', './alertes.js', './amis.js', './emblemes.js', './bilan.js', './valise3d.js', './gradees.js', './ventes.js', './etagere.js', './confort.js', './scelles.json', './textes.json', './extra.css', './riftdex.css', './manifest.webmanifest', './icon-192.png', './f/bri.woff2', './f/fig.woff2', './f/figx.woff2'];
 const LOURD = ['./ocr/tesseract.min.js', './ocr/worker.min.js', './ocr/core.js', './ocr/fra.bin', './3d/three.min.js'], MAX = 6000;
 self.addEventListener('install', (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(COEUR)).then(() => self.skipWaiting())));

@@ -497,6 +497,8 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.
 document.addEventListener('change', (e) => { const k = e.target.dataset?.c; if (!k) return; F[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; rendre(true); });
 
 (async () => {
+  /* la collection se lit parfois plus vite que les fichiers suivants (étagère, gradées…) : on les attend tous avant d'afficher */
+  if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
   try { const [e, p] = await Promise.all([lire('etat'), lire('prix')]); if (e) { const n = NEUF(); S = { ...n, ...e, reg: { ...n.reg, ...e.reg } }; } if (p) P = p; if (!S.reg.g2) { S.reg.gris = true; S.reg.g2 = 1; } } catch { setTimeout(() => toast('Stockage bloqué : la collection ne sera pas gardée'), 800); }
   theme(); S.reg.lang = 'fr'; S.reg.region = 'fr';
   let d = null; try { d = await lire('cartes'); } catch {} if (d?.f !== 3) d = null;
@@ -504,7 +506,8 @@ document.addEventListener('change', (e) => { const k = e.target.dataset?.c; if (
   /* une fois par jour : nouvelles séries, noms et scans français ajoutés tout seuls */
   else if (d.v !== jour()) setTimeout(async () => { try { const n = await telechargerCat(), av = JSON.stringify(d.sets), ap = JSON.stringify(n.sets); D.v = n.v; if (av !== ap) { const nb0 = CARTES.length, sc = CARTES.filter((c) => c.imf).length; monter(n); calcul = null; ENT = null; const a = CARTES.length - nb0, b = CARTES.filter((c) => c.imf).length - sc; if (!pileF && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) rendre(true); if (a > 0) toast(`${a} nouvelles cartes françaises`); else if (b > 0) toast(`${b} nouveaux scans français`); } } catch {} }, 4000);
   monter(d);
-  rendre(); navigator.storage?.persist?.().catch(() => {});
+  try { rendre(); } catch (e) { console.error(e); $('#v').innerHTML = `<p class="vide">Cette page n’a pas pu s’ouvrir. Ta collection est toujours là.<br><br><button class="b p" onclick="location.replace('./')">Rouvrir l’accueil</button><br><br><button class="b" data-a="exp">Enregistrer une copie</button><br><br><small>${esc(e.message)}</small></p>`; }
+  navigator.storage?.persist?.().catch(() => {});
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   chargerPJ().then(() => S.lots.length || S.souhaits.length ? majPrix() : taux());
 })();

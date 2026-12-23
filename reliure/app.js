@@ -603,9 +603,12 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.
 document.addEventListener('change', (e) => { const k = e.target.dataset?.c; if (!k) return; F[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; rendre(true); });
 
 (async () => {
+  /* la collection se lit parfois plus vite que les fichiers suivants (étagère, gradées…) : on les attend tous avant d'afficher */
+  if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));
   try { const [e, p] = await Promise.all([lire('etat'), lire('prix')]); if (e) { const n = NEUF(); S = { ...n, ...e, reg: { ...n.reg, ...e.reg } }; } if (p) P = p; if (!S.reg.g2) { S.reg.gris = true; S.reg.g2 = 1; } } catch { setTimeout(() => toast('Stockage bloqué : la collection ne sera pas gardée'), 800); }
   theme(); try { const r = await fetch('cartes.json'); if (!r.ok) throw 0; const lit = (u) => fetch(u).then((x) => x.ok ? x.json() : null).catch(() => null), [d, n, h] = await Promise.all([r.json(), lit('nouveautes.json'), lit('chine.json')]); try { completer(d, n); } catch (e) { console.warn(e); } try { joindre(d, h); } catch (e) { console.warn(e); } monter(d); } catch { $('#v').innerHTML = '<p class="vide">Le catalogue n’a pas pu être chargé.<br><br><button class="b p" onclick="location.reload()">Réessayer</button></p>'; return; }
-  rendre(); navigator.storage?.persist?.().catch(() => {});
+  try { rendre(); } catch (e) { console.error(e); $('#v').innerHTML = `<p class="vide">Cette page n’a pas pu s’ouvrir. Ta collection est toujours là.<br><br><button class="b p" onclick="location.replace('./')">Rouvrir l’accueil</button><br><br><button class="b" data-a="exp">Enregistrer une copie</button><br><br><small>${esc(e.message)}</small></p>`; }
+  navigator.storage?.persist?.().catch(() => {});
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   chargerPJ().then(() => S.lots.length || S.souhaits.length ? majPrix() : taux());
 })();
