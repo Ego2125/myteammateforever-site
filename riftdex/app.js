@@ -292,9 +292,11 @@ const ETATS = [['MT', 'Mint'], ['NM', 'Near Mint'], ['EX', 'Excellent'], ['GD', 
 const LANGS = [['fr', 'Français']];
 const nl = (l) => (LANGS.find((x) => x[0] === l) || [l, l])[1];
 const descLot = (l) => [l.co ? `${l.co} ${l.note}${l.sp ? ' ' + l.sp : ''}` : l.e, vNom(l.v)].join(' · ');
+/** recherche CardNexus : le nom et le numéro seul (sans /298), sinon la bonne carte n'arrive pas en tête */
+const nexus = (jeu, q) => `https://cardnexus.com/fr/search?q=${encodeURIComponent(q.replace(/\s+/g, ' ').trim())}&game=${jeu}`;
 function liens(c) {
   const u = encodeURIComponent, no = c.libre ? c.no : numero(c), en = c.n2 || c.nom, q = `Riftbound ${c.nom} ${no}`;
-  return [['Europe', [['Cardmarket', 'Offres françaises', 'cardmarket.com', `https://www.cardmarket.com/fr/Riftbound/Products/Search?searchString=${u(en)}`], ['eBay France', 'Ventes terminées', 'ebay.fr', `https://www.ebay.fr/sch/i.html?_nkw=${u(q)}&LH_Sold=1&LH_Complete=1`], ['CardTrader', 'Offres par langue', 'cardtrader.com', `https://www.cardtrader.com/en/manasearch_results?q=${u(en)}`], ...(c.slug ? [['OpenRift', 'Toutes les versions', 'openrift.app', `${OR}/cards/${c.slug}`]] : [])]]];
+  return [['Europe', [['Cardmarket', 'Offres françaises', 'cardmarket.com', `https://www.cardmarket.com/fr/Riftbound/Products/Search?searchString=${u(en)}`], ['eBay France', 'Ventes terminées', 'ebay.fr', `https://www.ebay.fr/sch/i.html?_nkw=${u(q)}&LH_Sold=1&LH_Complete=1`], ['CardNexus', 'Offres et cote', 'cardnexus.com', nexus('riftbound', `${en} ${c.libre ? '' : (String(no).match(/(\d+[a-z]?)(\*?)(?=\/|$)/i) || []).slice(1).join('').replace('*', 's')}`)], ['CardTrader', 'Offres par langue', 'cardtrader.com', `https://www.cardtrader.com/en/manasearch_results?q=${u(en)}`], ...(c.slug ? [['OpenRift', 'Toutes les versions', 'openrift.app', `${OR}/cards/${c.slug}`]] : [])]]];
 }
 const versions = () => '';
 /* ---------- effet de la carte : texte imprimé quand il est connu, sinon la traduction de ton simulateur ---------- */
