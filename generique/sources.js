@@ -30,9 +30,15 @@ const Maze = (() => {
       return [['Nouveaux épisodes de séries', k(n, 'serie')], ['Nouveaux épisodes d’animés', k(n, 'anime')], ['Séries cultes', k(p, 'serie')], ['Dessins animés', k([...n, ...p], 'animation')]].filter(x => x[1].length);
     },
     async personne(id) {
-      const p = await json(`${A}/people/${id.slice(1)}?embed=castcredits`), l = (p._embedded.castcredits || []).slice(0, 24);
-      const s = await Promise.all(l.map(c => json(c._links.show.href).then(court).catch(() => null)));
-      return { n: p.name, img: im(p.image, 1), ne: p.birthday || '', mort: p.deathday || '', titres: uniq(s.filter(Boolean)).sort((a, b) => b.poids - a.poids) };
+      const p = await json(`${A}/people/${id.slice(1)}?embed[]=castcredits&embed[]=crewcredits&embed[]=guestcastcredits`), x = p._embedded || {}, m = new Map();
+      const J = [[/Music|Composer|Theme/, 'musique'], [/Director$/, 'real'], [/Creator|Developer/, 'creation'], [/Writer|Story|Script|Screenplay/, 'scen'], [/Producer|Showrunner/, 'prod']];
+      const pose = (h, t, c) => { const k = 'z' + h.split('/').pop(), y = m.get(k) || { id: k, t, tv: true, kind: 'serie', annee: '', poster: '', poids: 0, c: [] }; if (c && !y.c.some(z => z.c === c)) y.c.push({ c, r: '' }); m.set(k, y); };
+      (x.castcredits || []).forEach(c => pose(c._links.show.href, c._links.show.name || '', c.voice ? 'voix' : 'acteur'));
+      (x.crewcredits || []).forEach(c => { const j = J.find(([r]) => r.test(c.type)); if (j) pose(c._links.show.href, c._links.show.name || '', j[1]); });
+      const l = [...m.values()];
+      await Promise.all(l.slice(0, 16).map(y => json(`${A}/shows/${y.id.slice(1)}`).then(s => Object.assign(y, court(s), { c: y.c })).catch(() => {})));
+      const w = await Wiki.personne(p.name, p.birthday || '').catch(() => null);
+      return { n: p.name, img: im(p.image, 1) || (w && w.img) || '', ne: p.birthday || '', mort: p.deathday || '', lieu: '', bio: w ? w.bio : '', credits: Wiki.fusion(l.filter(y => y.t), w ? w.credits : []) };
     }
   };
 })();
@@ -41,9 +47,10 @@ const Tmdb = (() => {
   const A = 'https://api.themoviedb.org/3', I = 'https://image.tmdb.org/t/p/';
   const im = (p, t) => p ? I + t + p : '';
   function get(ch, p = {}, cle = regl.cle) {
-    const u = new URL(A + ch), o = {}; u.searchParams.set('language', 'fr-FR');
+    // Sans clé personnelle, on passe par le relais du serveur, qui garde la clé commune
+    const u = new URL(cle ? A + ch : SERVEUR.url + '/functions/v1/generique-tmdb' + ch), o = {}; u.searchParams.set('language', 'fr-FR');
     for (const k in p) u.searchParams.set(k, p[k]);
-    if (cle.length > 60) o.headers = { Authorization: 'Bearer ' + cle }; else u.searchParams.set('api_key', cle);
+    if (cle.length > 60) o.headers = { Authorization: 'Bearer ' + cle }; else if (cle) u.searchParams.set('api_key', cle);
     return json(u, o);
   }
   const kind = (x, tv) => { const g = x.genre_ids || (x.genres || []).map(y => y.id); return g.includes(16) ? (x.original_language === 'ja' ? 'anime' : 'animation') : tv ? 'serie' : 'film'; };
@@ -95,17 +102,69 @@ const Tmdb = (() => {
       return [['Séries du moment', liste(s, true).filter(x => x.kind === 'serie')], ['Au cinéma', liste(f, false)], ['Animés du moment', liste(a, true)], ['Bientôt au cinéma', liste({ results: prevu }, false)], ['Films d’animation', liste(d, false)]].filter(x => x[1].length);
     },
     async personne(id) {
-      const p = await get('/person/' + id.slice(1), { append_to_response: 'combined_credits' }), c = p.combined_credits, v = new Map();
-      [...c.cast, ...c.crew.filter(x => /Director|Composer|Creator|Music/.test(x.job))].filter(x => x.poster_path).sort((a, b) => b.vote_count - a.vote_count).forEach(x => { const y = court(x, x.media_type === 'tv'); if (!v.has(y.id)) v.set(y.id, y); });
-      return { n: p.name, img: im(p.profile_path, 'h632'), ne: p.birthday || '', mort: p.deathday || '', titres: [...v.values()].slice(0, 60) };
+      const p = await get('/person/' + id.slice(1), { append_to_response: 'combined_credits,external_ids' }), c = p.combined_credits || {}, v = new Map();
+      const J = { Directing: x => /^(Director|Series Director|Co-Director)$/.test(x.job) ? 'real' : '', Sound: x => /Composer|^Music$|Theme|Songs|Score/.test(x.job) ? 'musique' : '', Writing: () => 'scen', Creator: () => 'creation', Production: x => /Producer|Showrunner/.test(x.job) ? 'prod' : '' };
+      const pose = (x, r, t) => { if (!r) return; const y0 = court(x, x.media_type === 'tv'); if (!y0.t) return; const y = v.get(y0.id) || { ...y0, date: x.release_date || x.first_air_date || '', poids: (x.vote_count || 0), c: [] }, z = y.c.find(q => q.c === r); if (!z) y.c.push({ c: r, r: t || '' }); else if (t && !z.r) z.r = t; v.set(y.id, y); };
+      (c.cast || []).forEach(x => { const r = (x.character || '').replace(/\s*\((voice|voix|uncredited|non crédité)\)/gi, ''), soi = /\b(self|himself|herself|lui-m[êe]me|elle-m[êe]me)\b/i.test(r) || (x.genre_ids || []).some(g => [10763, 10767, 10764].includes(g)); pose(x, soi ? 'appar' : /\((voice|voix)\)/i.test(x.character || '') || (x.genre_ids || []).includes(16) ? 'voix' : 'acteur', r); });
+      (c.crew || []).forEach(x => pose(x, x.job === 'Creator' ? 'creation' : x.department === 'Directing' ? J.Directing(x) : x.department === 'Sound' ? J.Sound(x) : x.department === 'Writing' ? 'scen' : x.department === 'Production' ? J.Production(x) : '', ''));
+      let bio = p.biography || ''; if (!bio && p.external_ids && p.external_ids.wikidata_id) bio = await Wiki.bio(p.external_ids.wikidata_id).then(b => b.bio).catch(() => '');
+      return { n: p.name, img: im(p.profile_path, 'h632'), ne: p.birthday || '', mort: p.deathday || '', lieu: p.place_of_birth || '', bio, credits: [...v.values()] };
     },
+    // Retrouve sur TMDB une personne venue de TVmaze : même nom, la plus connue
+    async parNom(nom) { const l = (await get('/search/person', { query: nom })).results.filter(p => norm(p.name) === norm(nom)).sort((a, b) => b.popularity - a.popularity); return l[0] ? 't' + l[0].id : ''; },
     async photo(nom) { const l = (await get('/search/person', { query: nom })).results.filter(p => norm(p.name) === norm(nom)); return l.length === 1 ? im(l[0].profile_path, 'w185') : ''; },
     essai: cle => get('/configuration', {}, cle),
     async depuisImdb(imdb) { const r = (await get('/find/' + encodeURIComponent(imdb), { external_source: 'imdb_id' })).tv_results[0]; return r ? 't' + r.id : ''; }
   };
 })();
 
+// Wikidata et Wikipédia : œuvres d'une personne (films compris), sans clé
+const Wiki = (() => {
+  const W = 'https://www.wikidata.org/w/api.php?format=json&origin=*&', F = 'https://fr.wikipedia.org/w/api.php?format=json&formatversion=2&origin=*&';
+  const P = [['P86', 'musique'], ['P57', 'real'], ['P161', 'acteur'], ['P725', 'voix'], ['P170', 'creation'], ['P58', 'scen'], ['P162', 'prod']];
+  const cherche = (p, q, n) => json(W + `action=query&list=search&srprop=&srsort=incoming_links_desc&srlimit=${n}&srsearch=` + encodeURIComponent(`haswbstatement:${p}=${q} haswbstatement:P345`)).then(r => r.query);
+  async function bio(q) {
+    const e = (await json(W + 'action=wbgetentities&props=sitelinks&sitefilter=frwiki&ids=' + q)).entities[q], t = e.sitelinks && e.sitelinks.frwiki && e.sitelinks.frwiki.title; if (!t) return { bio: '', img: '' };
+    const p = (await json(F + 'action=query&prop=extracts|pageimages&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&redirects=1&titles=' + encodeURIComponent(t))).query.pages[0];
+    return { bio: (p.extract || '').trim(), img: p.thumbnail ? p.thumbnail.source : '' };
+  }
+  // Homonymes : date de naissance si on l'a, sinon celui qui a le plus d'œuvres
+  async function qui(nom, ne) {
+    const l = (await json(W + 'action=wbsearchentities&language=fr&uselang=fr&type=item&limit=7&search=' + encodeURIComponent(nom))).search.filter(x => norm(x.label) === norm(nom) || (x.aliases || []).some(a => norm(a) === norm(nom))).slice(0, 4);
+    let b = null;
+    for (const x of l) {
+      if (ne) { const c = ((await json(W + `action=wbgetclaims&property=P569&entity=${x.id}`)).claims.P569 || [])[0], d = c && c.mainsnak.datavalue ? c.mainsnak.datavalue.value.time.slice(1, 11) : ''; if (d && d.slice(0, 4) !== ne.slice(0, 4)) continue; if (d === ne) return x.id; }
+      const n = (await Promise.all(['P86', 'P57', 'P161', 'P725', 'P58'].map(p => cherche(p, x.id, 1).then(r => r.searchinfo.totalhits)))).reduce((a, c) => a + c, 0);
+      if (n && (!b || n > b.n)) b = { id: x.id, n };
+    }
+    return b && b.id;
+  }
+  async function personne(nom, ne) {
+    const q = await qui(nom, ne); if (!q) return null;
+    const m = new Map(), r = await Promise.all(P.map(([p, c]) => cherche(p, q, c === 'prod' ? 100 : 250).then(x => [c, x.search]).catch(() => [c, []])));
+    r.forEach(([c, l]) => l.forEach((x, i) => { const y = m.get(x.title) || { q: x.title, c: [], poids: 0 }; y.c.push({ c, r: '' }); y.poids = Math.max(y.poids, 1000 - i); m.set(x.title, y); }));
+    const ids = [...m.keys()].slice(0, 500), lots = []; for (let i = 0; i < ids.length; i += 50) lots.push(ids.slice(i, i + 50));
+    for (const lot of lots) {
+      const e = (await json(W + 'action=wbgetentities&props=labels|descriptions&languages=fr|en&languagefallback=1&ids=' + lot.join('|'))).entities;
+      lot.forEach(k => {
+        const x = e[k] || {}, L = x.labels || {}, D = x.descriptions || {}, y = m.get(k), d = ((D.fr || {}).value || '') + ' ' + ((D.en || {}).value || '');
+        y.t = (L.fr || L.en || {}).value || ''; y.t2 = (L.en || {}).value || ''; y.annee = (d.match(/\b(19|20)\d\d\b/) || [''])[0];
+        y.tv = /s[ée]rie|series|t[ée]l[ée]vis|television|anime\b|feuilleton/i.test(d) && !/t[ée]l[ée]film|television film|film s[ée]rie|film series/i.test(d); y.kind = /anim/i.test(d) ? 'animation' : y.tv ? 'serie' : 'film'; y.poster = '';
+        y.non = !y.t || /jeu vid[ée]o|video game|[ée]pisode|saison|season|album|chanson|song|soundtrack|bande originale/i.test(d);
+      });
+    }
+    const b = await bio(q).catch(() => ({ bio: '', img: '' }));
+    return { ...b, credits: ids.map(k => m.get(k)).filter(y => !y.non) };
+  }
+  function fusion(a, b) {
+    const k = new Map(); a.forEach(x => k.set(norm(x.t) + x.tv, x)); const r = [...a];
+    b.forEach(x => { const y = k.get(norm(x.t) + x.tv) || k.get(norm(x.t2) + x.tv); if (y) { x.c.forEach(c => { if (!y.c.some(z => z.c === c.c)) y.c.push(c); }); y.poids = Math.max(y.poids, x.poids); y.annee ||= x.annee; } else r.push(x); });
+    return r;
+  }
+  return { personne, bio, fusion };
+})();
+
 const src = id => id[0] === 'z' ? Maze : Tmdb;
-const catalogue = () => regl.cle ? Tmdb : Maze;
+const catalogue = () => tmdbOk() ? Tmdb : Maze;
 const ficheDe = (id, h = 12) => garde('fiche2:' + id, h, () => src(id).fiche(id));
-const voixDe = f => garde('voix4:' + f.id + (regl.cle ? 'k' : ''), 24 * 14, () => VF.pour(f));
+const voixDe = f => garde('voix4:' + f.id + (tmdbOk() ? 'k' : ''), 24 * 14, () => VF.pour(f));

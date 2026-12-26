@@ -60,7 +60,18 @@ function evenements() {
   }
   return l.sort((a, b) => a.d < b.d ? -1 : 1).slice(0, 300);
 }
-function planifier() { if (!Natif) return; clearTimeout(tPlan); tPlan = setTimeout(() => Natif.planifier(JSON.stringify(evenements()), regl.heure), 400); }
+function planifier() { if (typeof prevoirPartage === 'function') prevoirPartage(); if (!Natif) return; clearTimeout(tPlan); tPlan = setTimeout(() => { Natif.planifier(JSON.stringify(evenements()), regl.heure); if (Natif.widget) Natif.widget(JSON.stringify(pourWidget())); }, 400); }
+// Widget : les séries en cours et leurs prochains épisodes sortis
+function pourWidget() {
+  return suivis().filter(m => m.tv && !m.pause).map(m => ({ m, s: etat(m) })).filter(x => x.s.p && sorti(x.s.p) && x.s.cat === 'encours').sort((a, b) => b.m.touche - a.m.touche).slice(0, 6).map(({ m, s }) => {
+    const i = m.eps.indexOf(s.p); return { id: m.id, t: m.t, img: m.poster || '', eps: m.eps.slice(i).filter(x => sorti(x) && !m.vu[cEp(x)]).slice(0, 15).map(x => ({ k: cEp(x), n: abrege(x), t: x.t || '' })) };
+  });
+}
+// Épisodes cochés depuis le widget pendant que l'appli était fermée
+async function appliquerCoches() {
+  if (!Natif || !Natif.coches) return; let l = []; try { l = JSON.parse(Natif.coches()); } catch {}
+  for (const c of l) { const m = lib.get(c.id); if (m && m.eps.some(x => cEp(x) === c.k)) { m.vu[c.k] ||= c.ts; m.touche = Math.max(m.touche, c.ts); await sauve(m); } }
+}
 
 // Quand la clé TMDB arrive, les séries TVmaze deviennent des fiches TMDB (français), sans perdre les épisodes vus
 async function migrer(avance) {
