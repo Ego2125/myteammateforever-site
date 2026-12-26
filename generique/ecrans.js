@@ -1,0 +1,363 @@
+'use strict';
+const P = {
+  oeil: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  loupe: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', liste: '<rect x="3" y="4" width="7" height="16" rx="1.5"/><path d="M14 6h7M14 12h7M14 18h7"/>', ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  coeur: '<path d="M12 20s-7.5-4.7-9.2-9.3C1.6 7.3 3.8 4.5 6.9 4.500c2.1 0 3.9 1.1 5.1 3 1.2-1.9 3-3 5.1-3 3.1 0 5.3 2.8 4.1 6.200C19.5 15.3 12 20 12 20z"/>',
+  roue: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>', ret: '<path d="M15 5l-7 7 7 7"/>', bas: '<path d="m6 9 6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  pts: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', et: '<path d="m12 3 2.8 5.7 6.2.900-4.5 4.4 1.1 6.200L12 17.300l-5.6 2.9 1.1-6.200L3 9.600l6.2-.900z"/>'
+};
+const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const KIND = { serie: 'Série', film: 'Film', anime: 'Animé', animation: 'Animation' };
+const CAT = { encours: 'En cours', avoir: 'À voir', ajour: 'À jour', fini: 'Terminé', pause: 'En pause', fav: 'Favoris' };
+const img = (u, a = '') => u ? `<img src="${esc(u)}" alt="${esc(a)}" loading="lazy">` : '';
+const affiche = (x, o = '') => `<span class="aff"><span class="nu">${esc(x.t)}</span>${x.poster ? `<img style="position:relative" src="${esc(x.poster)}" alt="" loading="lazy">` : ''}${o}</span>`;
+const tete = (n, u) => `<span class="tete">${u ? img(u) : esc(n.split(/\s+/).map(m => m[0]).slice(0, 2).join('').toUpperCase())}</span>`;
+// Une image qui ne charge pas laisse la place au titre ou aux initiales
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG') { const p = e.target.parentElement; if (p && p.classList.contains('tete')) p.textContent = p.dataset.i || '?'; else e.target.remove(); } }, true);
+
+const vue = $('#vue');
+const ouverts = new Set(); let onglet = 'eps', ficheAct = null, voixAct = null, jeton = 0, qAct = '', resAct = null, comAct = [];
+const defil = {};
+const route = () => (location.hash.slice(1) || 'accueil').split('/');
+const va = h => { location.hash = h; };
+
+let nouvelle = '';
+/* ---------- Écran « À voir » ---------- */
+function carteUne(m) {
+  const s = etat(m), im = m.back || m.posterG || m.poster;
+  return `<button class="une ${m.back ? '' : 'portrait'}" data-a="fiche" data-id="${m.id}">${img(im)}<div><h2>${esc(m.t)}</h2><p>${abrege(s.p)}${s.p.t ? ' · ' + esc(s.p.t) : ''}</p><p class="doux pt">${s.reste > 1 ? `Encore ${s.reste} épisodes à rattraper` : 'Dernier épisode sorti'}</p><div class="jauge"><i style="width:${s.pct}%"></i></div></div></button>
+  <div class="uneact"><button class="btn plein" data-a="vuep" data-id="${m.id}" data-k="${cEp(s.p)}">${ic('ok')}Épisode vu</button><button class="btn" data-a="menuep" data-id="${m.id}" data-k="${cEp(s.p)}" aria-label="Autres options">${ic('pts')}</button></div>`;
+}
+function ligneSerie(m) {
+  const s = etat(m), p = s.p;
+  return `<div class="lig"><button class="aff" data-a="fiche" data-id="${m.id}" aria-label="${esc(m.t)}">${affiche(m).replace(/^<span class="aff">|<\/span>$/g, '')}</button><button class="mil" data-a="fiche" data-id="${m.id}"><b>${esc(m.t)}</b><span>${abrege(p)}${p.t ? ' · ' + esc(p.t) : ''}</span><span class="doux pt">${s.reste > 1 ? pl(s.reste, 'épisode') + ' à voir' : '1 épisode à voir'}</span></button><button class="coche" data-a="vuep" data-id="${m.id}" data-k="${cEp(p)}" aria-label="Marquer ${abrege(p)} comme vu">${ic('ok')}</button></div>`;
+}
+const vignette = x => { const m = lib.get(x.id), s = m && m.suivi ? etat(m) : null; return `<button class="vig" data-a="fiche" data-id="${x.id}">${affiche(x, (s ? `<span class="pt1">${ic('ok')}</span>` : '') + (s && s.pct ? `<span class="pas"><i style="width:${s.pct}%"></i></span>` : ''))}<span>${esc(x.t)}</span></button>`; };
+const rang = (t, l) => l.length ? `<section class="bloc"><header><h2>${esc(t)}</h2></header><div class="rang">${l.map(vignette).join('')}</div></section>` : '';
+
+function accueil() {
+  const l = suivis().map(m => ({ m, s: etat(m) })), parDate = (a, b) => b.m.touche - a.m.touche;
+  const cours = l.filter(x => x.m.tv && x.s.cat === 'encours' && x.s.p && sorti(x.s.p)).sort(parDate).map(x => x.m);
+  const avoir = l.filter(x => x.s.cat === 'avoir').sort((a, b) => b.m.ajout - a.m.ajout).map(x => x.m);
+  const tetier = `<header class="barre"><h1>À voir</h1>${nouvelle ? `<a class="btn plein" style="text-decoration:none;min-height:42px;margin-left:auto;margin-right:6px" href="${SITE}telecharger-generique/">Version ${esc(nouvelle)} à installer</a>` : ''}<button class="rond" data-a="va" data-h="reglages" aria-label="Réglages">${ic('roue')}</button></header>`;
+  if (!l.length) {
+    vue.innerHTML = tetier + `<div class="vide" style="padding-top:4px"><p>Ajoute une série ou un animé que tu regardes en ce moment. L’appli retient où tu en es et te prévient quand un épisode sort.</p><button class="btn plein" data-a="va" data-h="explorer">${ic('loupe')}Chercher un titre</button></div><div id="rangs"><div class="att">Chargement des séries du moment</div></div>`;
+    remplirRangs(); return;
+  }
+  const bientot = l.filter(x => x.m.tv && x.s.cat === 'ajour' && x.s.p && x.s.p.d).sort((a, b) => a.s.p.d < b.s.p.d ? -1 : 1).slice(0, 5);
+  vue.innerHTML = tetier + (cours.length ? carteUne(cours[0]) : `<p class="vide" style="padding-top:0">Tu es à jour sur toutes tes séries en cours.</p>`)
+    + (cours.length > 1 ? `<section class="bloc"><header><h2>À reprendre aussi</h2></header>${cours.slice(1).map(ligneSerie).join('')}</section>` : '')
+    + rang('Séries à commencer', avoir.filter(m => m.tv)) + rang('Films à voir', avoir.filter(m => !m.tv))
+    + (bientot.length ? `<section class="bloc"><header><h2>Prochains épisodes</h2></header>${bientot.map(x => ligneDate(x.m, x.s.p, true)).join('')}</section>` : '');
+}
+
+/* ---------- Agenda ---------- */
+function ligneDate(m, x, avecDate) {
+  const vu = x ? m.vu[cEp(x)] : m.vu.film, d = x ? x.d : m.date, ok = d <= auj();
+  return `<div class="lig"><button class="mil" style="display:flex;gap:14px;align-items:center" data-a="fiche" data-id="${m.id}"><span class="aff" style="width:46px;flex:none">${affiche(m).replace(/^<span class="aff">|<\/span>$/g, '')}</span><span style="flex:1"><b>${esc(m.t)}</b><span>${x ? abrege(x) + (x.t ? ' · ' + esc(x.t) : '') : 'Sortie du film'}</span>${avecDate ? `<span class="doux pt">${quand(d)}</span>` : ''}</span></button>${ok && x ? `<button class="coche ${vu ? 'ok' : ''}" data-a="vuep" data-id="${m.id}" data-k="${cEp(x)}" aria-label="${vu ? 'Marquer comme non vu' : 'Marquer comme vu'}">${ic('ok')}</button>` : ''}</div>`;
+}
+function agenda() {
+  const j = {}, dep = dansJours(-7), fin = dansJours(120);
+  for (const m of suivis()) if (!m.pause) {
+    if (m.tv) m.eps.forEach(x => { if (x.d >= dep && x.d <= fin) (j[x.d] ||= []).push([m, x]); });
+    else if (m.date >= dep && m.date <= fin) (j[m.date] ||= []).push([m, null]);
+  }
+  const k = Object.keys(j).sort(), bloc = l => l.map(d => `<h2 class="jour">${quand(d)}<small>${dateFr(d, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h2>` + j[d].map(([m, x]) => ligneDate(m, x)).join('')).join('');
+  const av = k.filter(d => d < auj()).reverse(), ap = k.filter(d => d >= auj());
+  vue.innerHTML = `<header class="barre"><h1>Agenda</h1><button class="rond" data-a="maj" aria-label="Actualiser les dates"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/></svg></button></header>`
+    + (ap.length ? bloc(ap) : `<p class="vide" style="padding-top:0">Aucune sortie annoncée pour tes séries et films. Les dates s’ajoutent ici toutes seules dès qu’elles sont connues.</p>`)
+    + (av.length ? `<section class="bloc"><header><h2>Sortis ces 7 derniers jours</h2></header>${bloc(av)}</section>` : '');
+}
+
+/* ---------- Explorer ---------- */
+const puces = (l, act, a) => `<div class="puces">${l.map(([k, t]) => `<button class="puce" data-a="${a}" data-v="${k}" aria-pressed="${k === act}">${t}</button>`).join('')}</div>`;
+const TYPES = [['tout', 'Tout'], ['serie', 'Séries'], ['film', 'Films'], ['anime', 'Animés'], ['animation', 'Animation']];
+const sansFilms = () => regl.cle ? '' : `<div class="vide"><p>Les films et les fiches en français arrivent avec la clé gratuite TMDB.</p><button class="btn" data-a="va" data-h="reglages">Ajouter la clé</button></div>`;
+function explorer() {
+  vue.innerHTML = `<header class="barre"><h1>Explorer</h1></header><label class="cherche">${ic('loupe')}<input id="q" type="search" placeholder="Série, animé, film, voix française" value="${esc(qAct)}" enterkeyhint="search" autocomplete="off" aria-label="Rechercher un titre ou un comédien de doublage"></label>${puces(TYPES, regl.filtre, 'filtre')}<div id="rangs"></div>`;
+  if (qAct) resultats(); else { $('#rangs').innerHTML = '<div class="att">Chargement</div>'; remplirRangs(); }
+}
+const garderType = x => regl.filtre === 'tout' || x.kind === regl.filtre;
+async function remplirRangs() {
+  const n = jeton; let h;
+  try {
+    const f = route()[0] === 'explorer' ? garderType : () => true;
+    const r = (await garde('vitrine:' + (regl.cle ? 't' : 'z') + auj(), 12, () => catalogue().vitrine())).map(([t, l]) => rang(t, l.filter(f))).join('');
+    h = r + sansFilms() || `<p class="vide">Rien dans cette catégorie pour l’instant.</p>`;
+  } catch { h = `<div class="vide"><p>Impossible de charger le catalogue. Vérifie ta connexion${regl.cle ? ' et ta clé TMDB' : ''}.</p><button class="btn" data-a="recharger">Réessayer</button></div>`; }
+  if (n === jeton && !qAct && $('#rangs')) $('#rangs').innerHTML = h;
+}
+function resultats() {
+  const z = $('#rangs'); if (!z) return;
+  if (!resAct) { z.innerHTML = '<div class="att">Recherche</div>'; return; }
+  if (resAct === 'ko') { z.innerHTML = '<p class="vide">La recherche n’a pas abouti. Vérifie ta connexion puis réessaie.</p>'; return; }
+  const l = resAct.filter(garderType);
+  z.innerHTML = (l.length ? `<div class="grille">${l.map(x => vignette(x).replace('class="vig"', '').replace(/<span>([^<]*)<\/span><\/button>$/, (_, t) => `<span class="t">${t}</span><span class="doux pt">${KIND[x.kind]}${x.annee ? ' · ' + x.annee : ''}</span></button>`)).join('')}</div>` : `<p class="vide">Aucun résultat pour « ${esc(qAct)} »${regl.filtre !== 'tout' ? ' dans cette catégorie' : ''}. Essaie aussi le titre original.</p>`) + (comAct.length ? `<section class="bloc"><header><h2>Voix françaises</h2></header><div class="rang">${comAct.map(x => `<button class="voix" style="width:92px;flex:none" data-a="comedien" data-v="${esc(x.t)}">${tete(x.n, x.img)}<span>${esc(x.n)}</span></button>`).join('')}</div></section>` : '') + sansFilms();
+}
+let tQ;
+document.addEventListener('input', e => {
+  if (e.target.id !== 'q') return;
+  qAct = e.target.value.trim(); clearTimeout(tQ);
+  if (!qAct) { resAct = null; $('#rangs').innerHTML = '<div class="att">Chargement</div>'; remplirRangs(); return; }
+  resAct = null; comAct = []; resultats();
+  tQ = setTimeout(async () => { const q = qAct; let r; VF.cherche(q).then(c => { if (q === qAct) { comAct = c; if (resAct) resultats(); } }).catch(() => {}); try { r = await catalogue().cherche(q); } catch { r = 'ko'; } if (q === qAct) { resAct = r; resultats(); } }, 350);
+});
+
+/* ---------- Ma liste ---------- */
+function liste() {
+  const st = stats(), v = regl.vue, l = [...lib.values()].filter(m => (v === 'fav' ? m.fav : m.suivi && (v === 'tout' || etat(m).cat === v)) && garderType(m)).sort((a, b) => Math.max(b.touche, b.ajout) - Math.max(a.touche, a.ajout));
+  const h = st.h >= 48 ? pl(Math.round(st.h / 24), 'jour') : pl(st.h, 'heure');
+  vue.innerHTML = `<header class="barre" style="padding-bottom:6px"><h1>Ma liste</h1></header><p class="doux" style="padding:0 16px 16px">${st.ep || st.fi ? `${pl(st.ep, 'épisode vu', 'épisodes vus')}, ${pl(st.fi, 'film vu', 'films vus')}, soit ${h} devant l’écran` : 'Ce que tu regardes, ce que tu as vu et tes favoris.'}</p>`
+    + puces([['encours', CAT.encours], ['avoir', CAT.avoir], ['ajour', CAT.ajour], ['fini', CAT.fini], ['fav', CAT.fav], ['pause', CAT.pause], ['tout', 'Tout']], v, 'cat') + puces(TYPES, regl.filtre, 'filtre')
+    + (l.length ? `<div class="grille">${l.map(m => { const s = etat(m); return `<button data-a="fiche" data-id="${m.id}">${affiche(m, s.pct ? `<span class="pas"><i style="width:${s.pct}%"></i></span>` : '')}<span class="t">${esc(m.t)}</span><span class="doux pt">${m.tv ? (s.reste && s.v ? s.reste + ' à voir' : pl(m.eps.length, 'épisode')) : m.annee}</span></button>`; }).join('')}</div>`
+      : `<div class="vide"><p>${v === 'fav' ? 'Touche le cœur sur une fiche pour la retrouver ici.' : 'Rien ici pour l’instant.'}</p><button class="btn" data-a="va" data-h="explorer">Explorer</button></div>`);
+}
+
+/* ---------- Fiche ---------- */
+async function fiche(id) {
+  const n = jeton;
+  if (!ficheAct || ficheAct.id !== id) {
+    ficheAct = voixAct = null; ouverts.clear(); vue.innerHTML = `<div class="hero"></div><div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button></div><div class="att">Ouverture de la fiche</div>`;
+    let f; try { f = await ficheDe(id); } catch {
+      const m = lib.get(id); if (m) f = { ...m, ot: m.t, genres: [], resume: '', statut: '', cast: [], equipe: [], langue: '', partiel: true };
+      else { if (n === jeton) vue.innerHTML = `<div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button></div><div class="vide" style="padding-top:90px"><p>Cette fiche ne s’ouvre pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>`; return; }
+    }
+    if (n !== jeton) return;
+    ficheAct = f; onglet = f.tv ? 'eps' : 'cast';
+    const m = lib.get(id); if (m && !f.partiel) await sauve(depuisFiche(f, m));
+    if (f.tv) { const p = m && prochain(m); const s = p ? p.s : (f.eps[0] || {}).s; if (s != null) ouverts.add(s); }
+    if (n !== jeton) return;
+    chargerVoix(f);
+  }
+  dessinerFiche();
+}
+async function chargerVoix(f) {
+  let v; try { v = await voixDe(f); } catch { v = { lignes: f.cast.map(c => ({ ...c, vf: '' })), resume: '', rate: true }; }
+  const mien = await lire('regl', 'vf:' + f.id).catch(() => null) || {};
+  v = { ...v, lignes: v.lignes.map(l => mien[norm(l.n + l.r)] ? { ...l, vf: mien[norm(l.n + l.r)], vimg: '', lien: '' } : l) };
+  if (ficheAct === f) { voixAct = v; if (onglet !== 'eps') dessinerOnglet(); }
+}
+function dessinerFiche() {
+  const f = ficheAct, m = lib.get(f.id), su = m && m.suivi, s = su ? etat(m) : null, dur = f.duree ? (f.duree >= 60 ? `${Math.floor(f.duree / 60)} h ${f.duree % 60 ? String(f.duree % 60).padStart(2, '0') : ''}` : f.duree + ' min').trim() : '';
+  const meta = [KIND[f.kind], f.annee, f.statut, f.tv ? '' : dur].filter(Boolean).join(' · ');
+  let a1;
+  if (!su) a1 = `<button class="btn plein" data-a="suivre">${ic('plus')}${f.tv ? 'Suivre' : 'À voir'}</button>${f.tv ? '' : `<button class="btn" data-a="filmvu">${ic('ok')}Déjà vu</button>`}`;
+  else if (!f.tv) a1 = m.vu.film ? `<button class="btn" data-a="filmvu">${ic('ok')}Vu le ${dateFr(jourDe(new Date(m.vu.film)), { day: 'numeric', month: 'short', year: 'numeric' })}</button>` : `<button class="btn plein" data-a="filmvu">${ic('ok')}Marquer comme vu</button>`;
+  else if (s.p && sorti(s.p)) a1 = `<button class="btn plein" data-a="vuep" data-id="${f.id}" data-k="${cEp(s.p)}">${ic('ok')}${abrege(s.p)} vu</button>`;
+  else a1 = `<button class="btn" data-a="menufiche">${s.p && s.p.d ? `${abrege(s.p)} : ${quand(s.p.d).toLowerCase()}` : s.cat === 'fini' ? 'Série terminée' : 'Tu es à jour'}</button>`;
+  vue.innerHTML = `<div class="hero">${f.back ? img(f.back) : f.poster ? `<img class="flou" src="${esc(f.poster)}" alt="">` : ''}</div>
+  <div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button>${su ? `<button class="rond" data-a="menufiche" aria-label="Options">${ic('pts')}</button>` : ''}</div>
+  <div class="id">${affiche(f)}<div><h1>${esc(f.t)}</h1><p>${esc(meta)}</p></div></div>
+  <div class="acts">${a1}<button class="rond ${m && m.fav ? 'on' : ''}" data-a="fav" aria-pressed="${!!(m && m.fav)}" aria-label="Favori">${ic('coeur')}</button></div>
+  <div class="onglets" role="tablist">${[f.tv && ['eps', 'Épisodes'], ['cast', 'Casting'], ['infos', 'Infos']].filter(Boolean).map(([k, t]) => `<button role="tab" data-a="onglet" data-v="${k}" aria-selected="${k === onglet}">${t}</button>`).join('')}</div><div id="onglet"></div>`;
+  dessinerOnglet();
+}
+function dessinerOnglet() { const z = $('#onglet'); if (z && ficheAct) z.innerHTML = { eps: ongletEps, cast: ongletCast, infos: ongletInfos }[onglet](); }
+function ongletEps() {
+  const f = ficheAct, m = lib.get(f.id), vu = m ? m.vu : {}, p = m && m.suivi ? prochain(m) : null, par = {};
+  f.eps.forEach(x => (par[x.s] ||= []).push(x));
+  const k = Object.keys(par); if (!k.length) return '<p class="vide">Aucun épisode annoncé pour l’instant.</p>';
+  return k.map(s => {
+    const l = par[s], so = l.filter(sorti), n = l.filter(x => vu[cEp(x)]).length, o = ouverts.has(+s), plein = so.length && so.every(x => vu[cEp(x)]);
+    return `<div class="saison"><button data-a="saison" data-s="${s}" aria-expanded="${o}"><b>Saison ${s}</b><span class="doux">${n}/${l.length}</span>${ic('bas')}</button>${o ? (so.length ? `<div class="outils"><button class="btn" data-a="toutsaison" data-s="${s}" data-on="${plein ? 0 : 1}">${plein ? 'Tout décocher' : 'Tout marquer comme vu'}</button></div>` : '') + l.map(x => {
+      const c = cEp(x), v = vu[c], ok = sorti(x);
+      return `<div class="ep ${v ? 'vu' : ''} ${p && cEp(p) === c ? 'ici' : ''}"><button data-a="menuep" data-id="${f.id}" data-k="${c}"><span class="no">${x.e}</span><span><b>${esc(x.t || 'Épisode ' + x.e)}</b><span class="doux pt">${quand(x.d)}${x.r ? ` · ${x.r} min` : ''}</span></span></button><button class="coche ${v ? 'ok' : ''}" ${ok || v ? '' : 'disabled'} data-a="vuep" data-id="${f.id}" data-k="${c}" aria-label="${v ? 'Décocher' : 'Marquer'} ${abrege(x)}">${ic('ok')}</button></div>`;
+    }).join('') : ''}</div>`;
+  }).join('');
+}
+const estVF = f => /^(fr|french)$/i.test(f.langue);
+function ongletCast() {
+  const f = ficheAct, eq = f.equipe.length ? `<section class="bloc"><header><h2>Derrière la caméra</h2></header><div class="equipe">${f.equipe.map(p => `<button class="voix" data-a="pers" data-id="${p.id}">${tete(p.n, p.img)}<span>${esc(p.n)}<small>${p.job}</small></span></button>`).join('')}</div></section>` : '';
+  if (f.partiel) return '<p class="vide">Le casting s’affichera dès que tu seras reconnecté.</p>';
+  if (!voixAct) return eq + '<div class="att">Recherche des voix françaises</div>';
+  const l = voixAct.lignes; if (!l.length) return eq + '<p class="vide">Le casting de ce titre n’est pas encore renseigné.</p>';
+  const vo = (x, i) => `<button class="voix" data-a="${x.id ? 'pers' : 'voixinfo'}" data-id="${x.id || ''}" data-i="${i}">${tete(x.n, x.img)}<span>${esc(x.n)}</span></button>`;
+  if (estVF(f)) return eq + `<section class="bloc"><header><h2>Distribution</h2></header><div class="equipe">${l.map((x, i) => vo(x, i).replace('</span></button>', `<small>${esc(x.r)}</small></span></button>`)).join('')}</div></section>`;
+  const jp = /^(ja|japanese)$/i.test(f.langue);
+  return `<div class="langues"><b>VO<small>${jp ? 'Japonais' : 'Version originale'}</small></b><span></span><b>VF<small>Voix françaises</small></b></div>`
+    + l.map((x, i) => `<div class="duo">${vo(x, i)}<div class="role"><span>${esc(x.r)}</span></div>${x.vf ? `<button class="voix" data-a="voixinfo" data-i="${i}">${tete(x.vf, x.vimg)}<span>${esc(x.vf)}</span></button>` : `<button class="voix non" data-a="ajoutvf" data-i="${i}"><span class="tete">${ic('plus')}</span><span>Non renseigné</span></button>`}</div>`).join('') + eq
+    + `<p class="vide pt">${voixAct.rate ? 'Les voix françaises n’ont pas pu être chargées. Rouvre la fiche avec une bonne connexion.' : 'Voix françaises : Wikipédia et AniList. S’il en manque une, touche le + pour l’ajouter. Un nom est faux ? Appuie longtemps dessus.'}</p>`;
+}
+function ongletInfos() {
+  const f = ficheAct, m = lib.get(f.id), fr = f.langueResume === 'en' && voixAct && voixAct.resume, r = fr || f.resume || (voixAct && voixAct.resume) || '';
+  const d = [['Titre original', f.ot !== f.t ? f.ot : ''], ['Genres', f.genres.join(', ')], [f.tv ? 'Première diffusion' : 'Sortie', f.date ? dateFr(f.date) : ''], ['Diffuseur', f.chaine], ['Durée', f.duree ? f.duree + ' min' + (f.tv ? ' par épisode' : '') : ''], ['Épisodes', f.tv ? f.eps.length : '']].filter(x => x[1]);
+  return `<p class="texte">${r ? esc(r.length > 900 ? r.slice(0, 900).replace(/\s\S*$/, '') + '…' : r) : 'Pas encore de résumé pour ce titre.'}</p>${fr ? '<p class="doux pt" style="padding:8px 16px 0">Texte : Wikipédia</p>' : ''}<dl>${d.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><section class="bloc"><header><h2>Ta note</h2></header><div class="etoiles">${[1, 2, 3, 4, 5].map(i => `<button data-a="note" data-v="${i}" class="${m && m.note >= i ? 'on' : ''}" aria-label="${i} sur 5">${ic('et')}</button>`).join('')}</div></section>`;
+}
+
+/* ---------- Personne ---------- */
+async function personne(id) {
+  const n = jeton, r = `<div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button></div>`;
+  vue.innerHTML = r + '<div class="att" style="padding-top:120px">Chargement</div>';
+  let p; try { p = await garde('pers:' + id, 24 * 7, () => src(id).personne(id)); } catch { if (n === jeton) vue.innerHTML = r + '<p class="vide" style="padding-top:90px">Cette page ne s’ouvre pas. Vérifie ta connexion.</p>'; return; }
+  if (n !== jeton) return;
+  const age = p.ne && !p.mort ? Math.floor((Date.now() - dateDe(p.ne)) / 315576e5) : 0;
+  vue.innerHTML = r + `<div class="voix" style="padding:70px 16px 24px;font-size:16px">${tete(p.n, p.img).replace('class="tete"', 'class="tete" style="width:150px;height:150px;font-size:44px"')}<h1>${esc(p.n)}</h1><p class="doux">${p.ne ? dateFr(p.ne) + (age ? `, ${age} ans` : p.mort ? ' – ' + dateFr(p.mort) : '') : ''}</p></div>` + (p.titres.length ? `<div class="grille">${p.titres.map(x => vignette(x).replace('class="vig"', '').replace(/<span>([^<]*)<\/span><\/button>$/, '<span class="t">$1</span></button>')).join('')}</div>` : '<p class="vide">Aucun autre titre connu.</p>');
+}
+
+/* ---------- Comédien de doublage ---------- */
+let voixPers = null, catV = 'tout', plusV = 60;
+const CATV = [['tout', 'Tout'], ['film', 'Films'], ['serie', 'Séries'], ['anim', 'Animation'], ['jeu', 'Jeux vidéo']];
+async function comedien(cle, ani) {
+  const n = jeton, k = (ani ? 'a:' : 'w:') + cle, r = `<div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button></div>`;
+  if (!voixPers || voixPers.k !== k) {
+    vue.innerHTML = r + '<div class="att" style="padding-top:120px">Recherche de ses rôles</div>'; catV = 'tout'; plusV = 60;
+    let p; try { p = await garde('com:' + k, 24 * 7, () => ani ? VF.comedienAni(cle) : VF.comedien(cle)); } catch { if (n === jeton) vue.innerHTML = r + '<div class="vide" style="padding-top:90px"><p>Cette fiche ne s’ouvre pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'; return; }
+    voixPers = { ...p, k };
+  }
+  if (n !== jeton) return;
+  const p = voixPers, titres = new Map([...lib.values()].map(m => [norm(m.t), m])), mien = new Map();
+  p.roles.forEach(x => { const m = x.cat !== 'jeu' && (titres.get(norm(x.t)) || titres.get(norm(x.t2))); if (m && m.tv === (x.cat === 'film' ? false : x.cat === 'serie' ? true : m.tv) && !mien.has(m.id)) mien.set(m.id, [m, x]); });
+  vue.innerHTML = r + `<div class="voix" style="padding:70px 16px 0;font-size:16px">${tete(p.n, p.img).replace('class="tete"', 'class="tete" style="width:150px;height:150px;font-size:44px"')}<h1>${esc(p.n)}</h1><p class="doux">Comédien${/actrice|comédienne/i.test(p.intro.slice(0, 200)) ? 'ne' : ''} de doublage${p.roles.length ? ' · ' + pl(p.roles.length, 'rôle') : ''}</p></div>`
+    + (p.hab.length ? `<section class="bloc"><header><h2>Prête souvent sa voix à</h2></header><div class="rang">${p.hab.map(x => `<button class="voix" style="width:92px;flex:none" data-a="roleacteur" data-v="${esc(x.n)}">${tete(x.n, x.img)}<span>${esc(x.n)}<small class="doux" style="display:block;font-weight:400;font-size:14px">${x.nb} titres</small></span></button>`).join('')}</div></section>` : '')
+    + (mien.size ? `<section class="bloc"><header><h2>Dans ta liste</h2></header>${[...mien.values()].map(([m, x]) => `<button class="lig" data-a="fiche" data-id="${m.id}"><span class="aff" style="width:46px">${affiche(m).replace(/^<span class="aff">|<\/span>$/g, '')}</span><span class="mil"><b>${esc(m.t)}</b><span>${esc(x.r || 'Rôle non précisé')}</span></span></button>`).join('')}</section>` : '')
+    + `<section class="bloc"><header><h2>Tous ses rôles</h2></header>${puces(CATV.filter(([c]) => c === 'tout' || p.roles.some(x => x.cat === c)), catV, 'catv')}<div id="roles"></div></section><p class="vide pt">Source : <a href="${esc(p.url)}">${p.k[0] === 'a' ? 'AniList' : 'Wikipédia'}</a></p>`;
+  dessinerRoles();
+}
+function dessinerRoles() {
+  const l = voixPers.roles.map((x, i) => ({ ...x, i })).filter(x => catV === 'tout' || x.cat === catV || (catV[0] === '@' && norm(x.vo) === catV.slice(1))).sort((a, b) => (b.an.slice(0, 4) || 0) - (a.an.slice(0, 4) || 0));
+  $('#roles').innerHTML = (catV[0] === '@' && l[0] ? `<p class="doux" style="padding:0 16px 10px">Rôles où il ou elle double ${esc(l[0].vo)}. <button data-a="catv" data-v="tout" style="color:var(--acc);min-height:40px">Tout revoir</button></p>` : '') + (l.length ? l.slice(0, plusV).map(x => `<button class="lig roleLig" data-a="titrerole" data-i="${x.i}"><span class="an">${x.an.slice(0, 4) || '–'}</span><span class="mil"><b>${esc(x.t)}</b><span>${esc(x.r || (x.vo ? '' : 'Rôle non précisé'))}${x.vo ? `<span class="doux" style="display:inline">${x.r ? ', ' : ''}joué par ${esc(x.vo)}</span>` : ''}</span></span></button>`).join('') : '<p class="vide">Aucun rôle listé pour l’instant.</p>')
+    + (l.length > plusV ? `<div style="padding:12px 16px"><button class="btn large" data-a="plusroles">Voir plus (${l.length - plusV})</button></div>` : '');
+}
+
+/* ---------- Réglages ---------- */
+const ACC = [['corail', 'Corail', '#ff8a65'], ['safran', 'Safran', '#f4b942'], ['menthe', 'Menthe', '#6fe3bd'], ['rideau', 'Rideau', '#ee5a5f']];
+function reglages() {
+  vue.innerHTML = `<header class="barre" style="justify-content:flex-start;gap:6px;padding-left:6px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1>Réglages</h1></header><div class="regl">
+  <h2 style="margin-top:6px">Couleur des boutons et bandeaux</h2><div class="couleurs">${ACC.map(([k, t, c]) => `<button data-a="accent" data-v="${k}" aria-pressed="${regl.accent === k}"><i style="background:${c}"></i>${t}</button>`).join('')}</div>
+  <h2>Rappels de sortie</h2>${Natif ? `<p>${Natif.notifOk() ? 'Tu es prévenu le jour où un épisode ou un film que tu suis sort.' : 'Les notifications sont coupées pour cette appli.'}</p><label style="display:flex;align-items:center;gap:12px"><span style="flex:1">Heure du rappel</span><input class="champ" style="width:130px" type="time" id="heure" value="${esc(regl.heure)}"></label><div class="duobtn"><button class="btn" data-a="essainotif">${Natif.notifOk() ? 'Tester un rappel' : 'Activer les rappels'}</button></div>` : '<p class="doux">Les rappels fonctionnent dans l’appli Android.</p>'}
+  <h2>Films et fiches en français</h2>${regl.cle ? '<p>Clé TMDB active : films, résumés et titres en français.</p><button class="btn" data-a="otercle">Retirer la clé</button>' : `<p>Le catalogue TMDB apporte les films, les titres et les résumés en français. La clé est gratuite :</p><ol><li>Crée un compte sur <a href="https://www.themoviedb.org/signup">themoviedb.org</a></li><li>Ouvre <a href="https://www.themoviedb.org/settings/api">Paramètres, puis API</a> et demande une clé développeur</li><li>Colle-la ici</li></ol><input class="champ" id="cle" placeholder="Clé API TMDB" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clé API TMDB"><button class="btn plein large" data-a="cle">Activer</button>`}
+  <h2>Sauvegarde</h2><p>Ta liste reste sur ce téléphone. Garde une copie avant d’en changer.</p><div class="duobtn"><button class="btn" data-a="exporter">Enregistrer une copie</button><button class="btn" data-a="importer">Restaurer</button></div><input type="file" id="fic" accept="application/json,.json" hidden>
+  <h2>Sources</h2><p class="doux pt">Séries et épisodes : TVmaze (CC BY-SA). Voix françaises et textes : Wikipédia (CC BY-SA) et AniList. Films : TMDB. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.</p><p class="doux pt">Générique ${VERSION}</p></div>`;
+}
+
+/* ---------- Feuille, toast ---------- */
+function feuille(h) { $('#toast').hidden = true; $('#feuille').innerHTML = h; $('#feuille').hidden = $('#voile').hidden = false; $('#feuille').scrollTop = 0; }
+function ferme() { $('#feuille').hidden = $('#voile').hidden = true; }
+let tT, annule;
+function toast(t, f) { annule = f; const z = $('#toast'); z.innerHTML = `<span>${esc(t)}</span>${f ? '<button data-a="annuler">Annuler</button>' : ''}`; z.hidden = false; clearTimeout(tT); tT = setTimeout(() => z.hidden = true, f ? 6000 : 3200); }
+$('#voile').onclick = ferme;
+
+/* ---------- Actions ---------- */
+async function assure(id) { // élément de la collection, créé au besoin
+  const m = lib.get(id); if (m) return m;
+  return depuisFiche(ficheAct && ficheAct.id === id ? ficheAct : await ficheDe(id));
+}
+const redessine = () => { if (route()[0] === 'fiche' && ficheAct) dessinerFiche(); else rendre(true); };
+const copie = m => structuredClone(m);
+async function modifie(id, f, msg) {
+  const m = await assure(id), av = lib.has(id) ? copie(m) : null; f(m);
+  await sauve(m); redessine();
+  if (msg) toast(msg, async () => { av ? await sauve(av) : await retire(id); redessine(); });
+  if (navigator.vibrate) navigator.vibrate(12);
+}
+function cocher(m, l, on = true) { const t = Date.now(); l.forEach(x => { if (on) m.vu[cEp(x)] ||= t; else delete m.vu[cEp(x)]; }); if (on) { m.suivi = true; m.touche = t; m.pause = false; } }
+const demanderNotif = () => { if (Natif && !Natif.notifOk() && !regl.notifDemande) { regler('notifDemande', 1); Natif.demanderNotif(); } };
+
+const A = {
+  va: d => va(d.h), fiche: d => va('fiche/' + d.id), pers: d => va('pers/' + d.id), retour: () => history.length > 1 ? history.back() : va('accueil'),
+  recharger: () => { ficheAct = voixPers = null; rendre(); },
+  filtre: d => { regler('filtre', d.v); rendre(true); }, cat: d => { regler('vue', d.v); rendre(true); },
+  onglet: d => { onglet = d.v; dessinerFiche(); },
+  saison: d => { const s = +d.s; ouverts.has(s) ? ouverts.delete(s) : ouverts.add(s); dessinerOnglet(); },
+  suivre: async () => { const f = ficheAct; await modifie(f.id, m => { m.suivi = true; m.ajout = Date.now(); }, f.tv ? 'Ajoutée à tes séries' : 'Ajouté aux films à voir'); demanderNotif(); },
+  fav: () => modifie(ficheAct.id, m => { m.fav = !m.fav; }),
+  note: d => modifie(ficheAct.id, m => { m.note = m.note === +d.v ? 0 : +d.v; }),
+  filmvu: () => { const m = lib.get(ficheAct.id), v = m && m.vu.film; return modifie(ficheAct.id, m => { v ? delete m.vu.film : m.vu.film = m.touche = Date.now(); m.suivi = true; }, v ? 'Film remis à voir' : 'Film marqué comme vu'); },
+  vuep: async d => {
+    const m = await assure(d.id), i = m.eps.findIndex(x => cEp(x) === d.k), x = m.eps[i], on = !m.vu[d.k]; if (!x) return;
+    const av = on ? m.eps.slice(0, i).filter(y => !m.vu[cEp(y)] && sorti(y)) : [];
+    const p = prochain(m);
+    if (av.length && !(p && cEp(p) === d.k)) return feuille(`<h2>${abrege(x)} vu</h2><p class="doux">${av.length > 1 ? `${av.length} épisodes d’avant ne sont pas cochés.` : 'L’épisode d’avant n’est pas coché.'} Tu les as vus aussi ?</p><button class="btn plein" data-a="coche2" data-id="${d.id}" data-k="${d.k}" data-m="1">Oui, tout marquer jusqu’ici</button><button class="btn" data-a="coche2" data-id="${d.id}" data-k="${d.k}" data-m="0">Non, seulement cet épisode</button>`);
+    return modifie(d.id, y => cocher(y, [x], on), on ? `${abrege(x)} vu` : `${abrege(x)} remis à voir`);
+  },
+  coche2: async d => { ferme(); const m = await assure(d.id), i = m.eps.findIndex(x => cEp(x) === d.k), l = d.m === '1' ? m.eps.slice(0, i + 1).filter(sorti) : [m.eps[i]]; return modifie(d.id, y => cocher(y, l), l.length > 1 ? `Vu jusqu’à ${abrege(m.eps[i])}` : `${abrege(m.eps[i])} vu`); },
+  menuep: async d => { const m = await assure(d.id), x = m.eps.find(y => cEp(y) === d.k), v = m.vu[d.k]; feuille(`<h2>${esc(x.t || abrege(x))}</h2><p class="doux">${esc(m.t)}, ${abrege(x)} · ${dateFr(x.d)}</p>${v ? `<p class="doux pt">Vu le ${dateFr(jourDe(new Date(v)))}</p>` : ''}${sorti(x) || v ? `<button class="btn plein" data-a="coche1" data-id="${d.id}" data-k="${d.k}">${v ? 'Remettre à voir' : 'Marquer comme vu'}</button>` : ''}<button class="btn" data-a="reprendre" data-id="${d.id}" data-k="${d.k}">Reprendre à cet épisode</button><p class="doux pt" style="margin-top:12px">« Reprendre » coche tout ce qui précède et remet la suite à voir.</p>`); },
+  coche1: async d => { ferme(); const m = await assure(d.id), x = m.eps.find(y => cEp(y) === d.k), on = !m.vu[d.k]; return modifie(d.id, y => cocher(y, [x], on), on ? `${abrege(x)} vu` : `${abrege(x)} remis à voir`); },
+  reprendre: async d => { ferme(); const m = await assure(d.id), i = m.eps.findIndex(x => cEp(x) === d.k); await modifie(d.id, y => { cocher(y, y.eps.slice(i), false); cocher(y, y.eps.slice(0, i).filter(sorti)); y.suivi = true; }, `Tu reprends à ${abrege(m.eps[i])}`); },
+  toutsaison: d => modifie(ficheAct.id, m => cocher(m, m.eps.filter(x => x.s === +d.s && (d.on === '0' || sorti(x))), d.on === '1'), d.on === '1' ? `Saison ${d.s} vue` : `Saison ${d.s} remise à voir`),
+  menufiche: () => { const m = lib.get(ficheAct.id); feuille(`<h2>${esc(m.t)}</h2>${m.tv ? `<button class="btn" data-a="basc" data-c="pause">${m.pause ? 'Reprendre le suivi' : 'Mettre en pause'}</button>` : ''}<button class="btn" data-a="basc" data-c="muet">${m.muet ? 'Réactiver les rappels' : 'Couper les rappels'}</button><button class="btn" data-a="oublier">Retirer de ma liste</button>`); },
+  basc: d => { ferme(); return modifie(ficheAct.id, m => { m[d.c] = !m[d.c]; }, d.c === 'pause' ? (lib.get(ficheAct.id).pause ? 'Suivi repris' : 'Mise en pause') : (lib.get(ficheAct.id).muet ? 'Rappels réactivés' : 'Rappels coupés')); },
+  oublier: async () => { ferme(); const m = lib.get(ficheAct.id); await retire(m.id); redessine(); toast('Retiré de ta liste', async () => { await sauve(m); redessine(); }); },
+  comedien: d => va('voix/' + encodeURIComponent(d.v)),
+  catv: d => { catV = d.v; plusV = 60; if (d.v[0] !== '@') document.querySelectorAll('[data-a=catv].puce').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); dessinerRoles(); },
+  roleacteur: d => { A.catv({ v: '@' + norm(d.v) }); document.querySelectorAll('[data-a=catv].puce').forEach(b => b.setAttribute('aria-pressed', false)); $('#roles').scrollIntoView({ block: 'center' }); },
+  plusroles: () => { plusV += 100; dessinerRoles(); },
+  titrerole: async d => {
+    const x = voixPers.roles[d.i]; if (x.cat === 'jeu') return toast('Les jeux vidéo n’ont pas de fiche dans l’appli');
+    if (x.cat === 'film' && !regl.cle) return toast('Les fiches de films demandent la clé TMDB (Réglages)');
+    toast('Ouverture de la fiche'); const h = location.hash, l = await catalogue().cherche(x.t), an = +x.an.slice(0, 4), bon = l.filter(y => [norm(x.t), norm(x.t2)].includes(norm(y.t)) && (x.cat === 'film' ? !y.tv : x.cat === 'serie' ? y.tv : 1));
+    const f = bon.find(y => an && Math.abs(+y.annee - an) < 2) || (bon.length === 1 ? bon[0] : null); if (location.hash !== h) return;
+    if (f) return va('fiche/' + f.id);
+    qAct = x.t; resAct = l; regler('filtre', 'tout'); va('explorer');
+  },
+  voixinfo: d => { const y = voixAct.lignes[d.i], ani = (y.url || '').match(/anilist\.co\/staff\/(\d+)/); if (!d.menu && y.vf && y.lien) return va('voix/' + encodeURIComponent(y.lien)); if (!d.menu && y.vf && ani) return va('voixa/' + ani[1]); const l = voixAct.lignes[d.i], w = l.lien ? 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(l.lien) : /^https:\/\/anilist\.co\//.test(l.url || '') ? l.url : ''; feuille(`<div class="voix" style="font-size:16px">${tete(l.vf || l.n, l.vf ? l.vimg : l.img)}<h2>${esc(l.vf || l.n)}</h2><p class="doux">${l.vf ? `Voix française de ${esc(l.n)}` : ''}${l.r ? ` (${esc(l.r)})` : ''}</p></div>${l.vf && w ? `<a class="btn" style="color:#fff;text-decoration:none" href="${esc(w)}">Voir sa page ${l.lien ? 'Wikipédia' : 'AniList'}</a>` : ''}${l.vf ? `<button class="btn" data-a="ajoutvf" data-i="${d.i}">Corriger le nom</button>` : ''}`); },
+  ajoutvf: d => { const l = voixAct.lignes[d.i]; feuille(`<h2>Voix française</h2><p class="doux" style="margin-bottom:14px">${esc(l.n)}${l.r ? ` (${esc(l.r)})` : ''}</p><input class="champ" id="nomvf" value="${esc(l.vf)}" placeholder="Prénom et nom" aria-label="Prénom et nom"><button class="btn plein" data-a="okvf" data-i="${d.i}">Enregistrer</button>`); $('#nomvf').focus(); },
+  okvf: async d => { const l = voixAct.lignes[d.i], k = 'vf:' + ficheAct.id, o = await lire('regl', k) || {}, v = $('#nomvf').value.trim(); if (v) o[norm(l.n + l.r)] = v; else delete o[norm(l.n + l.r)]; await ecrire('regl', k, o); l.vf = v; l.vimg = l.lien = l.url = ''; ferme(); dessinerOnglet(); toast(v ? 'Voix française enregistrée' : 'Voix française retirée'); },
+  accent: d => { regler('accent', d.v); document.documentElement.dataset.acc = d.v; rendre(true); },
+  maj: async () => { toast('Actualisation des dates'); const n = await rafraichir(true); if (route()[0] === 'agenda') rendre(true); toast(n ? 'Dates à jour' : 'Actualisation impossible pour le moment'); },
+  essainotif: () => { if (Natif.notifOk()) { Natif.testNotif(); } else Natif.demanderNotif(); setTimeout(() => route()[0] === 'reglages' && rendre(true), 1500); },
+  cle: async () => {
+    const c = $('#cle').value.trim(); if (!c) return toast('Colle d’abord ta clé');
+    toast('Vérification de la clé');
+    try { await Tmdb.essai(c); } catch (e) { return toast(e.code === 401 ? 'Cette clé est refusée par TMDB. Vérifie la copie.' : 'TMDB ne répond pas. Réessaie dans un instant.'); }
+    await regler('cle', c); qAct = ''; resAct = null; ficheAct = null; rendre();
+    const r = await migrer((i, n) => toast(`Passage de ta liste en français : ${i}/${n}`)); toast(r.total ? `Clé active. ${r.ok} ${r.ok > 1 ? 'séries passées' : 'série passée'} en français.` : 'Clé active, les films sont là');
+  },
+  otercle: () => { regler('cle', ''); ficheAct = null; resAct = null; qAct = ''; rendre(); },
+  exporter: () => {
+    const t = JSON.stringify({ app: 'generique', v: 1, date: new Date().toISOString(), titres: [...lib.values()] }), n = `generique-${auj()}.json`;
+    if (Natif) return Natif.sauver(n, t);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = n; a.click();
+  },
+  importer: () => $('#fic').click(),
+  annuler: async () => { $('#toast').hidden = true; const f = annule; annule = null; f && await f(); }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  Promise.resolve().then(() => A[b.dataset.a]({ ...b.dataset })).catch(() => toast('Ça n’a pas marché. Vérifie ta connexion et réessaie.'));
+});
+document.addEventListener('contextmenu', e => { const b = e.target.closest('[data-a=voixinfo]'); if (b) { e.preventDefault(); A.voixinfo({ ...b.dataset, menu: 1 }); } });
+document.addEventListener('change', async e => {
+  if (e.target.id === 'heure' && e.target.value) { await regler('heure', e.target.value); planifier(); toast('Rappel réglé à ' + e.target.value.replace(':', ' h ')); }
+  if (e.target.id === 'fic' && e.target.files[0]) {
+    try {
+      const d = JSON.parse(await e.target.files[0].text()); if (d.app !== 'generique' || !Array.isArray(d.titres)) throw 0;
+      const l = d.titres.filter(m => m && /^[ztf]\d+$/.test(m.id) && KIND[m.kind] && typeof m.vu === 'object' && m.vu && (!m.tv || Array.isArray(m.eps)));
+      l.forEach(m => { if (m.tv) m.eps = m.eps.map(x => ({ s: +x.s, e: +x.e, t: String(x.t || ''), d: /^\d{4}-\d\d-\d\d$/.test(x.d) ? x.d : '', r: +x.r || 0 })); });
+      for (const m of l) await sauve(m); toast(`${pl(l.length, 'titre restauré', 'titres restaurés')}`); rendre(true);
+    } catch { toast('Ce fichier n’est pas une copie de Générique'); }
+  }
+});
+
+/* ---------- Navigation ---------- */
+const NAV = [['accueil', 'À voir', 'oeil'], ['agenda', 'Agenda', 'cal'], ['explorer', 'Explorer', 'loupe'], ['liste', 'Ma liste', 'liste']];
+let ecranPrec = '', tabAct = 'accueil';
+function rendre(garderPos) {
+  const [r, id] = route(), cle = location.hash; jeton++; ferme(); if (!garderPos) $('#toast').hidden = true;
+  if (!garderPos && ecranPrec !== cle) defil[ecranPrec] = window.scrollY;
+  const y = garderPos ? window.scrollY : defil[cle] || 0; ecranPrec = cle;
+  if (NAV.some(n => n[0] === r)) tabAct = r;
+  $('#nav').innerHTML = NAV.map(([k, t, i]) => `<button data-a="va" data-h="${k}" ${k === tabAct ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('');
+  const bonId = /^[ztf]\d+$/.test(id || '');
+  const p = r === 'voix' && id ? comedien(decodeURIComponent(id)) : r === 'voixa' && /^\d+$/.test(id || '') ? comedien(id, true) : r === 'fiche' && bonId ? fiche(id) : r === 'pers' && bonId ? personne(id) : ({ agenda, explorer, liste, reglages }[r] || accueil)();
+  window.scrollTo(0, y); if (p && p.then) p.then(() => ecranPrec === cle && window.scrollTo(0, y));
+}
+addEventListener('hashchange', () => rendre());
+// Bouton retour d'Android : true si l'appli s'en est occupée
+window.retour = () => { if (!$('#feuille').hidden) { ferme(); return true; } const r = route()[0]; if (r === 'accueil') return false; if (NAV.some(n => n[0] === r)) va('accueil'); else history.back(); return true; };
+window.auRetour = () => { if (['accueil', 'agenda', 'reglages'].includes(route()[0])) rendre(true); rafraichir(); };
+
+(async () => {
+  try {
+    for (const k of Object.keys(regl)) { const v = await lire('regl', k); if (v !== undefined) regl[k] = v; }
+    regl.notifDemande = await lire('regl', 'notifDemande');
+    (await tout('suivi')).forEach(m => lib.set(m.id, m));
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  } catch { toast('Le stockage du téléphone est bloqué, ta liste ne sera pas gardée'); }
+  document.documentElement.dataset.acc = regl.accent;
+  rendre(); planifier();
+  // L'APK prévient quand une nouvelle version est en ligne ; la version web se met à jour seule
+  if (Natif) json(SITE + 'generique/version.json?t=' + Date.now()).then(v => { if (v.code > CODE) { nouvelle = String(v.nom); if (route()[0] === 'accueil') rendre(true); } }).catch(() => {});
+  else if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (await rafraichir()) { if (['accueil', 'agenda'].includes(route()[0])) rendre(true); }
+})();

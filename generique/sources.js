@@ -1,0 +1,93 @@
+'use strict';
+/* Fiche commune : { id, kind: serie|film|anime|animation, tv, t, ot, poster, back, annee, date, genres, resume, duree, fini, statut, langue, imdb, wd,
+   eps: [{ s, e, t, d, r }], cast: [{ n, r, img, id }], equipe: [{ n, job, img, id }] }  — id : z169 (TVmaze), t1396 (série TMDB), f27205 (film TMDB) */
+const Maze = (() => {
+  const A = 'https://api.tvmaze.com';
+  const G = { Drama: 'Drame', Comedy: 'Comédie', Crime: 'Policier', Adventure: 'Aventure', Horror: 'Horreur', Mystery: 'Mystère', Romance: 'Romance', 'Science-Fiction': 'Science-fiction', Fantasy: 'Fantastique', Supernatural: 'Surnaturel', Family: 'Famille', War: 'Guerre', History: 'Histoire', Music: 'Musique', Medical: 'Médical', Legal: 'Judiciaire', Children: 'Jeunesse', Espionage: 'Espionnage', Anime: 'Animé' };
+  const im = (o, g) => o ? (g ? o.original : o.medium) : '';
+  const kind = s => (s.genres || []).includes('Anime') || (s.type === 'Animation' && s.language === 'Japanese') ? 'anime' : s.type === 'Animation' ? 'animation' : 'serie';
+  const court = s => ({ id: 'z' + s.id, kind: kind(s), tv: true, t: s.name, poster: im(s.image), annee: (s.premiered || '').slice(0, 4), poids: s.weight || 0 });
+  const JOB = [[/^Creator$|^Developer$/, 'Création'], [/^Director$|Series Director|^Chief Director$/, 'Réalisation'], [/^Music$|Composer|^Original Music/, 'Musique']];
+  async function fiche(id) {
+    const s = await json(`${A}/shows/${id.slice(1)}?embed[]=episodes&embed[]=cast&embed[]=crew`), x = s._embedded || {}, vus = new Set(), eq = [];
+    for (const c of x.crew || []) { const j = JOB.find(([r]) => r.test(c.type)); if (j && !vus.has(j[1] + c.person.id)) { vus.add(j[1] + c.person.id); eq.push({ n: c.person.name, job: j[1], img: im(c.person.image), id: 'z' + c.person.id }); } }
+    return { ...court(s), ot: s.name, posterG: im(s.image, 1), back: '', date: s.premiered || '', genres: (s.genres || []).map(g => G[g] || g), resume: texte(s.summary), langueResume: 'en', duree: s.averageRuntime || s.runtime || 0,
+      fini: s.status === 'Ended', statut: s.status === 'Ended' ? 'Terminée' : s.status === 'Running' ? 'En cours' : 'À venir', chaine: (s.webChannel || s.network || {}).name || '', langue: s.language || '', imdb: (s.externals || {}).imdb || '',
+      eps: (x.episodes || []).filter(e => e.number).map(e => ({ s: e.season, e: e.number, t: e.name, d: e.airstamp ? jourDe(new Date(e.airstamp)) : e.airdate || '', r: e.runtime || 0 })),
+      cast: (x.cast || []).map(c => ({ n: c.person.name, r: c.character.name, img: im(c.person.image) || im(c.character.image), id: 'z' + c.person.id })), equipe: eq };
+  }
+  const uniq = l => [...new Map(l.map(x => [x.id, x])).values()];
+  return {
+    fiche,
+    cherche: async q => (await json(`${A}/search/shows?q=${encodeURIComponent(q)}`)).map(x => court(x.show)),
+    async vitrine() {
+      const [web, jp, pop] = await Promise.all([json(`${A}/schedule/web?date=${auj()}`).catch(() => []), json(`${A}/schedule?country=JP&date=${auj()}`).catch(() => []), json(`${A}/shows?page=0`)]);
+      const w = uniq([...web.map(e => e._embedded && e._embedded.show), ...jp.map(e => e.show)].filter(s => s && s.image).map(court)).sort((a, b) => b.poids - a.poids), p = pop.filter(s => s.image).map(court).sort((a, b) => b.poids - a.poids);
+      return [['Nouveaux épisodes aujourd’hui', w.filter(x => x.kind === 'serie').slice(0, 18)], ['Animés du jour', w.filter(x => x.kind === 'anime').slice(0, 18)], ['Séries populaires', p.filter(x => x.kind === 'serie').slice(0, 24)], ['Animation', p.filter(x => x.kind !== 'serie').slice(0, 18)]].filter(r => r[1].length);
+    },
+    async personne(id) {
+      const p = await json(`${A}/people/${id.slice(1)}?embed=castcredits`), l = (p._embedded.castcredits || []).slice(0, 24);
+      const s = await Promise.all(l.map(c => json(c._links.show.href).then(court).catch(() => null)));
+      return { n: p.name, img: im(p.image, 1), ne: p.birthday || '', mort: p.deathday || '', titres: uniq(s.filter(Boolean)).sort((a, b) => b.poids - a.poids) };
+    }
+  };
+})();
+
+const Tmdb = (() => {
+  const A = 'https://api.themoviedb.org/3', I = 'https://image.tmdb.org/t/p/';
+  const im = (p, t) => p ? I + t + p : '';
+  function get(ch, p = {}, cle = regl.cle) {
+    const u = new URL(A + ch), o = {}; u.searchParams.set('language', 'fr-FR');
+    for (const k in p) u.searchParams.set(k, p[k]);
+    if (cle.length > 60) o.headers = { Authorization: 'Bearer ' + cle }; else u.searchParams.set('api_key', cle);
+    return json(u, o);
+  }
+  const kind = (x, tv) => { const g = x.genre_ids || (x.genres || []).map(y => y.id); return g.includes(16) ? (x.original_language === 'ja' ? 'anime' : 'animation') : tv ? 'serie' : 'film'; };
+  const court = (x, tv) => ({ id: (tv ? 't' : 'f') + x.id, kind: kind(x, tv), tv, t: tv ? x.name : x.title, poster: im(x.poster_path, 'w342'), annee: ((tv ? x.first_air_date : x.release_date) || '').slice(0, 4), poids: x.popularity || 0 });
+  function equipe(crew, crea) {
+    const J = { Director: 'Réalisation', 'Series Director': 'Réalisation', 'Original Music Composer': 'Musique', Music: 'Musique', Screenplay: 'Scénario', Writer: 'Scénario' }, r = (crea || []).map(p => ({ n: p.name, job: 'Création', img: im(p.profile_path, 'w185'), id: 't' + p.id })), n = {};
+    for (const p of crew || []) for (const j of new Set((p.jobs ? p.jobs.map(y => y.job) : [p.job]).map(y => J[y]).filter(Boolean))) {
+      n[j] = (n[j] || 0) + 1; if (n[j] > (j === 'Scénario' ? 3 : 4) || r.some(q => q.id === 't' + p.id && q.job === j)) continue;
+      r.push({ n: p.name, job: j, img: im(p.profile_path, 'w185'), id: 't' + p.id });
+    }
+    const o = ['Réalisation', 'Création', 'Musique', 'Scénario']; return r.sort((a, b) => o.indexOf(a.job) - o.indexOf(b.job));
+  }
+  async function fiche(id) {
+    const tv = id[0] === 't', n = id.slice(1);
+    const x = await get(`/${tv ? 'tv' : 'movie'}/${n}`, { append_to_response: tv ? 'external_ids,aggregate_credits' : 'external_ids,credits' });
+    let eps = [];
+    if (tv) {
+      const s = (x.seasons || []).map(y => y.season_number).filter(y => y > 0);
+      for (let i = 0; i < s.length; i += 15) {
+        const lot = s.slice(i, i + 15), r = await get(`/tv/${n}`, { append_to_response: lot.map(y => 'season/' + y).join(',') });
+        lot.forEach(y => ((r['season/' + y] || {}).episodes || []).forEach(e => eps.push({ s: y, e: e.episode_number, t: e.name, d: e.air_date || '', r: e.runtime || 0 })));
+      }
+    }
+    const cr = tv ? x.aggregate_credits : x.credits, S = { Ended: 'Terminée', Canceled: 'Annulée', 'Returning Series': 'En cours', 'In Production': 'En production', Planned: 'Prévue' };
+    return { ...court(x, tv), ot: tv ? x.original_name : x.original_title, posterG: im(x.poster_path, 'w780'), back: im(x.backdrop_path, 'w1280'), date: (tv ? x.first_air_date : x.release_date) || '', genres: (x.genres || []).map(g => g.name), resume: x.overview || '',
+      duree: tv ? (x.episode_run_time || [])[0] || 0 : x.runtime || 0, fini: tv ? ['Ended', 'Canceled'].includes(x.status) : true, statut: tv ? S[x.status] || '' : '', chaine: tv ? (x.networks || []).map(y => y.name).join(', ') : '', langue: x.original_language, imdb: x.external_ids.imdb_id || '', wd: x.external_ids.wikidata_id || '', eps,
+      cast: (cr.cast || []).slice(0, 40).map(c => ({ n: c.name, r: (c.roles ? c.roles.map(r => r.character).filter(Boolean).slice(0, 2).join(' / ') : c.character || '').replace(/\s*\((voice|voix)\)/gi, ''), img: im(c.profile_path, 'w185'), id: 't' + c.id })), equipe: equipe(cr.crew, x.created_by) };
+  }
+  const liste = (r, tv) => r.results.map(x => court(x, tv)).filter(x => x.poster);
+  return {
+    fiche,
+    cherche: async q => (await get('/search/multi', { query: q })).results.filter(x => x.media_type !== 'person').map(x => court(x, x.media_type === 'tv')),
+    async vitrine() {
+      const [s, f, a, d] = await Promise.all([get('/trending/tv/week'), get('/trending/movie/week'), get('/discover/tv', { with_genres: 16, with_original_language: 'ja', sort_by: 'popularity.desc', 'air_date.gte': dansJours(-60) }), get('/discover/movie', { with_genres: 16, sort_by: 'popularity.desc' })]);
+      return [['Séries du moment', liste(s, true).filter(x => x.kind === 'serie')], ['Films du moment', liste(f, false)], ['Animés du moment', liste(a, true)], ['Films d’animation', liste(d, false)]];
+    },
+    async personne(id) {
+      const p = await get('/person/' + id.slice(1), { append_to_response: 'combined_credits' }), c = p.combined_credits, v = new Map();
+      [...c.cast, ...c.crew.filter(x => /Director|Composer|Creator|Music/.test(x.job))].filter(x => x.poster_path).sort((a, b) => b.vote_count - a.vote_count).forEach(x => { const y = court(x, x.media_type === 'tv'); if (!v.has(y.id)) v.set(y.id, y); });
+      return { n: p.name, img: im(p.profile_path, 'h632'), ne: p.birthday || '', mort: p.deathday || '', titres: [...v.values()].slice(0, 60) };
+    },
+    async photo(nom) { const l = (await get('/search/person', { query: nom })).results.filter(p => norm(p.name) === norm(nom)); return l.length === 1 ? im(l[0].profile_path, 'w185') : ''; },
+    essai: cle => get('/configuration', {}, cle),
+    async depuisImdb(imdb) { const r = (await get('/find/' + encodeURIComponent(imdb), { external_source: 'imdb_id' })).tv_results[0]; return r ? 't' + r.id : ''; }
+  };
+})();
+
+const src = id => id[0] === 'z' ? Maze : Tmdb;
+const catalogue = () => regl.cle ? Tmdb : Maze;
+const ficheDe = (id, h = 12) => garde('fiche:' + id, h, () => src(id).fiche(id));
+const voixDe = f => garde('voix2:' + f.id + (regl.cle ? 'k' : ''), 24 * 14, () => VF.pour(f));
