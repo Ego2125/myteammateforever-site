@@ -96,7 +96,7 @@ const VF = (() => {
         if (m) { vo = m[1]; vf = m[2]; } else { if (/^(;|=+[^=])/.test(l)) nom = perso(l) || nom; continue; }
       }
       const f = propre(vf); if (!f || f.length > 90) continue;
-      r.push({ nom: propre(vo).split(/, | puis | et /)[0], tous: propre(vo).split(/, | puis | et /), lvo: lien(vo), role: nom, vf: f, lien: / puis | et |,|\//.test(f) ? '' : lien(vf) });
+      r.push({ nom: propre(vo).split(/, | puis | et |\s*;\s*/)[0], tous: propre(vo).split(/, | puis | et |\s*;\s*/), lvo: lien(vo), role: nom, vf: f, lien: / puis | et |,|\//.test(f) ? '' : lien(vf) });
     }
     return r;
   }

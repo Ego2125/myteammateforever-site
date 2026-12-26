@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.2', CODE = 2, SITE = 'https://myteammateforever.com/';
+const VERSION = '0.3', CODE = 3, SITE = 'https://myteammateforever.com/';
 // Outils communs : stockage, réseau, dates, échappement
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -52,5 +52,5 @@ async function garde(cle, heures, f) {
   try { const d = await f(); ecrire('cache', cle, { ts: Date.now(), d }).catch(() => {}); return d; }
   catch (e) { if (v) return v.d; throw e; }
 }
-const regl = { accent: 'corail', cle: '', heure: '19:00', filtre: 'tout', vue: 'encours' };
+const regl = { accent: 'corail', cle: '', heure: '19:00', filtre: 'tout', vue: 'encours', abos: [], listes: [], bloc: false };
 const regler = (k, v) => { regl[k] = v; return ecrire('regl', k, v); };

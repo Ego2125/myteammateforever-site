@@ -151,3 +151,19 @@ ol{padding-left:20px;margin:12px 0}li{margin:6px 0}
 .btn{text-align:center}
 .regl label+.duobtn{margin-top:12px}
 .roleLig .an{font:700 22px/1 Affiche,sans-serif;width:46px;flex:none;color:var(--doux)}.roleLig .mil>span{white-space:normal}
+
+/* plateformes, listes, bilan */
+.soust{font:500 15px Barlow,sans-serif;color:var(--doux);padding:4px 16px 8px}.plats+.soust{padding-top:18px}
+.plats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:0 16px}
+.plat{display:flex;align-items:center;gap:10px;padding:8px;min-height:56px;border-radius:12px;background:var(--haut);font-weight:500;font-size:15px;line-height:1.2;border:2px solid transparent}
+.plat img{width:40px;height:40px;border-radius:9px;flex:none}.plat.mien{border-color:var(--acc)}.plat small{display:block;font-weight:400;font-size:13px;color:var(--doux)}
+.carteL{width:150px;flex:none}.carteL b{display:block;margin-top:9px;font:600 18px/1.1 Affiche,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.colle{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;border-radius:10px;overflow:hidden}.colle .aff{border-radius:0}.colle .nu{font-size:0}
+.carteL.neuve{display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dashed #ffffff40;border-radius:12px;min-height:112px;color:var(--doux)}
+.gros{padding:6px 16px 0}.gros b{font:700 64px/1 Affiche,sans-serif;display:block}.gros p{color:var(--doux);margin-top:6px}
+.mois{display:flex;align-items:flex-end;gap:4px;height:170px;padding:0 16px}
+.mois button{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.mois i{width:100%;max-width:26px;background:var(--acc);border-radius:4px 4px 0 0;flex:0 1 auto}.mois .val{font-size:13px;font-weight:600;white-space:nowrap;margin-bottom:4px}
+.mois small{width:100%;text-align:center;font-size:13px;color:var(--doux);border-top:1px solid var(--trait);padding-top:5px;flex:none}
+.hb{padding:7px 0}.hb>div:first-child{display:flex;justify-content:space-between;gap:12px}.hb b{font-weight:500}.hb .jauge{margin-top:7px}
+.mil .jauge{display:block}

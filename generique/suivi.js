@@ -6,7 +6,7 @@ const sorti = x => !!x.d && x.d <= auj();
 const abrege = x => `S${x.s} É${x.e}`;
 
 function depuisFiche(f, o = {}) {
-  const g = {}; for (const k of ['id', 'kind', 'tv', 't', 'poster', 'posterG', 'back', 'annee', 'date', 'duree', 'fini', 'imdb', 'eps']) g[k] = f[k];
+  const g = {}; for (const k of ['id', 'kind', 'tv', 't', 'poster', 'posterG', 'back', 'annee', 'date', 'duree', 'fini', 'imdb', 'eps', 'genres']) g[k] = f[k];
   return { suivi: false, fav: false, pause: false, note: 0, vu: {}, ajout: Date.now(), touche: 0, ...o, ...g, maj: Date.now() };
 }
 async function sauve(m) { lib.set(m.id, m); await ecrire('suivi', m.id, m); planifier(); }
@@ -72,7 +72,38 @@ async function migrer(avance) {
       const f = await ficheDe(id), la = new Set(f.eps.map(cEp));
       if (Object.keys(m.vu).some(k => !la.has(k))) continue; // numérotation différente : on garde l'ancienne fiche
       await sauve(depuisFiche(f, m)); await retire(m.id); ok++;
+      if (regl.listes.some(l => l.t.some(x => x.id === m.id))) { regl.listes.forEach(l => { l.t = l.t.map(x => x.id === m.id ? carte(f) : x); }); await sauveListes(); }
     } catch {}
   }
   return { ok, total: l.length };
+}
+
+// Listes perso : [{ id, n, t: [cartes] }]
+const carte = f => ({ id: f.id, kind: f.kind, tv: !!f.tv, t: f.t, poster: f.poster || '', annee: f.annee || '' });
+const sauveListes = () => regler('listes', regl.listes);
+
+// Bilan d'une année. « bloc » : compter aussi les épisodes cochés à plusieurs d'un coup (rattrapage)
+async function bilan(an, bloc) {
+  const b = { mois: Array(12).fill(0), ep: 0, films: 0, mn: 0, exclus: 0, titres: [], genres: [], voix: [], kinds: {}, manque: [] }, G = {}, V = new Map();
+  for (const m of lib.values()) {
+    let mn = 0, n = 0;
+    if (m.tv) {
+      const lots = {}; for (const k in m.vu) lots[m.vu[k]] = (lots[m.vu[k]] || 0) + 1;
+      for (const x of m.eps) {
+        const t = m.vu[cEp(x)], d = t && new Date(t); if (!t || d.getFullYear() !== an) continue;
+        if (!bloc && lots[t] > 3) { b.exclus++; continue; }
+        const r = x.r || m.duree || 0; mn += r; n++; b.mois[d.getMonth()] += r;
+      }
+      b.ep += n;
+    } else if (m.vu.film) { const d = new Date(m.vu.film); if (d.getFullYear() === an) { n = 1; mn = m.duree || 0; b.films++; b.mois[d.getMonth()] += mn; } }
+    if (!n) continue;
+    b.mn += mn; b.kinds[m.kind] = (b.kinds[m.kind] || 0) + mn; b.titres.push({ m, mn, n }); (m.genres || []).forEach(g => { G[g] = (G[g] || 0) + mn; });
+    // Voix françaises déjà chargées pour ce titre
+    const c = await lire('cache', 'voix4:' + m.id + 'k').catch(() => 0) || await lire('cache', 'voix4:' + m.id).catch(() => 0);
+    if (!c) b.manque.push([m.id, mn]);
+    const vus = new Set(); if (c) c.d.lignes.forEach(l => { const k = norm(l.vf); if (!l.vf || l.vf === l.n || / puis | et |,|\//.test(l.vf) || vus.has(k)) return; vus.add(k); const y = V.get(k) || { n: l.vf, img: '', lien: '', titres: [], mn: 0 }; y.img ||= l.vimg || ''; y.lien ||= l.lien || ''; y.titres.push(m.t); y.mn += mn; V.set(k, y); });
+  }
+  b.titres.sort((x, y) => y.mn - x.mn || y.n - x.n); b.genres = Object.entries(G).sort((x, y) => y[1] - x[1]).slice(0, 5);
+  b.voix = [...V.values()].filter(x => x.titres.length > 1).sort((x, y) => y.titres.length - x.titres.length || y.mn - x.mn).slice(0, 6);
+  return b;
 }
