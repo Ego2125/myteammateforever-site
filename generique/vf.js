@@ -7,7 +7,7 @@ const VF = (() => {
   const nettoie = t => t.replace(/<!--[\s\S]*?-->/g, '').replace(/<ref[^>]*\/>/gi, '').replace(/<ref[\s\S]*?<\/ref>/gi, '')
     .replace(/'{2,}/g, '').replace(/&nbsp;|{{nbsp}}/gi, ' ').replace(/{{(Jr|Sr)\.?}}/gi, '$1.').replace(/{{V([FQO])}}/gi, 'V$1').replace(/{{Dr\|([^{}|]*)}}/gi, 'Dr $1').replace(/{{Langue\|[^{}|]*\|([^{}]*)}}/gi, '$1');
   // {{Lien|fr=Nom|…}} et [[Page|Nom]] → texte affiché
-  const nu = t => t.replace(/{{Lien\s*\|([^{}]*)}}/gi, (_, p) => (p.match(/texte\s*=\s*([^|]+)/i) || p.match(/fr\s*=\s*([^|]+)/i) || [, p.split('|')[0]])[1].trim())
+  const nu = t => t.replace(/{{Lien\s*\|([^{}]*)}}/gi, (_, p) => (p.match(/texte\s*=\s*([^|]+)/i) || p.match(/fr\s*=\s*([^|]+)/i) || [, p.split('|').find(y => !y.includes('=')) || (p.match(/trad\s*=\s*([^|]+)/i) || [, ''])[1]])[1].trim())
     .replace(/{{[^{}]*}}/g, '').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
   const lien = t => { const m = t.match(/\[\[([^\]|#]+)/); return m ? m[1].trim() : ''; };
   // coupe au premier « : » qui n'est ni dans un lien, ni dans un modèle, ni entre parenthèses
@@ -52,7 +52,7 @@ const VF = (() => {
       if (!nom || nom.length > 60 || !role) continue;
       if (mode === 'vf') { if (!/additionnel|supplementaire/.test(norm(role))) vf.push({ vf: nom, lien: / et |,|\//.test(nom) ? '' : lien(c[0]), role }); }
       else if (mode === 'vo') vo.push({ nom, role });
-      else { const d = doublage(c[0]); if (d) directs.push({ nom, role, ...d }); }
+      else { const d = doublage(c[0]); if (d) directs.push({ nom, role, lvo: lien(c[0].split(/{{Doublage|<small>/i)[0]), ...d }); }
     }
     return { directs, vo, vf };
   }
@@ -69,7 +69,7 @@ const VF = (() => {
       return { ...c, vf: v ? v.vf : '', lien: v ? v.lien : '' };
     });
     // Doublés sur Wikipédia mais absents de l'API
-    a.directs.filter(x => !pris.has(x)).slice(0, 25).forEach(x => lignes.push({ n: x.nom, r: x.role, img: '', vf: x.vf, lien: x.lien }));
+    a.directs.filter(x => !pris.has(x)).slice(0, 25).forEach(x => lignes.push({ n: x.nom, r: x.role, img: '', lvo: x.lvo, vf: x.vf, lien: x.lien }));
     return lignes;
   }
 
@@ -81,7 +81,8 @@ const VF = (() => {
     return e && e.sitelinks && e.sitelinks.frwiki ? e.sitelinks.frwiki.title : '';
   }
   async function photos(titres) {
-    const r = {}; titres = [...new Set(titres.filter(Boolean))].slice(0, 50); if (!titres.length) return r;
+    const r = {}; titres = [...new Set(titres.filter(Boolean))]; if (!titres.length) return r;
+    if (titres.length > 50) return Object.assign(await photos(titres.slice(0, 50)), await photos(titres.slice(50)));
     const q = (await json(W + 'action=query&prop=pageimages&piprop=thumbnail&pithumbsize=250&pilimit=50&redirects=1&titles=' + encodeURIComponent(titres.join('|')))).query;
     const img = {}; (q.pages || []).forEach(p => { if (p.thumbnail) img[p.title] = p.thumbnail.source; });
     const vers = {}; [...(q.normalized || []), ...(q.redirects || [])].forEach(x => vers[x.from] = x.to);
@@ -117,7 +118,7 @@ const VF = (() => {
       if (!n && a.some(x => x.fr)) lignes = a.filter(x => x.jp).map(x => ({ n: x.jp.name.full, img: x.jp.image.large, r: x.r, vf: x.fr ? x.fr.name.full : '', vimg: x.fr ? x.fr.image.large : '', url: x.fr ? x.fr.siteUrl : '' }));
     } catch { rate = true; }
     lignes = lignes.slice(0, 60);
-    try { const ph = await photos(lignes.filter(l => !l.vimg).map(l => l.lien)); lignes.forEach(l => { if (!l.vimg && ph[l.lien]) l.vimg = ph[l.lien]; }); } catch {}
+    try { const ph = await photos([...lignes.filter(l => !l.vimg).map(l => l.lien), ...lignes.filter(l => !l.img).map(l => l.lvo)]); lignes.forEach(l => { if (!l.vimg && ph[l.lien]) l.vimg = ph[l.lien]; if (!l.img && ph[l.lvo]) l.img = ph[l.lvo]; }); } catch {}
     lignes.forEach(l => { if (/^(elle|lui)[ -]m[eê]me$/i.test(l.vf)) { l.vf = l.n; l.vimg = l.img; } });
     if (regl.cle) await Promise.all(lignes.filter(l => l.vf && !l.vimg && !/ puis | et |\/|\(/.test(l.vf)).slice(0, 20).map(async l => { l.vimg = await Tmdb.photo(l.vf).catch(() => ''); }));
     if (rate && !lignes.some(l => l.vf)) throw Error('voix indisponibles');
@@ -143,7 +144,7 @@ const VF = (() => {
       let role = c ? c[1].replace(/<small>[\s\S]*?<\/small>/gi, '').trim() : '', vo = acteur, lv = lienA;
       if (!acteur) { const q = role.match(/\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/); if (q) { vo = nu(q[1]).replace(/\s*\([^)]*\)$/, ''); lv = lien(q[1]); role = role.slice(0, q.index); } }
       const titre = nu(nettoie(t[1])); if (!titre) continue;
-      const net = y => y.replace(/^[\s?]+$|^voix$/i, '').trim();
+      const net = y => y.replace(/^[\s?]+$|^voix$/i, '').replace(/^[\s/]+/, '').trim();
       r.push({ t: titre, an: an ? an[0].replace(/\s*[-–]\s*/, '-') : '', cat, r: net(nu(role)), vo: net(vo), lvo: lv });
     }
     return r;

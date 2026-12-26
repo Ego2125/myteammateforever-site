@@ -11,9 +11,10 @@ const KIND = { serie: 'Série', film: 'Film', anime: 'Animé', animation: 'Anima
 const CAT = { encours: 'En cours', avoir: 'À voir', ajour: 'À jour', fini: 'Terminé', pause: 'En pause', fav: 'Favoris' };
 const img = (u, a = '') => u ? `<img src="${esc(u)}" alt="${esc(a)}" loading="lazy">` : '';
 const affiche = (x, o = '') => `<span class="aff"><span class="nu">${esc(x.t)}</span>${x.poster ? `<img style="position:relative" src="${esc(x.poster)}" alt="" loading="lazy">` : ''}${o}</span>`;
-const tete = (n, u) => `<span class="tete">${u ? img(u) : esc(n.split(/\s+/).map(m => m[0]).slice(0, 2).join('').toUpperCase())}</span>`;
+const initiales = n => esc(n.split(/\s+/).filter(Boolean).map(m => m[0]).slice(0, 2).join('').toUpperCase());
+const tete = (n, u) => `<span class="tete" data-i="${initiales(n)}">${u ? img(u) : initiales(n)}</span>`;
 // Une image qui ne charge pas laisse la place au titre ou aux initiales
-document.addEventListener('error', e => { if (e.target.tagName === 'IMG') { const p = e.target.parentElement; if (p && p.classList.contains('tete')) p.textContent = p.dataset.i || '?'; else e.target.remove(); } }, true);
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG') { const g = e.target; if (navigator.onLine && !g.dataset.re) { g.dataset.re = 1; const u = g.src; setTimeout(() => { if (g.isConnected) g.src = u + (u.includes('?') ? '&' : '?') + 'r=1'; }, 1500); return; } const p = e.target.parentElement; if (p && p.classList.contains('tete')) p.textContent = p.dataset.i || '?'; else e.target.remove(); } }, true);
 
 const vue = $('#vue');
 const ouverts = new Set(); let onglet = 'eps', ficheAct = null, voixAct = null, jeton = 0, qAct = '', resAct = null, comAct = [];
@@ -201,7 +202,7 @@ async function comedien(cle, ani) {
   const n = jeton, k = (ani ? 'a:' : 'w:') + cle, r = `<div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button></div>`;
   if (!voixPers || voixPers.k !== k) {
     vue.innerHTML = r + '<div class="att" style="padding-top:120px">Recherche de ses rôles</div>'; catV = 'tout'; plusV = 60;
-    let p; try { p = await garde('com:' + k, 24 * 7, () => ani ? VF.comedienAni(cle) : VF.comedien(cle)); } catch { if (n === jeton) vue.innerHTML = r + '<div class="vide" style="padding-top:90px"><p>Cette fiche ne s’ouvre pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'; return; }
+    let p; try { p = await garde('com2:' + k, 24 * 7, () => ani ? VF.comedienAni(cle) : VF.comedien(cle)); } catch { if (n === jeton) vue.innerHTML = r + '<div class="vide" style="padding-top:90px"><p>Cette fiche ne s’ouvre pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'; return; }
     voixPers = { ...p, k };
   }
   if (n !== jeton) return;
