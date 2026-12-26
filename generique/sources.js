@@ -90,4 +90,4 @@ const Tmdb = (() => {
 const src = id => id[0] === 'z' ? Maze : Tmdb;
 const catalogue = () => regl.cle ? Tmdb : Maze;
 const ficheDe = (id, h = 12) => garde('fiche:' + id, h, () => src(id).fiche(id));
-const voixDe = f => garde('voix3:' + f.id + (regl.cle ? 'k' : ''), 24 * 14, () => VF.pour(f));
+const voixDe = f => garde('voix4:' + f.id + (regl.cle ? 'k' : ''), 24 * 14, () => VF.pour(f));

@@ -73,6 +73,50 @@ const VF = (() => {
     return lignes;
   }
 
+  // Fiches de personnages d'animés : {{doublage japonais|VO|VF}}, ou « voix japonaise : X, voix française : Y »
+  function ferme2(t, i) { let p = 0; for (let j = i; j < t.length - 1; j++) { const d = t.substr(j, 2); if (d === '{{') { p++; j++; } else if (d === '}}') { p--; j++; if (!p) return j + 1; } } return -1; }
+  function parties(t) { const r = ['']; let p = 0; for (let i = 0; i < t.length; i++) { const d = t.substr(i, 2); if (d === '{{' || d === '[[') { p++; r[r.length - 1] += d; i++; } else if (d === '}}' || d === ']]') { p--; r[r.length - 1] += d; i++; } else if (t[i] === '|' && !p) r.push(''); else r[r.length - 1] += t[i]; } return r; }
+  const perso = t => {
+    let x = t.replace(/^[;:*=\s]+|[=\s]+$/g, '').replace(/{{(?:Ancre|petit)\|[^{}]*}}/gi, ''); const i = x.search(/{{(japonais|nihongo|langue)/i);
+    if (i >= 0 && i < 4) { const f = ferme2(x, i); if (f > 0) { const q = parties(x.slice(i + 2, f - 2)); x = /langue/i.test(q[0]) ? q[2] || '' : q[1] || ''; } }
+    return nu(x.replace(/<small>[\s\S]*?<\/small>/gi, '')).split(/ \/ | alias |\(/)[0].replace(/[«»:]/g, '').trim();
+  };
+  function animes(wiki) {
+    const r = []; let nom = '';
+    const propre = y => nu(y.replace(/<small>[\s\S]*?<\/small>/gi, '').replace(/{{petit\|[^{}]*}}/gi, '')).replace(/\s*\([^)]*\)/g, '').replace(/\s+,/g, ',').replace(/^[\s:,;–-]+|[\s:,;.–-]+$/g, '');
+    for (const l of nettoie(wiki).replace(/{{Abrd\|(V[OF])\|[^{}]*}}/gi, '$1').replace(/\[\[Doublage\|([^\]]*)\]\]/gi, '$1').split('\n')) {
+      const i = l.search(/{{doublage japonais/i); let vo = '', vf = '';
+      if (i >= 0) {
+        const f = ferme2(l, i); if (f < 0) continue;
+        const q = parties(l.slice(i + 2, f - 2)).slice(1).filter(x => !/^\s*\w+\s*=/.test(x)); vo = q[0] || ''; vf = q[1] || '';
+        const s = l.slice(f).match(/(?:VF|voix fran[çc]aises?)[^:]{0,14}:\s*(.+?)(?:\)?\s*$|\.\s|;)/i); if (!vf.trim() && s) vf = s[1];
+        if (i > 3 && /^[;*=:]/.test(l)) nom = perso(l.slice(0, i)) || nom;
+      } else {
+        const m = l.match(/(?:\bVO|voix (?:originale|japonaise)s?|seiy[uū])[^:]{0,14}:\s*(.+?)[\s,;.(]*(?:\bVF|voix fran[çc]aises?)[^:]{0,14}:\s*(.+?)(?:\)?\s*$|\.\s|;|}})/i);
+        if (m) { vo = m[1]; vf = m[2]; } else { if (/^(;|=+[^=])/.test(l)) nom = perso(l) || nom; continue; }
+      }
+      const f = propre(vf); if (!f || f.length > 90) continue;
+      r.push({ nom: propre(vo).split(/, | puis | et /)[0], tous: propre(vo).split(/, | puis | et /), lvo: lien(vo), role: nom, vf: f, lien: / puis | et |,|\//.test(f) ? '' : lien(vf) });
+    }
+    return r;
+  }
+  function fusion(lignes, a) {
+    const vo = new Map(), pr = new Map(), pris = new Set(); a.forEach(x => { x.tous.forEach(n => n && !vo.has(cle(n)) && vo.set(cle(n), x)); if (x.role && !pr.has(cle(x.role))) pr.set(cle(x.role), x); });
+    const plus = [];
+    lignes.forEach(l => { const x = pr.get(cle(l.r || '')) || vo.get(cle(l.n)); if (x) { pris.add(x); if (!l.vf) { l.vf = x.vf; l.lien = x.lien; } l.lvo ||= x.lvo; } });
+    const roles = new Set(lignes.map(l => cle(l.r || '')));
+    a.forEach(x => { if (!pris.has(x) && x.nom && x.role && !roles.has(cle(x.role)) && plus.length < 30) { roles.add(cle(x.role)); plus.push({ n: x.nom, r: x.role, img: '', lvo: x.lvo, vf: x.vf, lien: x.lien }); } });
+    return [...lignes, ...plus];
+  }
+  const texteDe = async t => { const p = (await json(W + 'action=query&prop=revisions&rvprop=content&rvslots=main&redirects=1&titles=' + encodeURIComponent(t))).query.pages[0]; return p.revisions ? p.revisions[0].slots.main.content : ''; };
+  async function listePersos(wiki, f) {
+    const m = wiki.match(/((?:Liste des p|P)ersonnages d(?:e |u |es |')[^|\]}{#\n]{2,80})/); if (m) { const t = await texteDe(m[1].trim()); if (t) return t; }
+    for (const n of new Set([f.t, f.ot].map(x => String(x || '').split(':')[0].trim()).filter(x => norm(x).length > 2))) {
+      const l = (await json(W + 'action=query&list=search&srlimit=3&srprop=&srsearch=' + encodeURIComponent(`intitle:"${n.replace(/"/g, '')}" intitle:personnages`))).query.search[0]; if (l) return texteDe(l.title);
+    }
+    return '';
+  }
+
   async function page(f) {
     let q = f.wd;
     if (!q && f.imdb) q = ((await json(WD + 'action=query&list=search&srsearch=' + encodeURIComponent('haswbstatement:P345=' + f.imdb))).query.search[0] || {}).title;
@@ -101,16 +145,20 @@ const VF = (() => {
 
   // Rend { lignes, resume, page }
   async function pour(f) {
-    let lignes = f.cast.map(c => ({ ...c, vf: '', lien: '' })), resume = '', titre = '', rate = false;
+    let lignes = f.cast.map(c => ({ ...c, vf: '', lien: '' })), resume = '', titre = '', rate = false, wiki = '';
     try {
       titre = await page(f);
       if (titre) {
         const p = (await json(W + 'action=query&prop=revisions|extracts&rvprop=content&rvslots=main&exintro=1&explaintext=1&redirects=1&titles=' + encodeURIComponent(titre))).query.pages[0];
         resume = (p.extract || '').trim();
-        lignes = assemble(f.cast, analyse(p.revisions[0].slots.main.content));
+        wiki = p.revisions[0].slots.main.content; lignes = assemble(f.cast, analyse(wiki));
       }
     } catch { rate = true; }
     if (f.kind === 'anime' && lignes.filter(x => x.vf).length < 4) try {
+      lignes = fusion(lignes, animes(wiki));
+      if (lignes.filter(x => x.vf).length < 4) lignes = fusion(lignes, animes(await listePersos(wiki, f)));
+    } catch { rate = true; }
+    if (f.kind === 'anime' && !lignes.some(x => x.vf)) try {
       const a = await anilist(f.ot || f.t, +f.annee);
       const parJp = new Map(a.filter(x => x.jp).map(x => [cle(x.jp.name.full), x])), parR = new Map(a.map(x => [cle(x.r), x]));
       let n = 0;
@@ -121,7 +169,7 @@ const VF = (() => {
     try { const ph = await photos([...lignes.filter(l => !l.vimg).map(l => l.lien), ...lignes.filter(l => !l.img).map(l => l.lvo)]); lignes.forEach(l => { if (!l.vimg && ph[l.lien]) l.vimg = ph[l.lien]; if (!l.img && ph[l.lvo]) l.img = ph[l.lvo]; }); } catch {}
     lignes.forEach(l => { if (/^(elle|lui)[ -]m[eê]me$/i.test(l.vf)) { l.vf = l.n; l.vimg = l.img; } });
     if (regl.cle) await Promise.all(lignes.filter(l => l.vf && !l.vimg && !/ puis | et |\/|\(/.test(l.vf)).slice(0, 20).map(async l => { l.vimg = await Tmdb.photo(l.vf).catch(() => ''); }));
-    if (rate && !lignes.some(l => l.vf)) throw Error('voix indisponibles');
+    if (rate && !titre && !lignes.some(l => l.vf)) throw Error('voix indisponibles');
     return { lignes, resume, page: titre };
   }
   // Tous les rôles d'un comédien, lus dans la section « Doublage » de sa page
@@ -170,5 +218,5 @@ const VF = (() => {
     const l = (await json(W + 'action=query&list=search&srlimit=8&srprop=&srsearch=' + encodeURIComponent(m.split(' ').map(x => 'intitle:' + x + '*').join(' ') + ' incategory:"Acteur français de doublage|Actrice française de doublage"'))).query.search.map(x => x.title), ph = await photos(l);
     return l.map(t => ({ t, n: t.replace(/\s*\([^)]*\)$/, ''), img: ph[t] || '' }));
   }
-  return { analyse, assemble, pour, roles, comedien, comedienAni, cherche };
+  return { analyse, assemble, animes, fusion, pour, roles, comedien, comedienAni, cherche };
 })();
