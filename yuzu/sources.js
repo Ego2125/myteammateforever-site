@@ -167,4 +167,4 @@ const Wiki = (() => {
 const src = id => id[0] === 'z' ? Maze : Tmdb;
 const catalogue = () => tmdbOk() ? Tmdb : Maze;
 const ficheDe = (id, h = 12) => garde('fiche2:' + id, h, () => src(id).fiche(id));
-const voixDe = f => garde('voix4:' + f.id + (tmdbOk() ? 'k' : ''), 24 * 14, () => VF.pour(f));
+const voixDe = f => garde('voix5:' + f.id + (tmdbOk() ? 'k' : ''), 24 * 14, () => VF.pour(f));

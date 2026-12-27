@@ -23,7 +23,7 @@ async function imageBilan(an, b) {
   if (v) { const vi = await chargeImg(v.img); g.save(); g.beginPath(); g.arc(135, y + 62, 65, 0, 7); g.clip(); g.fillStyle = '#1a6071'; g.fillRect(70, y - 3, 130, 130); if (vi) { const r = Math.max(130 / vi.width, 130 / vi.height); g.drawImage(vi, 135 - vi.width * r / 2, y - 3, vi.width * r, vi.height * r); } else T(initiales(v.n), 135, y + 80, '700 52px Affiche', '#fff', 'center'); g.restore(); T('La voix de mon année', 226, y + 45, '400 32px Barlow', '#b3cdd3'); T(v.n, 226, y + 92, '700 50px Affiche', '#fff', 'left', 400); }
   if (ge) { const X = v ? 680 : 70; T('Mon genre', X, y + 45, '400 32px Barlow', '#b3cdd3'); T(ge[0], X, y + 92, '700 50px Affiche', '#fff', 'left', 330); }
   g.strokeStyle = acc; g.lineWidth = 8; g.beginPath(); g.moveTo(95, H - 55); g.lineTo(140, H - 55); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(90, H - 55, 20, 0, 7); g.fill(); g.fillStyle = acc; g.beginPath(); g.arc(140, H - 55, 20, 0, 7); g.fill();
-  T('Générique', 180, H - 40, '700 44px Affiche'); T('myteammateforever.com', L - 70, H - 42, '400 28px Barlow', '#b3cdd3', 'right');
+  T('Yuzu', 180, H - 40, '700 44px Affiche'); T('myteammateforever.com', L - 70, H - 42, '400 28px Barlow', '#b3cdd3', 'right');
   return c;
 }
 A.partagebilan = async d => {

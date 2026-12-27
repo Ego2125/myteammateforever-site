@@ -18,7 +18,7 @@ async function relais() {
   await appliquerCoches(); rendre(); planifier();
   relais();
   // L'APK prévient quand une nouvelle version est en ligne ; la version web se met à jour seule
-  if (Natif) json(SITE + 'generique/version.json?t=' + Date.now()).then(v => { if (v.code > CODE) { nouvelle = String(v.nom); if (route()[0] === 'accueil') rendre(true); } }).catch(() => {});
+  if (Natif) json(SITE + 'yuzu/version.json?t=' + Date.now()).then(v => { if (v.code > CODE) { nouvelle = String(v.nom); if (route()[0] === 'accueil') rendre(true); } }).catch(() => {});
   else if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (await rafraichir()) { if (['accueil', 'agenda'].includes(route()[0])) rendre(true); }
 })();

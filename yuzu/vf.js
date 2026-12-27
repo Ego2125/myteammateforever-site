@@ -1,5 +1,5 @@
 'use strict';
-// Voix françaises : lues dans la section « Distribution » de Wikipédia FR (et AniList pour les animés)
+// Voix françaises : lues dans la section « Distribution » de Wikipédia FR
 const VF = (() => {
   const W = 'https://fr.wikipedia.org/w/api.php?format=json&formatversion=2&origin=*&';
   const WD = 'https://www.wikidata.org/w/api.php?format=json&origin=*&';
@@ -133,14 +133,6 @@ const VF = (() => {
     titres.forEach(t => { let x = t, n = 0; while (vers[x] && n++ < 4) x = vers[x]; if (img[x]) r[t] = img[x]; });
     return r;
   }
-  async function anilist(titre, annee) {
-    const query = 'query($q:String){Page(perPage:6){media(search:$q,type:ANIME){seasonYear title{romaji english native} characters(sort:[ROLE,RELEVANCE],perPage:25){edges{node{name{full}} jp:voiceActors(language:JAPANESE){name{full} image{large}} fr:voiceActors(language:FRENCH){name{full} image{large} siteUrl}}}}}}';
-    const d = await json('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query, variables: { q: titre } }) });
-    const nt = norm(titre), nomme = m => [m.title.romaji, m.title.english, m.title.native].some(x => x && (x === titre || (nt && norm(x) === nt)));
-    const l = d.data.Page.media.filter(m => nomme(m) || (annee && m.seasonYear && Math.abs(m.seasonYear - annee) < 2)), m = l.find(nomme) || l[0];
-    if (!m) return [];
-    return m.characters.edges.map(e => ({ r: e.node.name.full, jp: e.jp[0], fr: e.fr[0] }));
-  }
   const cle = n => norm(n).split(' ').sort().join(' ');
 
   // Rend { lignes, resume, page }
@@ -157,13 +149,6 @@ const VF = (() => {
     if (f.kind === 'anime' && lignes.filter(x => x.vf).length < 4) try {
       lignes = fusion(lignes, animes(wiki));
       if (lignes.filter(x => x.vf).length < 4) lignes = fusion(lignes, animes(await listePersos(wiki, f)));
-    } catch { rate = true; }
-    if (f.kind === 'anime' && !lignes.some(x => x.vf)) try {
-      const a = await anilist(f.ot || f.t, +f.annee);
-      const parJp = new Map(a.filter(x => x.jp).map(x => [cle(x.jp.name.full), x])), parR = new Map(a.map(x => [cle(x.r), x]));
-      let n = 0;
-      lignes.forEach(l => { const x = parR.get(cle(l.r || '')) || parJp.get(cle(l.n)); if (x && x.fr && !l.vf) { l.vf = x.fr.name.full; l.vimg = x.fr.image.large; l.url = x.fr.siteUrl; n++; } });
-      if (!n && a.some(x => x.fr)) lignes = a.filter(x => x.jp).map(x => ({ n: x.jp.name.full, img: x.jp.image.large, r: x.r, vf: x.fr ? x.fr.name.full : '', vimg: x.fr ? x.fr.image.large : '', url: x.fr ? x.fr.siteUrl : '' }));
     } catch { rate = true; }
     lignes = lignes.slice(0, 60);
     try { const ph = await photos([...lignes.filter(l => !l.vimg).map(l => l.lien), ...lignes.filter(l => !l.img).map(l => l.lvo)]); lignes.forEach(l => { if (!l.vimg && ph[l.lien]) l.vimg = ph[l.lien]; if (!l.img && ph[l.lvo]) l.img = ph[l.lvo]; }); } catch {}
@@ -207,16 +192,11 @@ const VF = (() => {
     const ph = await photos(hab.map(x => x.lien)).catch(() => ({})); hab.forEach(x => x.img = ph[x.lien] || '');
     return { n: p.title.replace(/\s*\([^)]*\)$/, ''), img: p.thumbnail ? p.thumbnail.source : '', intro: (p.extract || '').trim(), url: 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(p.title), roles: rs, hab };
   }
-  async function comedienAni(id) {
-    const query = 'query($id:Int){Staff(id:$id){name{full} image{large} siteUrl characterMedia(perPage:50,sort:POPULARITY_DESC){edges{characters{name{full}} node{type title{romaji english} startDate{year}}}}}}';
-    const s = (await json('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query, variables: { id: +id } }) })).data.Staff;
-    return { n: s.name.full, img: s.image.large, intro: '', url: s.siteUrl, hab: [], roles: s.characterMedia.edges.map(e => ({ t: e.node.title.romaji, t2: e.node.title.english || '', an: String(e.node.startDate.year || ''), cat: 'anim', r: e.characters.filter(Boolean).map(c => c.name.full).join(' / '), vo: '', lvo: '' })) };
-  }
   // Recherche de comédiens de doublage par nom
   async function cherche(q) {
     const m = norm(q); if (m.length < 3) return [];
     const l = (await json(W + 'action=query&list=search&srlimit=8&srprop=&srsearch=' + encodeURIComponent(m.split(' ').map(x => 'intitle:' + x + '*').join(' ') + ' incategory:"Acteur français de doublage|Actrice française de doublage"'))).query.search.map(x => x.title), ph = await photos(l);
     return l.map(t => ({ t, n: t.replace(/\s*\([^)]*\)$/, ''), img: ph[t] || '' }));
   }
-  return { analyse, assemble, animes, fusion, pour, roles, comedien, comedienAni, cherche };
+  return { analyse, assemble, animes, fusion, pour, roles, comedien, cherche };
 })();

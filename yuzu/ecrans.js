@@ -42,7 +42,7 @@ function accueil() {
   const l = suivis().map(m => ({ m, s: etat(m) })), parDate = (a, b) => b.m.touche - a.m.touche;
   const cours = l.filter(x => x.m.tv && x.s.cat === 'encours' && x.s.p && sorti(x.s.p)).sort(parDate).map(x => x.m);
   const avoir = l.filter(x => x.s.cat === 'avoir').sort((a, b) => b.m.ajout - a.m.ajout).map(x => x.m);
-  const tetier = `<header class="barre"><h1>À voir</h1>${nouvelle ? `<a class="btn plein" style="text-decoration:none;min-height:42px;margin-left:auto;margin-right:6px" href="${SITE}telecharger-generique/">Version ${esc(nouvelle)} à installer</a>` : ''}<button class="rond" data-a="va" data-h="reglages" aria-label="Réglages">${ic('roue')}</button></header>`;
+  const tetier = `<header class="barre"><h1>À voir</h1>${nouvelle ? `<a class="btn plein" style="text-decoration:none;min-height:42px;margin-left:auto;margin-right:6px" href="${SITE}telecharger-yuzu/">Version ${esc(nouvelle)} à installer</a>` : ''}<button class="rond" data-a="va" data-h="reglages" aria-label="Réglages">${ic('roue')}</button></header>`;
   if (!l.length) {
     vue.innerHTML = tetier + `<div class="vide" style="padding-top:4px"><p>Ajoute une série ou un animé que tu regardes en ce moment. L’appli retient où tu en es et te prévient quand un épisode sort.</p><button class="btn plein" data-a="va" data-h="explorer">${ic('loupe')}Chercher un titre</button></div><div id="rangs"><div class="att">Chargement des séries du moment</div></div>`;
     remplirRangs(); return;
@@ -181,7 +181,7 @@ function ongletCast() {
   const jp = /^(ja|japanese)$/i.test(f.langue);
   return `<div class="langues"><b>VO<small>${jp ? 'Japonais' : 'Version originale'}</small></b><span></span><b>VF<small>Voix françaises</small></b></div>`
     + l.map((x, i) => `<div class="duo">${vo(x, i)}<div class="role"><span>${esc(x.r)}</span></div>${x.vf ? `<button class="voix" data-a="voixinfo" data-i="${i}">${tete(x.vf, x.vimg)}<span>${esc(x.vf)}</span></button>` : `<button class="voix non" data-a="ajoutvf" data-i="${i}"><span class="tete">${ic('plus')}</span><span>Non renseigné</span></button>`}</div>`).join('') + eq
-    + `<p class="vide pt">${voixAct.rate ? 'Les voix françaises n’ont pas pu être chargées. Rouvre la fiche avec une bonne connexion.' : 'Voix françaises : Wikipédia et AniList. S’il en manque une, touche le + pour l’ajouter. Un nom est faux ? Appuie longtemps dessus.'}</p>`;
+    + `<p class="vide pt">${voixAct.rate ? 'Les voix françaises n’ont pas pu être chargées. Rouvre la fiche avec une bonne connexion.' : 'Voix françaises : Wikipédia. S’il en manque une, touche le + pour l’ajouter. Un nom est faux ? Appuie longtemps dessus.'}</p>`;
 }
 // Où regarder, bande-annonce, titres proches
 const recherche = (u, f) => u + encodeURIComponent(f.t + (f.tv ? '' : ' ' + f.annee));
@@ -271,11 +271,11 @@ function dessinerCarriere() {
 /* ---------- Comédien de doublage ---------- */
 let voixPers = null, catV = 'tout', plusV = 60;
 const CATV = [['tout', 'Tout'], ['film', 'Films'], ['serie', 'Séries'], ['anim', 'Animation'], ['jeu', 'Jeux vidéo']];
-async function comedien(cle, ani) {
-  const n = jeton, k = (ani ? 'a:' : 'w:') + cle, r = `<div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button></div>`;
+async function comedien(cle) {
+  const n = jeton, k = 'w:' + cle, r = `<div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button></div>`;
   if (!voixPers || voixPers.k !== k) {
     vue.innerHTML = r + '<div class="att" style="padding-top:120px">Recherche de ses rôles</div>'; catV = 'tout'; plusV = 60;
-    let p; try { p = await garde('com2:' + k, 24 * 7, () => ani ? VF.comedienAni(cle) : VF.comedien(cle)); } catch { if (n === jeton) vue.innerHTML = r + '<div class="vide" style="padding-top:90px"><p>Cette fiche ne s’ouvre pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'; return; }
+    let p; try { p = await garde('com2:' + k, 24 * 7, () => VF.comedien(cle)); } catch { if (n === jeton) vue.innerHTML = r + '<div class="vide" style="padding-top:90px"><p>Cette fiche ne s’ouvre pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'; return; }
     voixPers = { ...p, k };
   }
   if (n !== jeton) return;
@@ -284,7 +284,7 @@ async function comedien(cle, ani) {
   vue.innerHTML = r + `<div class="voix" style="padding:70px 16px 0;font-size:16px">${tete(p.n, p.img).replace('class="tete"', 'class="tete" style="width:150px;height:150px;font-size:44px"')}<h1>${esc(p.n)}</h1><p class="doux">Comédien${/actrice|comédienne/i.test(p.intro.slice(0, 200)) ? 'ne' : ''} de doublage${p.roles.length ? ' · ' + pl(p.roles.length, 'rôle') : ''}</p></div>`
     + (p.hab.length ? `<section class="bloc"><header><h2>Prête souvent sa voix à</h2></header><div class="rang">${p.hab.map(x => `<button class="voix" style="width:92px;flex:none" data-a="roleacteur" data-v="${esc(x.n)}">${tete(x.n, x.img)}<span>${esc(x.n)}<small class="doux" style="display:block;font-weight:400;font-size:14px">${x.nb} titres</small></span></button>`).join('')}</div></section>` : '')
     + (mien.size ? `<section class="bloc"><header><h2>Dans ta liste</h2></header>${[...mien.values()].map(([m, x]) => `<button class="lig" data-a="fiche" data-id="${m.id}"><span class="aff" style="width:46px">${affiche(m).replace(/^<span class="aff">|<\/span>$/g, '')}</span><span class="mil"><b>${esc(m.t)}</b><span>${esc(x.r || 'Rôle non précisé')}</span></span></button>`).join('')}</section>` : '')
-    + `<section class="bloc"><header><h2>Tous ses rôles</h2></header>${puces(CATV.filter(([c]) => c === 'tout' || p.roles.some(x => x.cat === c)), catV, 'catv')}<div id="roles"></div></section><p class="vide pt">Source : <a href="${esc(p.url)}">${p.k[0] === 'a' ? 'AniList' : 'Wikipédia'}</a></p>`;
+    + `<section class="bloc"><header><h2>Tous ses rôles</h2></header>${puces(CATV.filter(([c]) => c === 'tout' || p.roles.some(x => x.cat === c)), catV, 'catv')}<div id="roles"></div></section><p class="vide pt">Source : <a href="${esc(p.url)}">Wikipédia</a></p>`;
   dessinerRoles();
 }
 function dessinerRoles() {
@@ -302,7 +302,7 @@ function reglages() {
   <h2>Films et fiches en français</h2>${regl.serveur && !regl.cle ? '<p>Catalogue TMDB actif : films, français, plateformes et bandes-annonces. Rien à régler.</p>' : regl.cle ? '<p>Clé TMDB active : films, français, plateformes et bandes-annonces.</p><button class="btn" data-a="otercle">Retirer la clé</button>' : `<p>Le catalogue TMDB apporte les films, les titres et résumés en français, les plateformes où regarder et les bandes-annonces. La clé est gratuite :</p><ol><li>Crée un compte sur <a href="https://www.themoviedb.org/signup">themoviedb.org</a></li><li>Ouvre <a href="https://www.themoviedb.org/settings/api">Paramètres, puis API</a> et demande une clé développeur</li><li>Colle-la ici</li></ol><input class="champ" id="cle" placeholder="Clé API TMDB" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clé API TMDB"><button class="btn plein large" data-a="cle">Activer</button>`}
   <h2>Spoilers</h2><p>Les passages marqués comme spoil restent masqués tant que tu ne les touches pas.</p><button class="btn" data-a="spoils" aria-pressed="${regl.spoils}">${regl.spoils ? 'Masquer les spoils (conseillé)' : 'Toujours afficher les spoils'}</button>
   <h2>Sauvegarde</h2><p>Ta liste reste sur ce téléphone. Garde une copie avant d’en changer.${regl.compte ? ' Elle contient l’accès à ton profil : ne la donne à personne.' : ''}</p><div class="duobtn"><button class="btn" data-a="exporter">Enregistrer une copie</button><button class="btn" data-a="importer">Restaurer</button></div><input type="file" id="fic" accept="application/json,.json" hidden>
-  <h2>Sources</h2><p class="doux pt">Séries et épisodes : TVmaze (CC BY-SA). Voix françaises et textes : Wikipédia (CC BY-SA) et AniList. Films : TMDB. Plateformes : JustWatch. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.</p><p class="doux pt"><a href="${SITE}generique/confidentialite.html">Confidentialité et règles des avis</a></p><p class="doux pt">Générique ${VERSION}</p></div>`;
+  <h2>Sources</h2><p class="doux pt">Séries et épisodes : TVmaze (CC BY-SA). Voix françaises et textes : Wikipédia (CC BY-SA). Films : TMDB. Plateformes : JustWatch. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.</p><p class="doux pt"><a href="${SITE}yuzu/confidentialite.html">Confidentialité et règles des avis</a></p><p class="doux pt">Yuzu ${VERSION}</p></div>`;
 }
 
 /* ---------- Feuille, toast ---------- */
@@ -380,7 +380,7 @@ const A = {
   titrerole: d => ouvrirTitre(voixPers.roles[d.i]),
   titrepers: d => { const x = persAct.credits[d.i]; return ouvrirTitre({ t: x.t, t2: x.t2, an: x.annee || '', cat: x.tv ? 'serie' : 'film' }); },
   biop: () => { bioP = !bioP; rendre(true); }, trip: () => { triP = triP === 'connus' ? 'recents' : 'connus'; plusP = 60; rendre(true); }, plusp: () => { plusP += 90; dessinerCarriere(); }, catp: d => { catP = d.v; plusP = 60; rendre(true); },
-  voixinfo: d => { const y = voixAct.lignes[d.i], ani = (y.url || '').match(/anilist\.co\/staff\/(\d+)/); if (!d.menu && y.vf && y.lien) return va('voix/' + encodeURIComponent(y.lien)); if (!d.menu && y.vf && ani) return va('voixa/' + ani[1]); const l = voixAct.lignes[d.i], w = l.lien ? 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(l.lien) : /^https:\/\/anilist\.co\//.test(l.url || '') ? l.url : ''; feuille(`<div class="voix" style="font-size:16px">${tete(l.vf || l.n, l.vf ? l.vimg : l.img)}<h2>${esc(l.vf || l.n)}</h2><p class="doux">${l.vf ? `Voix française de ${esc(l.n)}` : ''}${l.r ? ` (${esc(l.r)})` : ''}</p></div>${l.vf && w ? `<a class="btn" style="color:#fff;text-decoration:none" href="${esc(w)}">Voir sa page ${l.lien ? 'Wikipédia' : 'AniList'}</a>` : ''}${l.vf ? `<button class="btn" data-a="ajoutvf" data-i="${d.i}">Corriger le nom</button>` : ''}`); },
+  voixinfo: d => { const y = voixAct.lignes[d.i]; if (!d.menu && y.vf && y.lien) return va('voix/' + encodeURIComponent(y.lien)); const l = voixAct.lignes[d.i], w = l.lien ? 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(l.lien) : ''; feuille(`<div class="voix" style="font-size:16px">${tete(l.vf || l.n, l.vf ? l.vimg : l.img)}<h2>${esc(l.vf || l.n)}</h2><p class="doux">${l.vf ? `Voix française de ${esc(l.n)}` : ''}${l.r ? ` (${esc(l.r)})` : ''}</p></div>${l.vf && w ? `<a class="btn" style="color:#fff;text-decoration:none" href="${esc(w)}">Voir sa page Wikipédia</a>` : ''}${l.vf ? `<button class="btn" data-a="ajoutvf" data-i="${d.i}">Corriger le nom</button>` : ''}`); },
   ajoutvf: d => { const l = voixAct.lignes[d.i]; feuille(`<h2>Voix française</h2><p class="doux" style="margin-bottom:14px">${esc(l.n)}${l.r ? ` (${esc(l.r)})` : ''}</p><input class="champ" id="nomvf" value="${esc(l.vf)}" placeholder="Prénom et nom" aria-label="Prénom et nom"><button class="btn plein" data-a="okvf" data-i="${d.i}">Enregistrer</button>`); $('#nomvf').focus(); },
   okvf: async d => { const l = voixAct.lignes[d.i], k = 'vf:' + ficheAct.id, o = await lire('regl', k) || {}, v = $('#nomvf').value.trim(); if (v) o[norm(l.n + l.r)] = v; else delete o[norm(l.n + l.r)]; await ecrire('regl', k, o); l.vf = v; l.vimg = l.lien = l.url = ''; ferme(); dessinerOnglet(); toast(v ? 'Voix française enregistrée' : 'Voix française retirée'); },
   accent: d => { regler('accent', d.v); document.documentElement.dataset.acc = d.v; rendre(true); },
@@ -395,7 +395,7 @@ const A = {
   },
   otercle: () => { regler('cle', ''); ficheAct = null; resAct = null; qAct = ''; rendre(); },
   exporter: () => {
-    const t = JSON.stringify({ app: 'generique', v: 1, date: new Date().toISOString(), titres: [...lib.values()], listes: regl.listes, abos: regl.abos, compte: regl.compte }), n = `generique-${auj()}.json`;
+    const t = JSON.stringify({ app: 'generique', v: 1, date: new Date().toISOString(), titres: [...lib.values()], listes: regl.listes, abos: regl.abos, compte: regl.compte }), n = `yuzu-${auj()}.json`;
     if (Natif) return Natif.sauver(n, t);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = n; a.click();
   },
@@ -419,7 +419,7 @@ document.addEventListener('change', async e => {
       const co = d.compte; if (!regl.compte && co && /^[0-9a-f-]{36}$/.test(co.id) && typeof co.secret === 'string') await regler('compte', { id: co.id, secret: co.secret, pseudo: String(co.pseudo || ''), code: String(co.code || ''), couleur: +co.couleur || 0, montre: !!co.montre });
       if (Array.isArray(d.abos)) await regler('abos', [...new Set([...regl.abos, ...d.abos.filter(Number.isInteger)])]);
       toast(`${pl(l.length, 'titre restauré', 'titres restaurés')}`); rendre(true);
-    } catch { toast('Ce fichier n’est pas une copie de Générique'); }
+    } catch { toast('Ce fichier n’est pas une copie de Yuzu'); }
   }
 });
 
@@ -433,7 +433,7 @@ function rendre(garderPos) {
   if (NAV.some(n => n[0] === r)) tabAct = r;
   $('#nav').innerHTML = NAV.map(([k, t, i]) => `<button data-a="va" data-h="${k}" ${k === tabAct ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('');
   const bonId = /^[ztf]\d+$/.test(id || '');
-  const p = r === 'amis' ? amis() : r === 'ami' && /^[0-9a-f-]{36}$/.test(id || '') ? ecranAmi(id) : r === 'perso' ? perso(id) : r === 'bilan' && /^20\d\d$/.test(id || '') ? ecranBilan(+id) : r === 'voix' && id ? comedien(decodeURIComponent(id)) : r === 'voixa' && /^\d+$/.test(id || '') ? comedien(id, true) : r === 'fiche' && bonId ? fiche(id) : r === 'pers' && bonId ? personne(id) : ({ agenda, explorer, liste, reglages }[r] || accueil)();
+  const p = r === 'amis' ? amis() : r === 'ami' && /^[0-9a-f-]{36}$/.test(id || '') ? ecranAmi(id) : r === 'perso' ? perso(id) : r === 'bilan' && /^20\d\d$/.test(id || '') ? ecranBilan(+id) : r === 'voix' && id ? comedien(decodeURIComponent(id)) : r === 'fiche' && bonId ? fiche(id) : r === 'pers' && bonId ? personne(id) : ({ agenda, explorer, liste, reglages }[r] || accueil)();
   window.scrollTo(0, y); if (p && p.then) p.then(() => ecranPrec === cle && window.scrollTo(0, y));
 }
 addEventListener('hashchange', () => rendre());

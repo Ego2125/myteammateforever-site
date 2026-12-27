@@ -64,7 +64,7 @@ function creation(suite) {
   feuille(`<h2>Crée ton profil</h2><p class="doux">Un pseudo suffit, sans e-mail ni mot de passe. Il s’affiche à côté de tes avis.</p><input class="champ" id="psd" maxlength="20" style="margin-top:14px" placeholder="Pseudo" aria-label="Pseudo" autocomplete="off">
   <div class="coul">${COUL.map((c, i) => `<button data-a="coul" data-v="${i}" aria-pressed="${i === 0}" aria-label="Couleur ${i + 1}" style="background:${c}"></button>`).join('')}</div>
   <label class="bascule"><span>Montrer à mes amis ce que je regarde et mes favoris</span><input type="checkbox" id="montre" checked></label>
-  <button class="btn plein" data-a="creerprofil" data-suite="${suite || ''}">Créer mon profil</button><p class="doux pt" style="margin-top:12px">En créant un profil, tu acceptes les <a href="${SITE}generique/confidentialite.html">règles et la politique de confidentialité</a>.</p>`);
+  <button class="btn plein" data-a="creerprofil" data-suite="${suite || ''}">Créer mon profil</button><p class="doux pt" style="margin-top:12px">En créant un profil, tu acceptes les <a href="${SITE}yuzu/confidentialite.html">règles et la politique de confidentialité</a>.</p>`);
 }
 function partage() { // ce que les amis voient
   if (!regl.compte || !regl.compte.montre) return null; const st = stats();
@@ -146,5 +146,5 @@ Object.assign(A, {
   repondre: async d => { await rpc('repondre', { p_ami: d.id, p_oui: !!d.v }); moiAct = await rpc('moi'); amis(); if (d.v) toast('Vous êtes amis'); },
   menuami: d => { const n = amiAct ? amiAct.pseudo : ''; feuille(`<h2>${esc(n)}</h2><button class="btn" data-a="plusami" data-id="${d.id}">Retirer de mes amis</button><button class="btn" data-a="bloquer" data-id="${d.id}" data-n="${esc(n)}">Bloquer</button>`); },
   plusami: async d => { ferme(); await rpc('repondre', { p_ami: d.id, p_oui: false }); amiAct = moiAct = filAct = null; location.replace('#amis'); },
-  inviter: () => envoyerTexte(`Ajoute-moi sur Générique pour suivre nos séries. Mon code ami : ${regl.compte.code}\n${SITE}telecharger-generique/`)
+  inviter: () => envoyerTexte(`Ajoute-moi sur Yuzu pour suivre nos séries. Mon code ami : ${regl.compte.code}\n${SITE}telecharger-yuzu/`)
 });
