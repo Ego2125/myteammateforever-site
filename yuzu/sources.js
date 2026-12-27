@@ -192,8 +192,8 @@ const Wiki = (() => {
     return r;
   }
   // Films sans clé TMDB : numéro, puis fiche simple, tirés de Wikidata et Wikipédia
-  const val = (e, p) => ((e.claims || {})[p] || []).map(c => c.mainsnak.datavalue && c.mainsnak.datavalue.value).filter(Boolean), an = e => val(e, 'P577').map(v => +v.time.slice(1, 5)), nomDe = e => { const L = e.labels || {}; return (L.fr || L.en || {}).value || ''; };
-  const entites = (ids, props) => json(W + `action=wbgetentities&props=${props}&languages=fr|en&sitefilter=frwiki&ids=` + ids.join('|')).then(r => r.entities);
+  const val = (e, p) => ((e.claims || {})[p] || []).map(c => c.mainsnak.datavalue && c.mainsnak.datavalue.value).filter(Boolean), an = e => val(e, 'P577').map(v => +v.time.slice(1, 5)), nomDe = e => { const L = e.labels || {}; return (L.fr || L.en || L.mul || {}).value || ''; };
+  const entites = (ids, props) => json(W + `action=wbgetentities&props=${props}&languages=fr|en|mul&languagefallback=1&sitefilter=frwiki&ids=` + ids.join('|')).then(r => r.entities);
   async function idFilm(x) {
     const l = (await json(W + 'action=query&list=search&srprop=&srlimit=6&srsearch=' + encodeURIComponent(`${x.o || x.t} haswbstatement:P4947`))).query.search.map(y => y.title); if (!l.length) return '';
     const e = await entites(l, 'claims|labels'), ok = l.map(q => e[q]).filter(y => y && an(y).some(a => Math.abs(a - x.an) < 2)), nm = [norm(x.t), norm(x.o)], b = ok.find(y => Object.values(y.labels || {}).some(z => nm.includes(norm(z.value)))) || (ok.length === 1 ? ok[0] : null), n = b && val(b, 'P4947')[0]; return /^\d+$/.test(n || '') ? 'f' + n : '';
@@ -211,5 +211,5 @@ const Libre = { fiche: id => Wiki.film(id) };
 const src = id => id[0] === 'z' ? Maze : id[0] === 'f' && !tmdbOk() ? Libre : Tmdb;
 const propre = l => regl.adultes ? l : l.filter(x => !x.ad);
 const catalogue = () => tmdbOk() ? Tmdb : Maze;
-const ficheDe = (id, h = 12) => garde('fiche2:' + id + (id[0] === 'f' && !tmdbOk() ? 'L' : ''), h, () => src(id).fiche(id));
+const ficheDe = (id, h = 12) => garde('fiche2:' + id + (id[0] === 'f' && !tmdbOk() ? 'M' : ''), h, () => src(id).fiche(id));
 const voixDe = f => garde('voix5:' + f.id + (tmdbOk() ? 'k' : ''), 24 * 14, () => VF.pour(f));
