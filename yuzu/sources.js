@@ -8,7 +8,7 @@ const Maze = (() => {
   const kind = s => (s.genres || []).includes('Anime') || (s.type === 'Animation' && s.language === 'Japanese') ? 'anime' : s.type === 'Animation' ? 'animation' : 'serie';
   // Le catalogue marque certains titres « Adult » ; pour les animés, on regarde aussi le résumé
   const adulte = s => (s.genres || []).includes('Adult') || /animefesta|comicfesta|deregula\.com|cf-anime|af-original/i.test([(s.webChannel || {}).name, (s.network || {}).name, s.officialSite].join(' ')) || (s.type === 'Animation' && /hentai|ecchi|\blewd|pervert|erotic|libido|aphrodisiac|nympho/i.test(s.summary || ''));
-  const court = s => ({ ...(adulte(s) ? { ad: true } : {}), id: 'z' + s.id, kind: kind(s), tv: true, t: s.name, poster: im(s.image), annee: (s.premiered || '').slice(0, 4), poids: s.weight || 0 });
+  const court = s => ({ ...(adulte(s) ? { ad: true } : {}), id: 'z' + s.id, kind: kind(s), tv: true, t: s.name, poster: im(s.image), annee: (s.premiered || '').slice(0, 4), poids: s.weight || 0, gz: s.genres || [], mn: s.averageRuntime || s.runtime || 0, lg: ({ Japanese: 'jp', French: 'fr', Korean: 'kr', Spanish: 'es', Italian: 'it', German: 'de' })[s.language] || '' });
   const JOB = [[/^Creator$|^Developer$/, 'Création'], [/^Director$|Series Director|^Chief Director$/, 'Réalisation'], [/^Music$|Composer|^Original Music/, 'Musique']];
   async function fiche(id) {
     const s = await json(`${A}/shows/${id.slice(1)}?embed[]=episodes&embed[]=cast&embed[]=crew`), x = s._embedded || {}, vus = new Set(), eq = [];
@@ -36,15 +36,17 @@ const Maze = (() => {
       if (type === 'film') return { l: [], fin: true };
       const LG = ['English', 'French', 'Japanese', 'Korean', 'Spanish', 'Italian', 'German'], p1 = [0, 1, 2, 3, 6, 11, 61, 165, 174, 186];
       // Le plus grand numéro parmi les nouveautés du jour donne la fin du catalogue
-      const vit = await garde('vitrine3:z' + auj(), 12, () => this.vitrine()).catch(() => []), fin = Math.max(300, ...vit.flatMap(x => x[1]).map(x => Math.floor(+x.id.slice(1) / 250)));
+      const vit = await garde('vitrine4:z' + auj(), 12, () => this.vitrine()).catch(() => []), fin = Math.max(300, ...vit.flatMap(x => x[1]).map(x => Math.floor(+x.id.slice(1) / 250)));
       const bas = [...Array(fin + 1).keys()].reverse(), r0 = bas.filter(i => !p1.includes(i)), mil = Math.ceil(r0.length / 2), mixte = r0.slice(0, mil).flatMap((x, i) => [x, r0[r0.length - 1 - i]]).filter((x, i, l) => l.indexOf(x) === i);
       const ordre = tri === 'recent' ? bas : [...p1, ...mixte], pages = ordre.slice(n * 8, n * 8 + 8);
-      const lire1 = i => garde('index3:' + i, i > fin - 12 ? 48 : 24 * 30, () => json(`${A}/shows?page=${i}`).catch(e => { if (e.code === 404) return []; throw e; }).then(l => l.filter(s => s.image && s.weight >= 40 && ['Scripted', 'Animation'].includes(s.type) && LG.includes(s.language)).map(s => ({ ...court(s), g: s.genres || [] })))).catch(() => null);
+      const lire1 = i => garde('index4:' + i, i > fin - 12 ? 48 : 24 * 30, () => json(`${A}/shows?page=${i}`).catch(e => { if (e.code === 404) return []; throw e; }).then(l => l.filter(s => s.image && s.weight >= 40 && ['Scripted', 'Animation'].includes(s.type) && LG.includes(s.language)).map(s => ({ ...court(s), g: s.genres || [] })))).catch(() => null);
       const r = await Promise.all(pages.map(lire1)); // TVmaze limite les demandes : on repasse une fois sur celles qui ont échoué
       if (r.some(x => !x)) { await new Promise(o => setTimeout(o, 4000)); for (let k = 0; k < r.length; k++) r[k] ||= await lire1(pages[k]); }
       if (pages.length && r.every(x => !x)) throw Error('catalogue indisponible');
       return { l: uniq(r.filter(Boolean).flat()).filter(x => x.kind === type && (!g || g.maze.some(k => x.g.includes(k)))).sort((a, b) => b.poids - a.poids), fin: (n + 1) * 8 >= ordre.length };
     },
+    // Une page de l'index (250 séries), gardée un mois
+    page: i => garde('index4:' + i, 24 * 30, () => json(`${A}/shows?page=${i}`).then(l => l.filter(s => s.image && s.weight >= 40 && ['Scripted', 'Animation'].includes(s.type) && ['English', 'French', 'Japanese', 'Korean', 'Spanish', 'Italian', 'German'].includes(s.language)).map(s => ({ ...court(s), g: s.genres || [] })))),
     async personne(id) {
       const p = await json(`${A}/people/${id.slice(1)}?embed[]=castcredits&embed[]=crewcredits&embed[]=guestcastcredits`), x = p._embedded || {}, m = new Map();
       const J = [[/Music|Composer|Theme/, 'musique'], [/Director$/, 'real'], [/Creator|Developer/, 'creation'], [/Writer|Story|Script|Screenplay/, 'scen'], [/Producer|Showrunner/, 'prod']];
@@ -71,7 +73,7 @@ const Tmdb = (() => {
   }
   const kind = (x, tv) => { const g = x.genre_ids || (x.genres || []).map(y => y.id); return g.includes(16) ? (x.original_language === 'ja' ? 'anime' : 'animation') : tv ? 'serie' : 'film'; };
   const adulte = x => x.adult === true || ((x.genre_ids || (x.genres || []).map(y => y.id)).includes(16) && /hentai|ecchi|érotique|erotic|pervers|\blewd|lubrique|libido/i.test(x.overview || ''));
-  const court = (x, tv) => ({ ...(adulte(x) ? { ad: true } : {}), id: (tv ? 't' : 'f') + x.id, kind: kind(x, tv), tv, t: tv ? x.name : x.title, poster: im(x.poster_path, 'w342'), annee: ((tv ? x.first_air_date : x.release_date) || '').slice(0, 4), poids: x.popularity || 0 });
+  const court = (x, tv) => ({ ...(adulte(x) ? { ad: true } : {}), id: (tv ? 't' : 'f') + x.id, kind: kind(x, tv), tv, t: tv ? x.name : x.title, poster: im(x.poster_path, 'w342'), annee: ((tv ? x.first_air_date : x.release_date) || '').slice(0, 4), poids: x.popularity || 0, gz: x.genre_ids || (x.genres || []).map(g => g.id), o: (tv ? x.original_name : x.original_title) || '', lg: ({ ja: 'jp', ko: 'kr', fr: 'fr', es: 'es', it: 'it', de: 'de' })[x.original_language] || '' });
   function equipe(crew, crea) {
     const J = { Director: 'Réalisation', 'Series Director': 'Réalisation', 'Original Music Composer': 'Musique', Music: 'Musique', Screenplay: 'Scénario', Writer: 'Scénario' }, r = (crea || []).map(p => ({ n: p.name, job: 'Création', img: im(p.profile_path, 'w185'), id: 't' + p.id })), n = {};
     for (const p of crew || []) for (const j of new Set((p.jobs ? p.jobs.map(y => y.job) : [p.job]).map(y => J[y]).filter(Boolean))) {
@@ -122,6 +124,12 @@ const Tmdb = (() => {
       const dessin = type === 'anime' || type === 'animation', q = async (tv, gg) => (await get(tv ? '/discover/tv' : '/discover/movie', { sort_by: 'popularity.desc', page: n + 1, ...([dessin && 16, gg].filter(Boolean).length ? { with_genres: [dessin && 16, gg].filter(Boolean).join(',') } : {}), ...(type === 'anime' ? { with_original_language: 'ja' } : {}) })).results.filter(x => !(x.genre_ids || []).some(i => [10763, 10764, 10766, 10767].includes(i))).map(x => ({ ...court(x, tv), p: x.popularity || 0 }));
       const r = await Promise.all([type !== 'film' && (!g || g.tv) ? q(true, g && g.tv) : [], type !== 'serie' && (!g || g.film) ? q(false, g && g.film) : []]);
       return { l: r.flat().filter(x => x.kind === type && x.poster).sort((a, b) => b.p - a.p), fin: !r.flat().length || n > 30 };
+    },
+    // Titres bien notés dans ces genres, d'une durée maximale donnée
+    async decouvre(tv, g, T) {
+      const N = tv ? { ac: 10759, av: 10759, co: 35, dr: 18, po: 80, sf: 10765, fa: 10765, my: 9648, fm: 10751, hi: 10768, we: 37 } : { ac: 28, av: 12, co: 35, dr: 18, po: 80, sf: 878, fa: 14, ho: 27, th: 53, my: 9648, ro: 10749, fm: 10751, hi: 36, mu: 10402, we: 37 }, ids = [...new Set(g.map(x => N[x]).filter(Boolean))];
+      const r = await Promise.all([1, 2].map(page => get(tv ? '/discover/tv' : '/discover/movie', { page, sort_by: 'popularity.desc', 'vote_average.gte': 6.8, 'vote_count.gte': tv ? 200 : 600, 'with_runtime.lte': T + 5, 'with_runtime.gte': tv ? 5 : Math.round(Math.min(T, 150) * .55), ...(ids.length ? { with_genres: ids.join('|') } : {}) })));
+      return liste({ results: r.flatMap(x => x.results).filter(x => !(x.genre_ids || []).some(i => [10763, 10764, 10766, 10767].includes(i))) }, tv).map(x => ({ ...x, mn: 0, max: T }));
     },
     async personne(id) {
       const p = await get('/person/' + id.slice(1), { append_to_response: 'combined_credits,external_ids' }), c = p.combined_credits || {}, v = new Map();
@@ -183,11 +191,25 @@ const Wiki = (() => {
     b.forEach(x => { const y = k.get(norm(x.t) + x.tv) || k.get(norm(x.t2) + x.tv); if (y) { x.c.forEach(c => { if (!y.c.some(z => z.c === c.c)) y.c.push(c); }); y.poids = Math.max(y.poids, x.poids); y.annee ||= x.annee; } else r.push(x); });
     return r;
   }
-  return { personne, bio, fusion };
+  // Films sans clé TMDB : numéro, puis fiche simple, tirés de Wikidata et Wikipédia
+  const val = (e, p) => ((e.claims || {})[p] || []).map(c => c.mainsnak.datavalue && c.mainsnak.datavalue.value).filter(Boolean), an = e => val(e, 'P577').map(v => +v.time.slice(1, 5)), nomDe = e => { const L = e.labels || {}; return (L.fr || L.en || {}).value || ''; };
+  const entites = (ids, props) => json(W + `action=wbgetentities&props=${props}&languages=fr|en&sitefilter=frwiki&ids=` + ids.join('|')).then(r => r.entities);
+  async function idFilm(x) {
+    const l = (await json(W + 'action=query&list=search&srprop=&srlimit=6&srsearch=' + encodeURIComponent(`${x.o || x.t} haswbstatement:P4947`))).query.search.map(y => y.title); if (!l.length) return '';
+    const e = await entites(l, 'claims|labels'), ok = l.map(q => e[q]).filter(y => y && an(y).some(a => Math.abs(a - x.an) < 2)), nm = [norm(x.t), norm(x.o)], b = ok.find(y => Object.values(y.labels || {}).some(z => nm.includes(norm(z.value)))) || (ok.length === 1 ? ok[0] : null), n = b && val(b, 'P4947')[0]; return /^\d+$/.test(n || '') ? 'f' + n : '';
+  }
+  async function film(id) {
+    const s = (await json(W + 'action=query&list=search&srprop=&srlimit=1&srsearch=' + encodeURIComponent('haswbstatement:P4947=' + id.slice(1)))).query.search[0]; if (!s) throw Error('film absent');
+    const e = (await entites([s.title], 'claims|labels|sitelinks'))[s.title], dates = val(e, 'P577').map(v => v.time.slice(1, 11)).filter(d => !/-00/.test(d)).sort(), mn = val(e, 'P2047')[0], eq = [['P57', 'Réalisation'], ['P86', 'Musique'], ['P58', 'Scénario']].flatMap(([p, job]) => val(e, p).slice(0, 3).map(v => ({ q: v.id, job })));
+    const nm = eq.length ? await entites([...new Set(eq.map(x => x.q))], 'labels') : {}, vo = await chargerV().then(() => VIV.id.get(id) || connu({ t: nomDe(e), o: '', an: Math.min(...an(e)), k: 'film', tv: false })).catch(() => null), lg = (val(e, 'P364')[0] || {}).id;
+    return { id, kind: vo ? vo.k : 'film', tv: false, t: vo ? vo.t : nomDe(e), ot: '', poster: '', posterG: '', back: '', annee: String(Math.min(...an(e)) || (vo && vo.an) || '').replace('Infinity', ''), date: dates[0] || '', genres: vo ? vo.g.map(g => NG[g]) : [], resume: '', duree: vo ? vo.mn : mn ? Math.round(+mn.amount) || 0 : 0, fini: true, statut: '', chaine: '', langue: lg === 'Q150' ? 'fr' : lg === 'Q5287' ? 'ja' : '', imdb: val(e, 'P345')[0] || '', wd: s.title, eps: [], cast: [], equipe: eq.map(x => ({ n: nomDe(nm[x.q] || {}), job: x.job, img: '', id: '' })).filter(x => x.n), libre: true };
+  }
+  return { personne, bio, fusion, idFilm, film };
 })();
 
-const src = id => id[0] === 'z' ? Maze : Tmdb;
+const Libre = { fiche: id => Wiki.film(id) };
+const src = id => id[0] === 'z' ? Maze : id[0] === 'f' && !tmdbOk() ? Libre : Tmdb;
 const propre = l => regl.adultes ? l : l.filter(x => !x.ad);
 const catalogue = () => tmdbOk() ? Tmdb : Maze;
-const ficheDe = (id, h = 12) => garde('fiche2:' + id, h, () => src(id).fiche(id));
+const ficheDe = (id, h = 12) => garde('fiche2:' + id + (id[0] === 'f' && !tmdbOk() ? 'L' : ''), h, () => src(id).fiche(id));
 const voixDe = f => garde('voix5:' + f.id + (tmdbOk() ? 'k' : ''), 24 * 14, () => VF.pour(f));

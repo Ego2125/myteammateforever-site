@@ -284,3 +284,14 @@ mark{background:#ffffff24;color:#fff;border-radius:4px;padding:1px 4px}
 .tuc .ex p{font-size:16px;color:#fff}.tuc .ex img{animation:none;margin:0}.tuc .ex .avi{margin:auto}
 .cpro{background:linear-gradient(180deg,var(--cp) 0 76px,var(--haut) 76px)}.cph b{color:#072d37}
 .car{align-items:flex-start}.ex .avis header div{text-align:left}
+/* goûts */
+.gc>button{position:relative}.gc .pt1{display:none}.gc [aria-pressed=true] .pt1{display:grid;width:32px;height:32px}.gc [aria-pressed=true] .aff{outline:4px solid var(--acc);outline-offset:-1px}
+#gch{padding-bottom:20px}#bch{position:sticky;bottom:0;z-index:4;margin-bottom:calc(-1*(var(--nav) + var(--bas) + 24px));padding:12px 16px calc(14px + var(--bas));background:var(--creux);display:flex;align-items:center;gap:14px}#bch .btn{flex:1}
+.pch{display:flex;align-items:center;gap:5px;flex:none}.pch i{width:11px;height:11px;border-radius:50%;background:#ffffff33}.pch .on{background:var(--acc)}.pch span{margin-left:6px;font-weight:600}
+.rai{color:var(--acc);font-weight:500;max-width:330px;text-wrap:balance;margin-top:4px}
+.tri3{display:flex;padding:8px 8px 0}.tri3 button{flex:1;min-height:52px;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:500;color:var(--doux)}.tri3 svg{width:20px;height:20px}
+.bg{padding:0 16px;display:grid;gap:12px}.bg>div{display:grid;grid-template-columns:130px 1fr;align-items:center;gap:12px;font-weight:500}.bg .jauge{height:10px;border-radius:5px;margin:0}.bg .jauge i{border-radius:5px}
+.thm{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px}.thm span{padding:8px 13px;border-radius:12px;background:var(--haut);font-weight:500;font-size:15px}
+.voix:disabled{opacity:1}#pourtoi:empty{display:none}
+.vig .aff .nu{margin-top:0;display:flex}.idee .aff>.nu{font-size:28px;padding:18px}
+.tri3{padding:8px 10px 0;justify-content:space-between}.tri3 button{flex:0 1 auto;padding:0 6px;white-space:nowrap}.soust+.bloc{margin-top:22px!important}

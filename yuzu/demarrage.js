@@ -4,7 +4,7 @@ async function relais() {
   if (regl.cle) return;
   let r; try { r = await json(SERVEUR.url + '/functions/v1/generique-tmdb/etat'); } catch { return; }
   if (!!r.pret === regl.serveur) return;
-  await regler('serveur', !!r.pret); ficheAct = persAct = resAct = null; qAct = ''; if (route()[0] !== 'fiche' && route()[0] !== 'quiz') rendreDoux();
+  await regler('serveur', !!r.pret); VIV = PRO = soirX = null; if (r.pret) for (const m of lib.values()) if (m.id[0] === 'f' && !m.poster) m.maj = 0; ficheAct = persAct = resAct = null; qAct = ''; if (route()[0] !== 'fiche' && route()[0] !== 'quiz') rendreDoux();
   if (r.pret && [...lib.values()].some(m => m.id[0] === 'z')) { const x = await migrer((i, n) => toast(`Passage de ta liste en français : ${i}/${n}`)); if (x.ok) { toast(`${pl(x.ok, 'série passée', 'séries passées')} en français`); if (route()[0] !== 'fiche') rendre(true); } }
 }
 (async () => {

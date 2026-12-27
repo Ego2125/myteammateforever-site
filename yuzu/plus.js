@@ -1,27 +1,14 @@
 'use strict';
 /* ---------- Que regarder ce soir ? ---------- */
-const TEMPS = [[30, '30 min'], [60, '1 h'], [120, '2 h'], [240, 'Toute la soirée']];
 const dureeEp = (m, x) => x.r || m.duree || (m.kind === 'serie' ? 45 : 24);
 const enTemps = n => n < 60 ? n + ' min' : Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + String(n % 60).padStart(2, '0') : '');
-let soirAct = null, soirType = 'tout'; const soirVus = new Set();
 function idees(T) { // titres de la liste qui tiennent dans le temps choisi
-  return suivis().filter(m => !m.pause && (soirType === 'tout' || m.kind === soirType)).map(m => {
+  return suivis().filter(m => !m.pause && typeOk({ tv: m.tv, k: m.kind })).map(m => {
     if (!m.tv) { const d = m.duree || 110; return !m.vu.film && m.date && m.date <= auj() && d <= T ? { m, mn: d, sur: !!m.duree, poids: 2 } : null; }
     const s = etat(m), i = s.p ? m.eps.indexOf(s.p) : -1; if (i < 0 || !sorti(s.p)) return null;
     let mn = 0; const l = []; for (const x of m.eps.slice(i)) { if (m.vu[cEp(x)] || !sorti(x)) continue; const d = dureeEp(m, x); if (mn + d > T + 5 || l.length >= 6) break; mn += d; l.push(x); }
     return l.length ? { m, mn, l, sur: l.every(x => x.r || m.duree), poids: s.cat === 'encours' ? 3 : 1.5, debut: !s.v } : null;
   }).filter(Boolean);
-}
-function tirer() {
-  const l = idees(regl.soir); let r = l.filter(x => !soirVus.has(x.m.id)); if (!r.length && l.length) { const der = soirAct && soirAct.m.id; soirVus.clear(); r = l.filter(x => x.m.id !== der); if (!r.length) r = l; }
-  let h = Math.random() * r.reduce((s, x) => s + x.poids, 0); soirAct = r.find(x => (h -= x.poids) <= 0) || r[0] || null; if (soirAct) soirVus.add(soirAct.m.id); return l.length;
-}
-function soir() {
-  const n = idees(regl.soir), x = soirAct && n.find(y => y.m.id === soirAct.m.id); if (!x) tirer(); else soirAct = x;
-  const a = soirAct, m = a && a.m, types = TYPES.filter(([k]) => k === 'tout' || suivis().some(y => y.kind === k));
-  vue.innerHTML = `<header class="barre" style="justify-content:flex-start;gap:6px;padding-left:6px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1>Que regarder ce soir ?</h1></header><p class="soust">J’ai devant moi</p>${puces(TEMPS.map(([k, t]) => [String(k), t]), String(regl.soir), 'temps')}${types.length > 2 ? puces(types, soirType, 'soirtype') : ''}`
-    + (a ? `<div class="idee"><button class="aff" data-a="fiche" data-id="${m.id}" aria-label="${esc(m.t)}">${affiche({ ...m, poster: m.posterG || m.poster }).replace(/^<span class="aff">|<\/span>$/g, '')}</button><h2>${esc(m.t)}</h2><p>${m.tv ? (a.l.length > 1 ? `${a.l.length} épisodes, ${abrege(a.l[0])} à ${abrege(a.l[a.l.length - 1])}` : `${abrege(a.l[0])}${a.l[0].t ? ' · ' + esc(a.l[0].t) : ''}`) : 'Film' + (m.annee ? ' · ' + m.annee : '')}</p><p class="doux">${a.sur ? '' : 'Environ '}${enTemps(a.mn)}${m.tv ? a.debut ? ', à commencer' : ', là où tu en es' : ''}</p></div><div class="duobtn" style="padding:18px 16px 0">${n.length > 1 ? `<button class="btn" data-a="autre">${ic('de')}Un autre</button>` : ''}<button class="btn plein" data-a="fiche" data-id="${m.id}">C’est parti</button></div>`
-      : `<div class="vide">${yuzu('dort')}<p>${suivis().length ? 'Rien dans ta liste ne tient dans ce temps-là. Essaie plus long, ou ajoute des titres à voir.' : 'Ajoute d’abord quelques titres à ta liste, et Yuzu choisira pour toi.'}</p><button class="btn" data-a="va" data-h="explorer">Explorer</button></div>`);
 }
 
 /* ---------- Badges ---------- */
@@ -81,8 +68,6 @@ const commence = x => { const m = lib.get(x.id); return !!m && Object.keys(m.vu)
 function trierCat(l) { const an = x => +x.annee || 0, l1 = propre(l), r = regl.nonvus ? l1.filter(x => !commence(x)) : l1; return regl.tricat === 'pop' ? r : [...r].sort((a, b) => regl.tricat === 'az' ? a.t.localeCompare(b.t, 'fr') : !an(a) - !an(b) || (regl.tricat === 'recent' ? an(b) - an(a) : an(a) - an(b))); }
 
 Object.assign(A, {
-  temps: async d => { soirAct = null; soirVus.clear(); await regler('soir', +d.v); rendre(true); }, soirtype: d => { soirType = d.v; soirAct = null; soirVus.clear(); rendre(true); },
-  autre: () => { tirer(); rendre(true); },
   badge: d => { const b = tousBadges.find(x => x[0] === d.id), v = mesures()[b[2]] || 0, ok = v >= b[3], q = regl.badges && regl.badges[b[0]]; feuille(`<div class="fete">${ok ? yuzu('content', 120) : ''}<h2>${esc(b[1])}</h2><p class="doux">${esc(b[4])}</p><p>${ok ? (q > 1 ? 'Gagné le ' + dateFr(jourDe(new Date(q))) : 'Gagné') : `Tu en es à ${v.toLocaleString('fr-FR')} sur ${b[3].toLocaleString('fr-FR')}`}</p></div>${ok ? `<button class="btn plein" data-a="partagebadge" data-id="${b[0]}">${ic('envoi')}Partager</button>` : ''}<button class="btn" data-a="fermer">Fermer</button>`); },
   vueagenda: async d => { await regler('agenda', d.v); rendre(true); }, jourc: d => { jourC = d.v; rendre(true); },
   moisc: d => { const [a, m] = moisC.split('-').map(Number), n = new Date(a, m - 1 + +d.v, 1); moisC = jourDe(n).slice(0, 7); jourC = auj().startsWith(moisC) ? auj() : ''; rendre(true); },

@@ -48,14 +48,14 @@ function accueil() {
   const { l, cours } = tris(), majB = nouvelle ? `<div style="padding:6px 16px 12px"><a class="btn plein large" style="text-decoration:none" href="${SITE}telecharger-yuzu/">Installer la version ${esc(nouvelle)}</a></div>` : '';
   const tetier = `<header class="barre marque">${btnMenu()}<img src="yuzu-nom.svg" alt="Yuzu" width="129" height="48">${regl.compte ? `<button class="rond clo" data-a="va" data-h="echos" aria-label="Nouvelles">${ic('cloche')}<i id="pastille" ${nbEchos() ? '' : 'hidden'}></i></button>` : ''}<button class="rond" data-a="va" data-h="profil" aria-label="Mon profil">${avatar(regl.compte || { avatar: 'yuzu', couleur: 2 }, 'puceA')}</button></header><h1 class="cache">Accueil</h1>` + majB;
   if (!l.length) {
-    vue.innerHTML = tetier + `<div class="vide" style="padding-top:10px"><p>Ajoute une série ou un animé que tu regardes en ce moment. L’appli retient où tu en es et te prévient quand un épisode sort.</p><button class="btn plein" data-a="va" data-h="explorer">${ic('loupe')}Chercher un titre</button></div>` + fil() + `<div id="rangs"><div class="att">Chargement des séries du moment</div></div>`;
-    lancerFil(); remplirRangs(); return;
+    vue.innerHTML = tetier + `<div class="vide" style="padding-top:10px"><p>Ajoute une série ou un animé que tu regardes en ce moment. L’appli retient où tu en es et te prévient quand un épisode sort.</p><button class="btn plein" data-a="va" data-h="explorer">${ic('loupe')}Chercher un titre</button></div>` + accG() + fil() + `<div id="rangs"><div class="att">Chargement des séries du moment</div></div>`;
+    lancerFil(); remplirRangs(); remplirPourToi(); return;
   }
   vue.innerHTML = tetier + (cours.length ? `<div class="courte">` + carteUne(cours[0]) + '</div>' : `<p class="vide" style="padding-top:12px;padding-bottom:0">Tu es à jour sur toutes tes séries en cours.</p>`)
-    + `<div class="rangB"><button class="btn" data-a="va" data-h="soir">${ic('de')}Que regarder ce soir ?</button><button class="btn" data-a="va" data-h="avoir">À voir</button></div>`
+    + `<div class="rangB"><button class="btn" data-a="va" data-h="soir">${ic('de')}Que regarder ?</button><button class="btn" data-a="va" data-h="avoir">À voir</button></div>`
     + (cours.length > 1 ? `<section class="bloc"><header><h2>À reprendre aussi</h2><button class="doux" style="min-height:40px" data-a="va" data-h="avoir">Tout voir</button></header><div class="rang">${cours.slice(1, 13).map(m => vignette(m).replace(/<span>([^<]*)<\/span><\/button>$/, (_, t) => `<span class="t">${t}</span><span class="doux pt p2">${abrege(prochain(m))}</span></button>`).replace(/<span class="pt1">.*?<\/svg><\/span>/, '')).join('')}</div></section>` : '')
-    + fil();
-  lancerFil();
+    + accG() + fil();
+  lancerFil(); remplirPourToi();
 }
 function aVoir() {
   const { cours, avoir, bientot } = tris(); vue.innerHTML = entete('À voir') + (cours.length ? `<section class="bloc" style="margin-top:6px"><header><h2>À reprendre</h2></header>${cours.map(ligneSerie).join('')}</section>` : '') + rang('Séries à commencer', avoir.filter(m => m.tv)) + rang('Films à voir', avoir.filter(m => !m.tv))
@@ -96,7 +96,7 @@ async function remplirRangs() {
     const f = route()[0] === 'explorer' ? garderType : () => true;
     const dern = tmdbOk() && suivis().filter(m => m.touche && m.id[0] !== 'z').sort((a, b) => b.touche - a.touche)[0], sf = dern && await ficheDe(dern.id, 24 * 7).catch(() => null);
     const pour = sf ? rang('Parce que tu as regardé ' + dern.t, propre(sf.similaires || []).filter(x => !lib.has(x.id)).filter(f)) : '';
-    const r = pour + (await garde('vitrine3:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine())).map(([t, l]) => rang(t, propre(l).filter(f))).join('');
+    const r = pour + (await garde('vitrine4:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine())).map(([t, l]) => rang(t, propre(l).filter(f))).join('');
     h = r + sansFilms() || `<p class="vide">Rien dans cette catégorie pour l’instant.</p>`;
   } catch { h = `<div class="vide"><p>Impossible de charger le catalogue. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>`; }
   if (n === jeton && !qAct && $('#rangs')) $('#rangs').innerHTML = h;
@@ -127,7 +127,7 @@ function volet() {
   if (!voletOuvert && r[0] === 'cat') voletOuvert = r[1];
   const n = {}; suivis().forEach(m => { const c = etat(m).cat; n[c] = (n[c] || 0) + 1; }); n.fav = [...lib.values()].filter(m => m.fav).length;
   $('#volet').innerHTML = `<div class="vt"><img src="yuzu-nom.svg" alt="Yuzu" width="118" height="44"><button class="rond" data-a="fermer" aria-label="Fermer le menu">${ic('x')}</button></div>
-  <div style="padding-top:14px">${lien('soir', 'Que regarder ce soir ?', 'de')}${lien('avoir', 'À voir', 'oeil')}${lien('quiz', 'Quiz', 'quiz')}${lien('palmares', 'Classement des duels', 'coupe')}${lien('duels', 'Duels libres', 'duel')}${lien('tournoi', 'Tournoi de la semaine', 'range')}</div><h2 style="padding-top:12px">Catégories</h2>${CATEG.map(([k, t]) => `<button class="vl vc" data-a="deroule" data-v="${k}" aria-expanded="${voletOuvert === k}">${t}${ic('bas')}</button>${voletOuvert === k ? `<div class="vg">${lien('cat/' + k, 'Tout voir')}${genresDe(k).map(g => lien(`cat/${k}/${g.id}`, g.n)).join('')}</div>` : ''}`).join('')}
+  <div style="padding-top:14px">${lien('soir', 'Que regarder ?', 'de')}${lien('gouts', 'Mes goûts', 'et')}${lien('avoir', 'À voir', 'oeil')}${lien('quiz', 'Quiz', 'quiz')}${lien('palmares', 'Classement des duels', 'coupe')}${lien('duels', 'Duels libres', 'duel')}${lien('tournoi', 'Tournoi de la semaine', 'range')}</div><h2 style="padding-top:12px">Catégories</h2>${CATEG.map(([k, t]) => `<button class="vl vc" data-a="deroule" data-v="${k}" aria-expanded="${voletOuvert === k}">${t}${ic('bas')}</button>${voletOuvert === k ? `<div class="vg">${lien('cat/' + k, 'Tout voir')}${genresDe(k).map(g => lien(`cat/${k}/${g.id}`, g.n)).join('')}</div>` : ''}`).join('')}
   <h2>Ma liste</h2>${[['encours', 'lire'], ['avoir', 'plus'], ['fav', 'coeur'], ['fini', 'ok']].map(([c, i]) => `<button class="vl" data-a="maliste" data-v="${c}">${ic(i)}${CAT[c]}${n[c] ? `<small>${n[c]}</small>` : ''}</button>`).join('')}${lien('bilan/' + new Date().getFullYear(), 'Mon bilan', 'barres')}${lien('badges', 'Mes badges', 'med')}
   <h2>Yuzu</h2>${lien('profil', 'Mon profil', 'amis')}${lien('reglages', 'Réglages', 'roue')}`;
 }
@@ -215,7 +215,7 @@ function ongletEps() {
 }
 const estVF = f => /^(fr|french)$/i.test(f.langue);
 function ongletCast() {
-  const f = ficheAct, eq = f.equipe.length ? `<section class="bloc"><header><h2>Derrière la caméra</h2></header><div class="equipe">${f.equipe.map(p => `<button class="voix" data-a="pers" data-id="${p.id}">${tete(p.n, p.img)}<span>${esc(p.n)}<small>${p.job}</small></span></button>`).join('')}</div></section>` : '';
+  const f = ficheAct, eq = f.equipe.length ? `<section class="bloc"><header><h2>Derrière la caméra</h2></header><div class="equipe">${f.equipe.map(p => `<button class="voix" ${p.id ? '' : 'disabled'} data-a="pers" data-id="${p.id}">${tete(p.n, p.img)}<span>${esc(p.n)}<small>${p.job}</small></span></button>`).join('')}</div></section>` : '';
   if (f.partiel) return '<p class="vide">Le casting s’affichera dès que tu seras reconnecté.</p>';
   if (!voixAct) return eq + '<div class="att">Recherche des voix françaises</div>';
   const l = voixAct.lignes; if (!l.length) return eq + '<p class="vide">Le casting de ce titre n’est pas encore renseigné.</p>';
@@ -240,11 +240,12 @@ const blocBande = f => f.partiel ? '' : `<div style="padding:18px 16px 0"><a cla
 // Sans TMDB : titres du catalogue déjà chargé qui partagent le plus de genres
 async function proches(f) {
   if (f.similaires) return ['Dans le même esprit', propre(f.similaires)];
+  await chargerV(); const e = connu({ t: f.t, o: f.ot, an: +f.annee || 0, k: f.kind, tv: f.tv, id: f.id }); if (e && e.th.length) { const v = vec(e), nv = norme(v); return ['Dans le même esprit', VIV.l.filter(x => x !== e && x.th.length).map(x => ({ x, s: cosinus(v, vec(x), nv) })).sort((a, b) => b.s - a.s).slice(0, 12).map(y => ({ ent: y.x }))]; }
   const l = await garde('genres', 24 * 7, async () => (await json('https://api.tvmaze.com/shows?page=0')).filter(s => s.image).map(s => ({ ...Maze.court(s), g: Maze.genres(s) })));
   const r = l.filter(x => x.id !== f.id && (x.kind === f.kind || f.kind === 'anime' && x.kind !== 'serie')).map(x => ({ x, n: x.g.filter(g => f.genres.includes(g)).length })).filter(y => y.n >= Math.min(2, f.genres.length || 9)).sort((a, b) => b.n - a.n || b.x.poids - a.x.poids).slice(0, 15).map(y => y.x);
   return ['Dans le même genre', r];
 }
-async function chargerProches(f) { if (f.partiel) return; const [t, l] = await proches(f).catch(() => ['', []]); if (ficheAct === f && $('#proches')) $('#proches').innerHTML = rang(t, l); }
+async function chargerProches(f) { if (f.partiel) return; const [t, l] = await proches(f).catch(() => ['', []]); if (ficheAct === f && $('#proches')) { $('#proches').innerHTML = l[0] && l[0].ent ? `<section class="bloc"><header><h2>${esc(t)}</h2></header><div class="rang">${l.map(x => vigG(x.ent)).join('')}</div></section>` : rang(t, l); imagesG($('#proches')); } }
 
 /* ---------- Listes perso et bilan ---------- */
 const colle = l => `<span class="colle">${[0, 1, 2].map(i => l.t[i] ? `<span class="aff">${affiche(l.t[i]).replace(/^<span class="aff">|<\/span>$/g, '')}</span>` : '<span class="aff"></span>').join('')}</span>`;
@@ -443,7 +444,7 @@ const A = {
     const c = $('#cle').value.trim(); if (!c) return toast('Colle d’abord ta clé');
     toast('Vérification de la clé');
     try { await Tmdb.essai(c); } catch (e) { return toast(e.code === 401 ? 'Cette clé est refusée par TMDB. Vérifie la copie.' : 'TMDB ne répond pas. Réessaie dans un instant.'); }
-    await regler('cle', c); qAct = ''; resAct = null; ficheAct = null; rendre();
+    await regler('cle', c); VIV = PRO = soirX = null; for (const m of lib.values()) if (m.id[0] === 'f' && !m.poster) m.maj = 0; rafraichir(); qAct = ''; resAct = null; ficheAct = null; rendre();
     const r = await migrer((i, n) => toast(`Passage de ta liste en français : ${i}/${n}`)); toast(r.total ? `Clé active. ${r.ok} ${r.ok > 1 ? 'séries passées' : 'série passée'} en français.` : 'Clé active, les films sont là');
   },
   otercle: () => { regler('cle', ''); ficheAct = null; resAct = null; qAct = ''; rendre(); },
@@ -464,9 +465,9 @@ async function reprendreCopie(d, fusion) {
   if (Array.isArray(d.listes)) { d.listes.filter(x => x && /^\w+$/.test(x.id) && Array.isArray(x.t)).forEach(x => { const y = { id: x.id, n: String(x.n).slice(0, 40), t: x.t.filter(c => c && /^[ztf]\d+$/.test(c.id) && KIND[c.kind]).map(carte) }, i = regl.listes.findIndex(z => z.id === y.id); i < 0 ? regl.listes.push(y) : regl.listes[i] = y; }); await sauveListes(); }
   const co = d.compte; if (!regl.compte && co && /^[0-9a-f-]{36}$/.test(co.id) && typeof co.secret === 'string') await regler('compte', { id: co.id, secret: co.secret, pseudo: String(co.pseudo || ''), code: String(co.code || ''), couleur: +co.couleur || 0, montre: !!co.montre, liste: !!co.liste, avatar: AVA.includes(co.avatar) ? co.avatar : '' });
   if (Array.isArray(d.abos)) await regler('abos', [...new Set([...regl.abos, ...d.abos.filter(Number.isInteger)])]);
-  fusionJeu(d.jeu); const pf = d.profil; if (pf && typeof pf === 'object') { if (!regl.top.length && Array.isArray(pf.top)) await regler('top', pf.top.filter(x => /^[ztf]\d+$/.test(x)).slice(0, 9)); if (Array.isArray(pf.dbl)) await regler('dbl', [...new Map([...regl.dbl, ...dblSur(pf.dbl)].map(x => [x.t, x])).values()].slice(0, 12)); if (!regl.vovf && ['vf', 'vo', 'deux'].includes(pf.vovf)) await regler('vovf', pf.vovf); } await nouveauxBadges(true); return l.length;
+  await reprendreGouts(d.gouts); fusionJeu(d.jeu); const pf = d.profil; if (pf && typeof pf === 'object') { if (!regl.top.length && Array.isArray(pf.top)) await regler('top', pf.top.filter(x => /^[ztf]\d+$/.test(x)).slice(0, 9)); if (Array.isArray(pf.dbl)) await regler('dbl', [...new Map([...regl.dbl, ...dblSur(pf.dbl)].map(x => [x.t, x])).values()].slice(0, 12)); if (!regl.vovf && ['vf', 'vo', 'deux'].includes(pf.vovf)) await regler('vovf', pf.vovf); } await nouveauxBadges(true); return l.length;
 }
-const contenuCopie = () => JSON.stringify({ app: 'generique', v: 1, date: new Date().toISOString(), titres: [...lib.values()], listes: regl.listes, abos: regl.abos, compte: regl.compte, jeu: regl.jeu, profil: { top: regl.top, dbl: regl.dbl, vovf: regl.vovf } });
+const contenuCopie = () => JSON.stringify({ app: 'generique', v: 1, date: new Date().toISOString(), titres: [...lib.values()], listes: regl.listes, gouts: regl.gouts, abos: regl.abos, compte: regl.compte, jeu: regl.jeu, profil: { top: regl.top, dbl: regl.dbl, vovf: regl.vovf } });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   Promise.resolve().then(() => A[b.dataset.a]({ ...b.dataset })).catch(() => toast('Ça n’a pas marché. Vérifie ta connexion et réessaie.'));
@@ -488,10 +489,10 @@ function rendre(garderPos) {
   const [r, id] = route(), cle = location.hash; if (r !== 'quiz' || (QZ && QZ.id !== id)) QZ = null; if (r !== 'quiz') DEF = null; jeton++; ferme(); if (!garderPos) $('#toast').hidden = true;
   if (!garderPos && ecranPrec !== cle) defil[ecranPrec] = window.scrollY;
   const y = garderPos ? window.scrollY : defil[cle] || 0; ecranPrec = cle;
-  if (NAV.some(n => n[0] === r)) tabAct = r; else tabAct = { cat: 'explorer', soir: 'accueil', avoir: 'accueil', quiz: 'accueil', duels: 'accueil', tournoi: 'accueil', echos: 'accueil', moderation: 'accueil', avis: 'accueil', palmares: 'accueil', profil: 'amis', badges: 'liste', bilan: 'liste' }[r] || tabAct;
-  $('#nav').innerHTML = NAV.map(([k, t, i]) => `<button data-a="va" data-h="${k}" ${k === tabAct ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('');
+  if (NAV.some(n => n[0] === r)) tabAct = r; else tabAct = { cat: 'explorer', soir: 'accueil', gouts: 'accueil', choix: 'accueil', avoir: 'accueil', quiz: 'accueil', duels: 'accueil', tournoi: 'accueil', echos: 'accueil', moderation: 'accueil', avis: 'accueil', palmares: 'accueil', profil: 'amis', badges: 'liste', bilan: 'liste' }[r] || tabAct;
+  $('#nav').hidden = r === 'choix'; $('#nav').innerHTML = NAV.map(([k, t, i]) => `<button data-a="va" data-h="${k}" ${k === tabAct ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('');
   const bonId = /^[ztf]\d+$/.test(id || '');
-  const p = r === 'amis' ? amis() : r === 'ami' && /^[0-9a-f-]{36}$/.test(id || '') ? ecranAmi(id) : r === 'commun' && /^[0-9a-f-]{36}$/.test(id || '') ? commun(id) : r === 'avis' && /^\d+$/.test(id || '') ? discussion(+id) : r === 'quiz' ? quiz(id) : r === 'cat' ? categorie(id, route()[2]) : r === 'perso' ? perso(id) : r === 'bilan' && /^20\d\d$/.test(id || '') ? ecranBilan(+id) : r === 'voix' && id ? comedien(decodeURIComponent(id)) : r === 'fiche' && bonId ? fiche(id) : r === 'pers' && bonId ? personne(id) : ({ agenda, explorer, liste, reglages, soir, badges, avoir: aVoir, duels, tournoi, echos, moderation, palmares, profil }[r] || accueil)();
+  const p = r === 'amis' ? amis() : r === 'ami' && /^[0-9a-f-]{36}$/.test(id || '') ? ecranAmi(id) : r === 'commun' && /^[0-9a-f-]{36}$/.test(id || '') ? commun(id) : r === 'avis' && /^\d+$/.test(id || '') ? discussion(+id) : r === 'quiz' ? quiz(id) : r === 'choix' ? ecranChoix(id) : r === 'cat' ? categorie(id, route()[2]) : r === 'perso' ? perso(id) : r === 'bilan' && /^20\d\d$/.test(id || '') ? ecranBilan(+id) : r === 'voix' && id ? comedien(decodeURIComponent(id)) : r === 'fiche' && bonId ? fiche(id) : r === 'pers' && bonId ? personne(id) : ({ agenda, explorer, liste, reglages, soir, gouts: ecranGouts, badges, avoir: aVoir, duels, tournoi, echos, moderation, palmares, profil }[r] || accueil)();
   window.scrollTo(0, y); if (p && p.then) p.then(() => ecranPrec === cle && window.scrollTo(0, y));
 }
 addEventListener('hashchange', () => rendre());

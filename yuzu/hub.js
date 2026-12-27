@@ -96,7 +96,7 @@ const fil = () => `<section id="hub"><header class="hubT"><h2>Le fil</h2></heade
 function dessinerFil() {
   const z = $('#fil'); if (!z) return; const sc = $('.car') ? $('.car').scrollLeft : 0; z.innerHTML = contenuFil(); imagesDuel(z); if ($('.car')) { $('.car').scrollLeft = sc; pointsCar(); } carteRecap();
   const v = z.querySelector('[data-voixj]'); if (v) garde('voixj:' + v.dataset.voixj, 24 * 30, () => visuel({ t: v.dataset.voixj, k: 'personne' })).then(r => { if (r.img && v.isConnected) v.innerHTML = img(r.img); }).catch(() => {});
-  if ($('#sorties') && lib.size) garde('vitrine3:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine()).then(l => { const s = $('#sorties'); if (s && l[0]) s.innerHTML = rang(l[0][0], propre(l[0][1]).slice(0, 12)); }).catch(() => {});
+  if ($('#sorties') && lib.size) garde('vitrine4:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine()).then(l => { const s = $('#sorties'); if (s && l[0]) s.innerHTML = rang(l[0][0], propre(l[0][1]).slice(0, 12)); }).catch(() => {});
 }
 async function lancerFil() { const n = jeton; await chargerHub(); if (n === jeton) dessinerFil(); await chargerFil(); if (n === jeton) dessinerFil(); }
 
