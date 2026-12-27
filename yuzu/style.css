@@ -262,3 +262,25 @@ mark{background:#ffffff24;color:#fff;border-radius:4px;padding:1px 4px}
 .etT{display:flex;gap:8px;margin-top:14px}.etT span{flex:1;text-align:center;padding:8px 0;border-radius:10px;background:var(--creux);color:var(--doux);font-weight:500}.etT .ici{background:#fff;color:#0b3b47}.etT .fait{background:var(--haut)}
 .mt{margin:0 16px 10px;border-radius:12px;background:var(--haut);overflow:hidden}.mt span{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;color:var(--doux)}.mt span+span{border-top:1px solid var(--trait)}.mt .g{color:#fff;font-weight:600}.mt b{font:700 19px/1.2 Affiche,sans-serif}
 #feuille .puce:not([aria-pressed=true]){background:var(--haut2)}
+/* carrousel, palmarès, profil */
+.car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 16px;scrollbar-width:none;position:relative}.car::-webkit-scrollbar{display:none}
+.car>.carteF{flex:0 0 min(86%,360px);margin:0;scroll-snap-align:center}.car .carteF h3{min-height:52px;display:flex;align-items:center}
+.ptsC{display:flex;justify-content:center;gap:7px;padding-top:12px}.ptsC i{width:7px;height:7px;border-radius:4px;background:#ffffff40;transition:width .2s}.ptsC .on{width:20px;background:var(--acc)}
+.coupeB{display:flex;align-items:center;gap:14px;margin:0 16px;padding:12px 14px;border-radius:16px;background:var(--creux);width:calc(100% - 32px)}.coupeB>span:nth-child(2){flex:1}.coupeB b{display:block;font:600 19px/1.15 Affiche,sans-serif}.coupeB .doux{display:block;font-size:15px}.coupeB>svg{transform:scaleX(-1);color:var(--doux)}
+.cpe{width:42px;height:42px;border-radius:50%;background:#ffd34e;color:#072d37;display:grid;place-items:center;flex:none}
+.uneT{padding:4px 16px 0}
+.chp{display:flex;gap:12px;padding:7px 0;border-top:1px solid var(--trait)}.chp span{width:104px;flex:none}.chp b{font-weight:600}
+.rgc{width:30px;height:30px;display:grid;place-items:center;font:700 20px Affiche,sans-serif;color:var(--doux);flex:none}.c1{color:#ffd34e}.c2{color:#d5e0e4}.c3{color:#e59a5f}
+.moisnav .rond:disabled{opacity:.3}
+.cpro{margin:0 16px;padding:16px;border-radius:20px;background:linear-gradient(180deg,color-mix(in srgb,var(--cp) 38%,var(--haut)) 0 76px,var(--haut) 76px);text-align:left}
+.cpa{width:96px;height:96px;font-size:36px;border:4px solid var(--haut);float:left;margin:12px 14px 6px 0}.cph{padding-top:16px;min-height:112px;display:flex;flex-direction:column}.cph b{font:700 30px/1.05 Affiche,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:44px;padding-top:6px}.cph span{padding-top:16px;color:#fff;font-weight:500;line-height:1.25}
+.cpro .xp{clear:both}.cps{display:flex;margin-top:16px;border-top:1px solid var(--trait);padding-top:12px}.cps span{flex:1;text-align:center;font-size:14px;color:var(--doux)}.cps b{display:block;font:700 24px/1.1 Affiche,sans-serif;color:#fff}
+.lienP{display:block;width:100%;margin-bottom:12px}
+.ava .avi{width:84%;height:84%;object-fit:contain;margin:auto;display:block}.ava{overflow:hidden}.puceA{width:36px;height:36px}
+.avs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0 4px}.avs button{position:relative;aspect-ratio:1;border-radius:50%;background:var(--haut2);border:3px solid transparent;display:grid;place-items:center}.avs img{width:88%;display:block}.avs [aria-pressed=true]{border-color:#fff}.avs :disabled img{opacity:.3}.avs small{position:absolute;inset:auto 0 28%;text-align:center;font-weight:600;font-size:12px}
+.pied{flex-wrap:wrap;gap:4px 18px}
+.tuc h1{font-size:30px}.tuc .tuy{margin-bottom:0}.ex{width:100%;background:var(--haut);border-radius:18px;padding:14px;margin-top:8px;font-size:16px}.ex .lig{padding:6px 0;text-align:left}.ex .lig .aff{width:44px}.ex .ep{padding:2px 0;text-align:left}.ex .role span{color:var(--doux);font-size:14px}
+.exv{max-width:250px;margin:auto}.exn{display:flex;align-items:center;gap:12px;background:#fff;color:#0b3b47;border-radius:14px;padding:12px;text-align:left}.exn>span{flex:1}.exn b,.exn span span{display:block}.exn img{animation:none;margin:0}
+.tuc .ex p{font-size:16px;color:#fff}.tuc .ex img{animation:none;margin:0}.tuc .ex .avi{margin:auto}
+.cpro{background:linear-gradient(180deg,var(--cp) 0 76px,var(--haut) 76px)}.cph b{color:#072d37}
+.car{align-items:flex-start}.ex .avis header div{text-align:left}

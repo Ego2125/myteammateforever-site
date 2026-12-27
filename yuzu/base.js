@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.11', CODE = 11, SITE = 'https://myteammateforever.com/';
+const VERSION = '0.12', CODE = 12, SITE = 'https://myteammateforever.com/';
 // Outils communs : stockage, réseau, dates, échappement
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -52,7 +52,7 @@ async function garde(cle, heures, f) {
   try { const d = await f(); ecrire('cache', cle, { ts: Date.now(), d }).catch(() => {}); return d; }
   catch (e) { if (v) return v.d; throw e; }
 }
-const regl = { accent: 'corail', cle: '', heure: '19:00', filtre: 'tout', vue: 'encours', abos: [], listes: [], bloc: false, serveur: false, compte: null, spoils: false, copie: null, soir: 60, badges: null, agenda: 'liste', tricat: 'pop', nonvus: false, adultes: false, tuto: 0, jeu: null, popup: '', pop: true, echoVu: 0 };
+const regl = { accent: 'corail', cle: '', heure: '19:00', filtre: 'tout', vue: 'encours', abos: [], listes: [], bloc: false, serveur: false, compte: null, spoils: false, copie: null, soir: 60, badges: null, agenda: 'liste', tricat: 'pop', nonvus: false, adultes: false, tuto: 0, jeu: null, popup: '', pop: true, echoVu: 0, top: [], dbl: [], vovf: '' };
 const tmdbOk = () => !!(regl.cle || regl.serveur);
 const SERVEUR = { url: 'https://wpoxpnqkgpigsjlqmjvm.supabase.co', cle: 'sb_publishable_2Q2JNW3FhyrHR08YZI9JBQ_8DTXP0ns' }; // clé publique, faite pour être visible
 const regler = (k, v) => { regl[k] = v; return ecrire('regl', k, v); };

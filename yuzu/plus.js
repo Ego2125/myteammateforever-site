@@ -39,7 +39,7 @@ function mesures() { // les épisodes cochés à plusieurs d'un coup (rattrapage
   let suite = 0, mx = 0, p = ''; for (const c of Object.keys(j).sort()) { suite = p && Math.round((dateDe(c) - dateDe(p)) / 864e5) === 1 ? suite + 1 : 1; mx = Math.max(mx, suite); p = c; }
   const g = jeu(), th = {}; HUB.quiz.forEach(q => { th['th_' + q.id] = (g.qok[q.id] || []).length; });
   for (const k in g.qok) th['th_' + k] ??= g.qok[k].length;
-  return { ...th, xp: g.xp, quizs: g.quizs, parfaits: g.parfaits, qjn: g.qjn, dv: g.dv, vt: g.vt, votes: Object.keys(g.votes).length, ep: st.ep, fi: st.fi, h: st.h, finies, animes, nuit, jour: Math.max(0, ...Object.values(j)), we: Math.max(0, ...Object.values(we)), suite: mx, fav: [...lib.values()].filter(m => m.fav).length, listes: regl.listes.length, notes: [...lib.values()].filter(m => m.note).length };
+  return { ...th, xp: g.xp, quizs: g.quizs, parfaits: g.parfaits, qjn: g.qjn, dv: g.dv, vt: g.vt, votes: Object.keys(g.votes).length + g.vj, ep: st.ep, fi: st.fi, h: st.h, finies, animes, nuit, jour: Math.max(0, ...Object.values(j)), we: Math.max(0, ...Object.values(we)), suite: mx, fav: [...lib.values()].filter(m => m.fav).length, listes: regl.listes.length, notes: [...lib.values()].filter(m => m.note).length };
 }
 const BADGES = [
   ['Épisodes', [['ep1', 'Premier épisode', 'ep', 1, 'Coche ton premier épisode'], ['ep50', 'Bien lancé', 'ep', 50, '50 épisodes vus'], ['ep100', 'Centenaire', 'ep', 100, '100 épisodes vus'], ['ep500', 'Canapé préféré', 'ep', 500, '500 épisodes vus'], ['ep1000', 'Mille et une nuits', 'ep', 1000, '1 000 épisodes vus'], ['ep5000', 'Légende du canapé', 'ep', 5000, '5 000 épisodes vus']]],
