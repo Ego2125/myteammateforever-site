@@ -22,8 +22,9 @@ const humOk = e => !humeurX || humeurDe(e) >= .45;
 const SERV = [[8, 'Netflix', /^netflix/i, /^netflix$/i], [119, 'Prime Video', /prime video/i, /^(prime video|amazon prime)/i], [337, 'Disney+', /^disney/i, /^disney\+$/i], [1899, 'HBO Max', /^(hbo )?max\b|^hbo max/i, /^(hbo|hbo max|max)$/i], [350, 'Apple TV+', /^apple tv(\+| plus)/i, /^apple tv\+?$/i], [283, 'Crunchyroll', /^crunchyroll/i], [415, 'ADN', /^(adn|animation digital)/i], [381, 'Canal+', /^canal ?(\+|vod)?$/i], [531, 'Paramount+', /^paramount/i], [236, 'France.tv', /^france ?\.?tv/i], [234, 'Arte', /^arte/i]];
 const servOk = s => tmdbOk() || !!s[3], mesServ = () => SERV.filter(s => regl.abos.includes(s[0]) && servOk(s)), nomsServ = () => { const l = mesServ().map(s => s[1]); return l.length > 2 ? pl(l.length, 'abonnement') : l.join(' et '); };
 const filtreAbo = () => !!regl.soirAbo && (mesServ().length > 0 || (tmdbOk() && regl.abos.length > 0));
+// « Amazon Channel » est une option payante à part : elle ne compte pas
 function chezMoi(e) { // nom du service où le titre est inclus, '' sinon, undefined si on ne sait pas encore
-  if (tmdbOk()) { if (!e.ou) return undefined; const p = e.ou.find(x => regl.abos.includes(x.id) || (!/channel/i.test(x.n) && mesServ().some(s => s[2].test(x.n)))); // « Amazon Channel » est une option payante à part return p ? (SERV.find(s => s[2].test(p.n)) || [0, p.n])[1] : ''; }
+  if (tmdbOk()) { if (!e.ou) return undefined; const p = e.ou.find(x => regl.abos.includes(x.id) || (!/channel/i.test(x.n) && mesServ().some(s => s[2].test(x.n)))); return p ? (SERV.find(s => s[2].test(p.n)) || [0, p.n])[1] : ''; }
   const s = mesServ().find(s => e.ch && s[3].test(e.ch)); return s ? s[1] : '';
 }
 // Avec TMDB : demande où se regardent les titres les mieux placés
