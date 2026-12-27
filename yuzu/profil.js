@@ -3,17 +3,17 @@
 
 /* ---------- Carrousel ---------- */
 const resteJ = () => { if (!JOUR) return ''; const s = Math.max(0, JOUR.reste - (Date.now() - JOUR.ts) / 1000); return s >= 3600 ? `encore ${Math.floor(s / 3600)} h` : `encore ${Math.max(1, Math.floor(s / 60))} min`; };
-function carrousel() {
+function carrousel(court) {
   if (!JOUR) return VOTES ? '<p class="vide" style="padding-top:0">Les duels du jour ne se chargent pas. Vérifie ta connexion.</p>' : '<div class="att">Chargement des duels du jour</div>';
   if (JOUR.jour !== auj() && JOUR.reste - (Date.now() - JOUR.ts) / 1000 < 0) { hubTs = 0; }
-  const l = CATJ.map(([c, t]) => { const d = duelJour(c); return d ? carteDuel(d, `${t}, ${resteJ()}`) : ''; }).filter(Boolean), t = carteTournoi();
+  const l = CATJ.map(([c, t]) => { const d = duelJour(c); return d ? carteDuel(d, `${t}, ${resteJ()}`) : ''; }).filter(Boolean), t = court ? carteQuizC() : '';
   const c = [...l, ...(t ? [t] : [])]; return `<div class="carZ"><div class="car" tabindex="0" aria-label="Duels du jour">${c.join('')}</div><div class="ptsC" aria-hidden="true">${c.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div></div>`;
 }
 function pointsCar() { const z = $('.car'); if (!z) return; const maj = () => { const e = z.children, m = z.scrollLeft + z.clientWidth / 2; let k = 0; [...e].forEach((x, i) => { if (x.offsetLeft < m) k = i; }); document.querySelectorAll('.ptsC i').forEach((x, i) => x.classList.toggle('on', i === k)); }; z.addEventListener('scroll', maj, { passive: true }); maj(); }
 const gagnantD = (d, v) => v[0] === v[1] ? null : v[0] > v[1] ? d.a : d.b;
 function coupeHier() {
   const h = JOUR ? CATJ.map(([c]) => { const x = JOUR.hier[c], d = x && trouveDuel(x.id); return d && gagnantD(d, x.v); }).filter(Boolean) : [];
-  return `<button class="coupeB" data-a="va" data-h="palmares"><span class="cpe">${ic('coupe')}</span><span><b>${h.length ? 'Les gagnants d’hier' : 'Le classement'}</b><span class="doux">${h.length ? esc(h.map(x => x.t).join(', ')) : 'Les gagnants du jour arrivent ici à minuit'}</span></span>${ic('ret')}</button>`;
+  return h.length ? ['Les gagnants d’hier', esc(h.map(x => x.t).join(', '))] : ['Le classement', 'Les gagnants du jour arrivent ici à minuit'];
 }
 
 /* ---------- Palmarès ---------- */
@@ -47,7 +47,7 @@ async function palmares() {
 // En fin d'année, une carte dans le fil mène au récapitulatif
 async function carteRecap() {
   const z = $('#recapA'), d = new Date(), m = d.getMonth(), j = d.getDate(); if (!z || !(m === 11 && j >= 20 || m === 0 && j <= 15)) return; const an = d.getFullYear() - (m === 0 ? 1 : 0);
-  try { const l = await lirePal(`${an}-01-01`, `${an}-12-31`); if (new Set(l.map(x => x.j)).size >= 7 && z.isConnected) z.innerHTML = `<article class="carteF"><p class="cf">${ic('coupe')}Récap ${an}</p><h3>L’année des duels</h3><p class="doux">Les champions de la communauté et tes votes de l’année.</p><div class="duobtn"><button class="btn plein" data-a="voirrecap" data-v="${m === 0 ? 1 : 0}">Voir le récap</button></div></article>`; } catch {}
+  try { const l = await lirePal(`${an}-01-01`, `${an}-12-31`); if (new Set(l.map(x => x.j)).size >= 7 && z.isConnected) z.innerHTML = `<article class="carteF" style="margin-top:20px"><p class="cf">Récap ${an}</p><h3>L’année des duels</h3><p class="doux">Les champions de la communauté et tes votes de l’année.</p><div class="duobtn"><button class="btn plein" data-a="voirrecap" data-v="${m === 0 ? 1 : 0}">Voir le récap</button></div></article>`; } catch {}
 }
 async function imagePal(titre, r) {
   await Promise.all(['700 90px Affiche', '400 40px Barlow', '600 40px Affiche'].map(f => document.fonts.load(f))); const c = document.createElement('canvas'), L = 1080, H = 1350, g = c.getContext('2d'), lo = await chargeImg('yuzu-nom.svg'); c.width = L; c.height = H;
@@ -79,14 +79,13 @@ const sectionsCarte = (c, L) => rang('Ses préférés', L(c.top)) + (dblSur(c.db
 function profil() {
   const c = regl.compte, t = mesTops(), v = mesures(), bs = tousBadges.filter(b => (v[b[2]] || 0) >= b[3]).sort((a, b) => ((regl.badges || {})[b[0]] || 0) - ((regl.badges || {})[a[0]] || 0)).slice(0, 4), lien = (h, x) => `<button class="doux" style="min-height:40px" data-a="${h}">${x}</button>`;
   vue.innerHTML = `<header class="barre" style="gap:6px;padding-left:6px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1 style="flex:1">Mon profil</h1><button class="rond" data-a="va" data-h="reglages" aria-label="Réglages">${ic('roue')}</button></header>${carteProfil(moiCarte())}
-  <div class="duobtn" style="padding:12px 16px 0">${c ? `<button class="btn" data-a="monprofil">Modifier</button><button class="btn" data-a="inviter">${ic('envoi')}Mon code ami</button>` : '<button class="btn plein" data-a="nouvprofil">Créer mon profil</button>'}</div>
+  <div class="duobtn" style="padding:12px 16px 14px">${c ? `<button class="btn" data-a="monprofil">Modifier</button><button class="btn" data-a="inviter">${ic('envoi')}Mon code ami</button>` : '<button class="btn plein" data-a="nouvprofil">Créer mon profil</button>'}</div>
   ${c ? '' : '<p class="doux" style="padding:10px 16px 0">Avec un profil, tu choisis ton avatar et ton pseudo, et tes amis voient ta carte.</p>'}
+  ${ligneNav('data-a="va" data-h="gouts"', 'et', 'Mes goûts', 'Ce que Yuzu a appris de toi')}${ligneNav(`data-a="va" data-h="bilan/${new Date().getFullYear()}"`, 'barres', 'Mon bilan', 'Ton temps devant l’écran')}
   <section class="bloc"><header><h2>Mes préférés</h2>${lien('choixtop', 'Choisir')}</header>${t.length ? `<div class="rang">${t.map(vignette).join('')}</div>` : '<p class="doux" style="padding:0 16px">Touche « Choisir » pour mettre en avant jusqu’à 9 titres de ta liste.</p>'}</section>
-  <div style="padding:18px 16px 0"><button class="btn large" data-a="va" data-h="gouts">${ic('et')}Mes goûts</button></div>
   <section class="bloc"><header><h2>Mes voix préférées</h2></header>${regl.dbl.length ? rangDbl(regl.dbl) : `<p class="doux" style="padding:0 16px">Ouvre la page d’un comédien de doublage et ajoute-le ici. Tu peux aussi le chercher par son nom.</p><div style="padding:12px 16px 0"><button class="btn" data-a="va" data-h="explorer">${ic('loupe')}Chercher une voix</button></div>`}</section>
   <section class="bloc"><header><h2>VO ou VF ?</h2></header>${puces([['vf', 'VF'], ['vo', 'VO'], ['deux', 'Les deux']], regl.vovf, 'prefvo')}</section>
-  <section class="bloc"><header><h2>Mes badges</h2><button class="doux" style="min-height:40px" data-a="va" data-h="badges">Tout voir</button></header>${bs.length ? `<div class="badges" style="grid-template-columns:repeat(4,1fr)">${bs.map(b => `<button class="badge ok" data-a="badge" data-id="${b[0]}"><span class="med" style="width:66px;height:66px"><b style="font-size:18px">${b[3]}</b></span><span class="nb pt">${esc(b[1])}</span></button>`).join('')}</div>` : '<p class="doux" style="padding:0 16px">Tes badges apparaîtront ici.</p>'}</section>
-  <section class="bloc"><header><h2>Gagner de l’XP</h2></header><dl style="margin-top:0"><dt>+20</dt><dd>par bonne réponse au quiz du jour</dd><dt>+15</dt><dd>par avis publié</dd><dt>+10</dt><dd>quand quelqu’un met ton avis en avant</dd><dt>+5</dt><dd>par « j’aime » reçu et par vote aux duels</dd></dl></section>`;
+  <section class="bloc"><header><h2>Mes badges</h2><button class="doux" style="min-height:40px" data-a="va" data-h="badges">Tout voir</button></header>${bs.length ? `<div class="badges" style="grid-template-columns:repeat(4,1fr)">${bs.map(b => `<button class="badge ok" data-a="badge" data-id="${b[0]}"><span class="med" style="width:66px;height:66px"><b style="font-size:18px">${b[3]}</b></span><span class="nb pt">${esc(b[1])}</span></button>`).join('')}</div>` : '<p class="doux" style="padding:0 16px">Tes badges apparaîtront ici.</p>'}</section>`;
   if (c && !STAT) rpc('stats').then(s => { recompenser(s); if (route()[0] === 'profil' && $('#feuille').hidden) rendre(true); }).catch(() => { STAT = {}; });
 }
 const majCarte = () => { if (regl.compte) prevoirPartage(); prevoirCopie(); };

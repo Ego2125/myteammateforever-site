@@ -46,7 +46,7 @@ async function nouveauxBadges(muet) {
 function badges() {
   const v = mesures(), g = tousBadges.filter(b => v[b[2]] >= b[3]).length;
   vue.innerHTML = `<header class="barre" style="justify-content:flex-start;gap:6px;padding-left:6px;padding-bottom:4px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1>Mes badges</h1></header><p class="doux" style="padding:0 16px">${g ? `${pl(g, 'badge gagné', 'badges gagnés')} sur ${tousBadges.length}` : 'Coche ton premier épisode pour gagner un badge.'}</p>`
-    + BADGES.map(([t, l]) => `<section class="bloc"><header><h2>${t}</h2></header><div class="badges">${l.map(([id, n, k, but, d]) => { const ok = v[k] >= but, q = Math.min(100, (v[k] || 0) / but * 100); return `<button class="badge ${ok ? 'ok' : ''}" data-a="badge" data-id="${id}"><span class="med"><b>${but}</b></span><span class="nb">${esc(n)}</span>${ok ? '' : `<span class="jauge" role="img" aria-label="${v[k] || 0} sur ${but}"><i style="width:${q}%"></i></span>`}</button>`; }).join('')}</div></section>`).join('');
+    + BADGES.map(([t, l]) => `<section class="bloc"><header><h2>${t}</h2></header><div class="badges">${l.map(([id, n, k, but, d]) => { const ok = v[k] >= but, q = Math.min(100, (v[k] || 0) / but * 100); return `<button class="badge ${ok ? 'ok' : ''}" data-a="badge" data-id="${id}"><span class="med"><b>${but}</b></span><span class="nb">${esc(n)}</span>${ok ? '' : `<span class="jauge" role="img" aria-label="${v[k] || 0} sur ${but}"><i style="width:${q}%"></i></span>`}</button>`; }).join('')}</div></section>`).join('') + `<section class="bloc"><header><h2>Gagner de l’XP</h2></header><dl style="margin-top:0"><dt>+20</dt><dd>par bonne réponse au quiz du jour</dd><dt>+15</dt><dd>par avis publié</dd><dt>+10</dt><dd>quand quelqu’un met ton avis en avant</dd><dt>+5</dt><dd>par « j’aime » reçu et par vote aux duels</dd></dl></section>`;
 }
 
 /* ---------- Agenda par mois ---------- */
@@ -59,7 +59,7 @@ function calendrier() {
   const l = j[jourC] || [];
   return `<div class="moisnav"><button class="rond" data-a="moisc" data-v="-1" aria-label="Mois précédent">${ic('ret')}</button><h2>${dateFr(moisC + '-01', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase())}</h2><button class="rond" data-a="moisc" data-v="1" aria-label="Mois suivant" style="transform:scaleX(-1)">${ic('ret')}</button></div>
   <div class="cal" ><small>L</small><small>M</small><small>M</small><small>J</small><small>V</small><small>S</small><small>D</small>${'<span></span>'.repeat(dec)}${cel}</div>
-  ${jourC.startsWith(moisC) ? `<h2 class="jour">${quand(jourC)}<small>${dateFr(jourC, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h2>${l.length ? l.map(([m, x]) => ligneDate(m, x)).join('') : '<p class="doux" style="padding:4px 16px">Aucune sortie ce jour-là.</p>'}` : `<p class="doux" style="padding:20px 16px">${Object.keys(j).length ? 'Touche un jour pour voir ses sorties.' : 'Aucune sortie annoncée ce mois-ci.'}</p>`}`;
+  ${jourC.startsWith(moisC) ? `${titreJ(jourC)}${l.length ? l.map(([m, x]) => ligneDate(m, x)).join('') : '<p class="doux" style="padding:4px 16px">Aucune sortie ce jour-là.</p>'}` : `<p class="doux" style="padding:20px 16px">${Object.keys(j).length ? 'Touche un jour pour voir ses sorties.' : 'Aucune sortie annoncée ce mois-ci.'}</p>`}`;
 }
 
 /* ---------- Tri des catégories ---------- */

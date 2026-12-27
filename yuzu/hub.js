@@ -1,6 +1,6 @@
 'use strict';
 /* Hub : fil de la communauté, duels, quiz, XP */
-let HUB = { duels: [], quiz: [], voix: [], tournois: [] }, HUBC = [], TOUR = null, JOUR = null, UNE = [], ECH = null, DEF = null, VOTES = null, HAV = null, hubTs = 0, filF = 'tout', QZ = null, plusDuel = 3;
+let HUB = { duels: [], quiz: [], voix: [], tournois: [] }, HUBC = [], TOUR = null, JOUR = null, UNE = [], ECH = null, DEF = null, VOTES = null, HAV = null, hubTs = 0, filF = 'jeux', QZ = null, plusDuel = 3;
 const JEU0 = { xp: 0, qok: {}, quizs: 0, parfaits: 0, qjd: '', qjs: 0, qjn: 0, qmd: '', qmn: 0, votes: {}, votant: '', vt: 0, dv: 0, dg: [], vj: 0, sa: { avis: 0, aimes: 0, boosts: 0 } };
 const jeu = () => { const j = regl.jeu ||= structuredClone(JEU0); for (const k in JEU0) j[k] ??= structuredClone(JEU0[k]); return j; };
 const sauveJeu = () => { prevoirCopie(); return regler('jeu', regl.jeu); };
@@ -53,7 +53,7 @@ const visuel = x => garde('vis1:' + norm(x.r || x.t) + x.k + (x.k === 'film' && 
 function carteDuel(d, etq) {
   etq ||= d.par ? 'Proposé par ' + d.par : 'Duel'; const m = monVote(d.id), v = votesDe(d.id), tot = v[0] + v[1], a = tot ? Math.round(v[0] / tot * 100) : 50, pc = [a, 100 - a];
   const cote = (x, i) => `<button class="dc ${m === i + 1 ? 'mien' : ''} ${x.k === 'personne' ? 'pers' : ''}" data-a="voter" data-id="${d.id}" data-v="${i + 1}" aria-pressed="${m === i + 1}"><span class="di" data-vis="${d.id}${i ? 'b' : 'a'}"><span class="dn">${x.k === 'personne' ? initiales(x.t) : esc(x.t)}</span></span>${m ? `<span class="dp" style="height:${Math.max(16, pc[i])}%"><b>${tot ? pc[i] + ' %' : ''}</b></span>` : ''}<span class="dt">${esc(x.t)}</span></button>`;
-  return `<article class="carteF duel" data-duel="${d.id}" data-etq="${esc(etq || 'Duel')}"><p class="cf">${ic('duel')}${esc(etq || 'Duel')}</p><h3>${esc(d.q)}</h3><div class="vs">${cote(d.a, 0)}<span class="vv">VS</span>${cote(d.b, 1)}</div><p class="doux pt dr">${m ? (tot > 1 ? `${pl(tot, 'vote')}. Touche l’autre pour changer d’avis.` : 'Tu es la première personne à voter.') : 'Touche ton préféré pour voter et voir le résultat.'}</p></article>`;
+  return `<article class="carteF duel" data-duel="${d.id}" data-etq="${esc(etq || 'Duel')}"><p class="cf">${esc(etq || 'Duel')}</p><h3>${esc(d.q)}</h3><div class="vs">${cote(d.a, 0)}<span class="vv">VS</span>${cote(d.b, 1)}</div><p class="doux pt dr">${m ? (tot > 1 ? `${pl(tot, 'vote')}. Touche l’autre pour changer d’avis.` : 'Tu es la première personne à voter.') : 'Touche ton préféré pour voter et voir le résultat.'}</p></article>`;
 }
 function imagesDuel(z = document) {
   z.querySelectorAll('[data-vis]').forEach(async e => { const k = e.dataset.vis, d = trouveDuel(k.slice(0, -1)); if (!d || e.dataset.fait) return; e.dataset.fait = 1; try { const v = await visuel(k.slice(-1) === 'b' ? d.b : d.a); if (v.img && e.isConnected) e.insertAdjacentHTML('beforeend', `<img src="${esc(v.img)}" alt="" loading="lazy">`); } catch {} });
@@ -74,25 +74,34 @@ async function popupDuel() {
 
 /* ---------- Fil ---------- */
 const entete = t => `<header class="barre" style="justify-content:flex-start;gap:6px;padding-left:6px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1>${t}</h1></header>`;
-function carteQuizJour() {
-  const j = jeu(), fait = j.qjd === auj(); return `<article class="carteF"><p class="cf">${ic('quiz')}Quiz du jour</p><h3>${fait ? `${j.qjs} sur 5 aujourd’hui` : '5 questions, 100 XP à gagner'}</h3>${barreXp()}<div class="duobtn">${fait ? '' : '<button class="btn plein" data-a="va" data-h="quiz/jour">Jouer</button>'}<button class="btn" data-a="va" data-h="quiz">Tous les quiz</button></div></article>`;
-}
-const carteTheme = q => { const n = (jeu().qok[q.id] || []).length; return `<article class="carteF"><p class="cf">${ic('quiz')}Quiz</p><h3>${esc(q.t)}</h3><p class="doux">${n ? `${n} bonnes réponses trouvées sur ${q.q.length}` : `Teste tes connaissances, ${q.q.length} questions à maîtriser.`}</p><div class="duobtn"><button class="btn" data-a="va" data-h="quiz/${esc(q.id)}">${n ? 'Continuer' : 'Jouer'}</button></div></article>`; };
-const carteVoix = () => { if (!HUB.voix.length) return ''; const n = HUB.voix[jourN() % HUB.voix.length]; return `<article class="carteF voixJ"><p class="cf">${ic('amis')}La voix du jour</p><button class="lig" style="padding:0" data-a="comedien" data-v="${esc(n)}"><span class="tete moyT" data-i="${initiales(n)}" data-voixj="${esc(n)}">${initiales(n)}</span><span class="mil"><b>${esc(n)}</b><span class="doux" style="white-space:normal">Tu connais sa voix. Découvre tous ses rôles en français.</span></span></button></article>`; };
+const carteVoix = () => { if (!HUB.voix.length) return ''; const n = HUB.voix[jourN() % HUB.voix.length]; return `<button class="lig voixJ" data-a="comedien" data-v="${esc(n)}"><span class="tete" data-i="${initiales(n)}" data-voixj="${esc(n)}">${initiales(n)}</span><span class="mil"><b>${esc(n)}</b><span class="doux pt">La voix française du jour</span></span>${chv()}</button>`; };
+// Le quiz du jour, au format du carrousel
+const carteQuizC = () => { const j = jeu(), fait = j.qjd === auj(); return `<article class="carteF quizC"><p class="cf">Quiz du jour</p><h3>${fait ? `${j.qjs} sur 5 aujourd’hui` : '5 questions, 100 XP à gagner'}</h3>${barreXp()}<button class="btn ${fait ? '' : 'plein'} large" data-a="va" data-h="${fait ? 'quiz' : 'quiz/jour'}">${fait ? 'Tous les quiz' : 'Jouer'}</button></article>`; };
 const avisFil = a => blocAvis(a, true);
-const inviteAvis = () => `<article class="carteF"><p class="cf">${ic('envoi')}La communauté</p><h3>${HAV && HAV.length ? 'Et toi, tu en as pensé quoi ?' : 'Lance la discussion'}</h3><p class="doux">${HAV && HAV.ko ? 'Les avis ne se chargent pas pour le moment.' : 'Partage ton avis sur ce que tu viens de voir. Les spoils peuvent être cachés.'}</p><div class="duobtn"><button class="btn" data-a="publierfil">Donner mon avis</button></div></article>`;
-function contenuFil() {
-  if (!HUB.duels.length) return '<div class="att">Chargement du fil</div>';
-  const o = duelOrdre(), reste = o.slice(1).filter(d => !monVote(d.id)), av = HAV || [], A3 = l => l.map(avisFil).join(''), th = HUB.quiz.length ? [...HUB.quiz].map((q, i) => ({ q, r: (jeu().qok[q.id] || []).length / q.q.length, i: (i + jourN()) % HUB.quiz.length })).filter(x => x.r < 1).sort((a, b) => a.i - b.i).map(x => x.q) : [];
-  const plus = av.length && av.length % 20 === 0 ? '<div style="padding:14px 16px 0"><button class="btn large" data-a="plusavis">Voir plus d’avis</button></div>' : '';
-  
-  if (filF === 'duels') return carrousel() + coupeHier() + '<div style="padding:4px 16px"><button class="btn large" data-a="va" data-h="duels">Duels libres</button><button class="btn large" style="margin-top:10px" data-a="proposer">Proposer un duel</button></div>';
-  if (filF === 'quiz') return carteQuizJour() + th.slice(0, 4).map(carteTheme).join('') + '<div style="padding:4px 16px"><button class="btn large" data-a="va" data-h="quiz">Tous les quiz</button></div>';
-  if (filF === 'avis') return inviteAvis() + (HAV ? A3(av) + plus : '<div class="att">Chargement des avis</div>');
-  const un = UNE.map(a => a.id), av2 = av.filter(a => !un.includes(a.id));
-  return carteEchos() + carrousel() + coupeHier() + '<div id="recapA"></div>' + carteQuizJour() + (UNE.length ? `<p class="cf uneT">${ic('fusee')}À la une de la communauté</p>` + A3(UNE) : '') + '<div id="sorties"></div>' + A3(av2.slice(0, 3)) + inviteAvis() + carteVoix() + A3(av2.slice(3, 8)) + (th[0] ? carteTheme(th[0]) : '') + A3(av2.slice(8)) + plus;
+const inviteAvis = () => `<article class="carteF"><h3>Lance la discussion</h3><p class="doux">${HAV && HAV.ko ? 'Les avis ne se chargent pas pour le moment.' : 'Partage ton avis sur ce que tu viens de voir. Les spoils peuvent être cachés.'}</p><div class="duobtn"><button class="btn" data-a="publierfil">Donner mon avis</button></div></article>`;
+const chv = () => `<span class="chv">${ic('ret')}</span>`;
+// Ligne de menu : icône, titre, précision, chevron
+const ligneNav = (a, i, t, s) => `<button class="lig" ${a}><span class="qi">${ic(i)}</span><span class="mil"><b>${t}</b>${s ? `<span class="doux pt">${s}</span>` : ''}</span>${chv()}</button>`;
+const titreS = (t, h, l = 'Tout voir') => `<header><h2>${t}</h2>${h ? `<button class="doux" data-a="va" data-h="${h}">${l}</button>` : ''}</header>`;
+// Accueil : les jeux du jour, la voix du jour, une rangée de séries et deux avis. Le reste est dans « Communauté ».
+function contenuAccueil() {
+  if (!HUB.duels.length) return '<div class="att">Chargement</div>';
+  const un = UNE.map(a => a.id), av = [...UNE, ...(HAV || []).filter(a => !un.includes(a.id))].slice(0, 2);
+  return carteEchos() + `<section class="bloc">${titreS('Aujourd’hui', 'communaute/jeux', 'Tous les jeux')}${carrousel(true)}${carteVoix()}</section><div id="sorties"></div>`
+    + (HAV ? `<section class="bloc">${titreS('Avis de la communauté', av.length ? 'communaute/avis' : '')}${av.length ? av.map(avisFil).join('') : inviteAvis()}</section>` : '');
 }
-const fil = () => `<section id="hub"><header class="hubT"><h2>Le fil</h2></header>${puces([['tout', 'Tout'], ['duels', 'Duels'], ['quiz', 'Quiz'], ['avis', 'Avis']], filF, 'filtrefil')}<div id="fil" class="filC">${contenuFil()}</div></section>`;
+function contenuFil() {
+  if (route()[0] !== 'communaute') return contenuAccueil();
+  if (!HUB.duels.length) return '<div class="att">Chargement</div>';
+  const av = HAV || [], un = UNE.map(a => a.id), plus = av.length && av.length % 20 === 0 ? '<div style="padding:14px 16px 0"><button class="btn large" data-a="plusavis">Voir plus d’avis</button></div>' : '';
+  if (filF === 'avis') return '<div style="padding:18px 16px 4px"><button class="btn plein large" data-a="publierfil">Donner mon avis</button></div>' + (!HAV ? '<div class="att">Chargement des avis</div>' : av.length || UNE.length ? (UNE.length ? `<section class="bloc">${titreS('À la une')}${UNE.map(avisFil).join('')}</section><section class="bloc">${titreS('Les plus récents')}` : '<section>') + av.filter(a => !un.includes(a.id)).map(avisFil).join('') + '</section>' + plus : `<p class="vide">${HAV.ko ? 'Les avis ne se chargent pas. Vérifie ta connexion.' : 'Personne n’a encore donné son avis. Lance-toi, les spoils peuvent être cachés.'}</p>`);
+  const j = jeu(), fait = j.qjd === auj(), mt = HUB.quiz.filter(q => (j.qok[q.id] || []).length >= q.q.length).length;
+  return `<section class="bloc" style="margin-top:20px">${titreS('Duels du jour')}${carrousel()}</section><section class="bloc">${ligneNav('data-a="va" data-h="palmares"', 'coupe', coupeHier()[0], coupeHier()[1])}${enCoursT().length ? ligneNav('data-a="va" data-h="tournoi"', 'range', 'Tournoi de la semaine', TOUR ? 'Vote pour le prochain tour' : '') : ''}${ligneNav('data-a="va" data-h="duels"', 'duel', 'Duels libres', 'Vote autant que tu veux')}${ligneNav('data-a="proposer"', 'plus', 'Proposer un duel', 'La communauté votera')}</section><div id="recapA"></div>
+  <section class="bloc">${titreS('Quiz')}<div style="padding:0 16px 10px">${barreXp()}</div>${ligneNav(`data-a="va" data-h="${fait ? 'quiz' : 'quiz/jour'}"`, 'quiz', 'Quiz du jour', fait ? `${j.qjs} sur 5 aujourd’hui` : '5 questions, 100 XP à gagner')}${ligneNav('data-a="va" data-h="quiz"', 'liste', 'Tous les quiz', `${pl(mt, 'thème maîtrisé', 'thèmes maîtrisés')} sur ${HUB.quiz.length}`)}${ligneNav('data-a="va" data-h="badges"', 'med', 'Mes badges', '')}</section>`;
+}
+const ongletsC = () => `<div class="onglets" role="tablist">${[['jeux', 'Jeux'], ['avis', 'Avis']].map(([k, t]) => `<button role="tab" data-a="filtrefil" data-v="${k}" aria-selected="${filF === k}">${t}</button>`).join('')}</div>`;
+function communaute(o) { if (o === 'avis' || o === 'jeux') filF = o; vue.innerHTML = entete('Communauté').replace('padding-left:6px', 'padding-left:6px;padding-bottom:0') + ongletsC() + `<div id="fil">${contenuFil()}</div>`; lancerFil(); }
+const fil = () => `<div id="fil">${contenuFil()}</div>`;
 function dessinerFil() {
   const z = $('#fil'); if (!z) return; const sc = $('.car') ? $('.car').scrollLeft : 0; z.innerHTML = contenuFil(); imagesDuel(z); if ($('.car')) { $('.car').scrollLeft = sc; pointsCar(); } carteRecap();
   const v = z.querySelector('[data-voixj]'); if (v) garde('voixj:' + v.dataset.voixj, 24 * 30, () => visuel({ t: v.dataset.voixj, k: 'personne' })).then(r => { if (r.img && v.isConnected) v.innerHTML = img(r.img); }).catch(() => {});
@@ -119,7 +128,7 @@ async function surMesure() { // questions tirées des titres de la liste : distr
 }
 async function quizListe() {
   const n = jeton; vue.innerHTML = entete('Quiz') + '<div class="att">Chargement</div>'; await chargerHub(); if (n !== jeton) return; const j = jeu();
-  vue.innerHTML = entete('Quiz') + `<div style="padding:0 16px">${barreXp()}</div><div class="filC" style="padding-top:16px">${j.qjd === auj() ? '' : `<article class="carteF"><p class="cf">${ic('quiz')}Quiz du jour</p><h3>5 questions, 100 XP à gagner</h3><div class="duobtn"><button class="btn plein" data-a="va" data-h="quiz/jour">Jouer</button></div></article>`}</div>
+  vue.innerHTML = entete('Quiz') + `<div style="padding:0 16px">${barreXp()}</div><div class="filC" style="padding-top:16px">${j.qjd === auj() ? '' : `<article class="carteF"><p class="cf">Quiz du jour</p><h3>5 questions, 100 XP à gagner</h3><div class="duobtn"><button class="btn plein" data-a="va" data-h="quiz/jour">Jouer</button></div></article>`}</div>
   <section class="bloc" style="margin-top:14px"><header><h2>Par thème</h2></header>${HUB.quiz.map(q => { const k = (j.qok[q.id] || []).length; return `<button class="lig" data-a="va" data-h="quiz/${esc(q.id)}"><span class="qi">${P[q.i] ? ic(q.i) : ic('quiz')}</span><span class="mil"><b>${esc(q.t)}</b><span class="doux pt">${k >= q.q.length ? 'Thème maîtrisé' : `${k} sur ${q.q.length} réponses trouvées`}</span><span class="jauge" style="margin-top:7px"><i style="width:${k / q.q.length * 100}%"></i></span></span></button>`; }).join('')}</section>
   <section class="bloc"><header><h2>Sur mesure</h2></header><button class="lig" data-a="va" data-h="quiz/moi"><span class="qi">${ic('liste')}</span><span class="mil"><b>Tes titres</b><span class="doux pt" style="white-space:normal">Des questions sur les acteurs et les voix françaises de ta liste</span></span></button></section>
   <div style="padding:22px 16px 0"><button class="btn large" data-a="va" data-h="badges">${ic('med')}Mes badges</button></div>`;
@@ -149,7 +158,7 @@ function jouer() {
 }
 
 Object.assign(A, {
-  filtrefil: d => { filF = d.v; document.querySelectorAll('[data-a=filtrefil]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === filF)); dessinerFil(); },
+  filtrefil: d => { history.replaceState(null, '', '#communaute/' + d.v); ecranPrec = location.hash; filF = d.v; document.querySelectorAll('[data-a=filtrefil]').forEach(b => b.setAttribute('aria-selected', b.dataset.v === filF)); dessinerFil(); },
   plusduels: () => { plusDuel += 3; rendre(true); },
   voter: async d => {
     const j = jeu(), v = +d.v, av = monVote(d.id); if (av === v) return; if (!j.votant) j.votant = crypto.randomUUID();

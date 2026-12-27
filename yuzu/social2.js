@@ -25,7 +25,7 @@ function recevoirEchos(e) {
   if (g) { toast(g > 1 ? `Tu as gagné ${g} défis` : 'Tu as gagné ton défi, +30 XP', null, 'content'); nouveauxBadges(); }
   const p = $('#pastille'); if (p) p.hidden = !nbEchos();
 }
-const carteEchos = () => { const n = nbEchos(), d = ECH ? ECH.defis.filter(x => x.recu && !x.fini) : []; return n ? `<article class="carteF"><p class="cf">${ic('cloche')}Pour toi</p><h3>${d.length ? `${esc(d[0].autre.pseudo)} te défie au quiz` : pl(n, 'nouvelle réponse', 'nouvelles réponses')}</h3><div class="duobtn">${d.length ? `<button class="btn plein" data-a="va" data-h="quiz/d${d[0].id}">Relever le défi</button>` : ''}<button class="btn" data-a="va" data-h="echos">Tout voir</button></div></article>` : ''; };
+const carteEchos = () => { const n = nbEchos(), d = ECH ? ECH.defis.filter(x => x.recu && !x.fini) : []; return n ? `<article class="carteF" style="margin-top:26px"><p class="cf">Nouveau pour toi</p><h3>${d.length ? `${esc(d[0].autre.pseudo)} te défie au quiz` : pl(n, 'nouvelle réponse', 'nouvelles réponses')}</h3><div class="duobtn">${d.length ? `<button class="btn plein" data-a="va" data-h="quiz/d${d[0].id}">Relever le défi</button>` : ''}<button class="btn" data-a="va" data-h="echos">Tout voir</button></div></article>` : ''; };
 const nomTheme = t => t === 'jour' ? 'Quiz du jour' : (HUB.quiz.find(q => q.id === t) || { t: 'Quiz' }).t;
 async function echos() {
   const n = jeton; if (!regl.compte) { vue.innerHTML = entete('Nouvelles') + '<div class="vide"><p>Crée ton profil pour recevoir des réponses et des défis.</p><button class="btn plein" data-a="nouvprofil">Créer mon profil</button></div>'; return; }
