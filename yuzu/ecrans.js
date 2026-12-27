@@ -128,17 +128,17 @@ function volet() {
 }
 let catAct = null;
 async function categorie(type, gid) {
-  const n = jeton, c = CATEG.find(x => x[0] === type), g = GENRES.find(x => x.id === gid) || null, k = type + '/' + (g ? g.id : '') + tmdbOk();
+  const n = jeton, c = CATEG.find(x => x[0] === type), g = GENRES.find(x => x.id === gid) || null, k = type + '/' + (g ? g.id : '') + tmdbOk() + (regl.tricat === 'recent');
   if (!c) return va('explorer');
   const tet = `<header class="barre" style="justify-content:flex-start;gap:6px;padding-left:6px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1>${c[1]}</h1></header><div class="puces">${[['', 'Tout'], ...genresDe(type).map(x => [x.id, x.n])].map(([i, t]) => `<button class="puce" data-a="genre" data-h="cat/${type}${i ? '/' + i : ''}" aria-pressed="${i === (g ? g.id : '')}">${t}</button>`).join('')}</div>${type === 'film' && !tmdbOk() ? '' : `<div class="tri"><button data-a="tricat">${TRIS[regl.tricat]}${ic('bas')}</button><button class="puce" data-a="nonvus" aria-pressed="${regl.nonvus}">Pas encore vus</button></div>`}`;
   const dess = pied => { vue.innerHTML = tet + (catAct && catAct.k === k && catAct.l.length ? `<div class="grille">${trierCat(catAct.l).slice(0, catAct.vus).map(caseT).join('')}</div>` : '') + pied; const p = $('.puce[aria-pressed=true]'); if (p) p.parentElement.scrollLeft = p.offsetLeft - 60; };
   if (type === 'film' && !tmdbOk()) return dess(`<div class="vide" style="padding-bottom:0">${yuzu('dort')}</div>` + sansFilms());
   if (!catAct || catAct.k !== k) catAct = { k, l: [], vus: 60, n: 0, fin: false };
   const a = catAct;
-  const assez = () => trierCat(a.l).length >= (regl.tricat === 'pop' ? a.vus : a.vus + 120);
+  const assez = () => trierCat(a.l).length >= (regl.tricat === 'pop' ? a.vus : a.vus + (regl.tricat === 'recent' ? 0 : 120));
   if (!a.fin && !assez()) {
     dess('<div class="att">Chargement</div>');
-    try { for (let i = 0; i < (regl.tricat === 'pop' ? 4 : 9) && !a.fin && !assez(); i++) { const r = await catalogue().categorie(type, g, a.n); a.n++; a.fin = r.fin; const la = new Set(a.l.map(x => x.id)); a.l.push(...r.l.filter(x => !la.has(x.id))); if (n !== jeton) return; } }
+    try { for (let i = 0; i < (regl.tricat === 'pop' ? 4 : 9) && !a.fin && !assez(); i++) { const r = await catalogue().categorie(type, g, a.n, regl.tricat); a.n++; a.fin = r.fin; const la = new Set(a.l.map(x => x.id)); a.l.push(...r.l.filter(x => !la.has(x.id))); if (n !== jeton) return; } }
     catch { if (n === jeton) dess('<div class="vide"><p>Le catalogue ne répond pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'); return; }
   }
   if (n !== jeton) return;
