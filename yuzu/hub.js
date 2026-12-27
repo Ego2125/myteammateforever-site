@@ -50,7 +50,8 @@ function imagesDuel(z = document) {
   z.querySelectorAll('[data-vis]').forEach(async e => { const k = e.dataset.vis, d = HUB.duels.find(x => x.id === k.slice(0, -1)); if (!d || e.dataset.fait) return; e.dataset.fait = 1; try { const v = await visuel(k.slice(-1) === 'b' ? d.b : d.a); if (v.img && e.isConnected) e.insertAdjacentHTML('beforeend', `<img src="${esc(v.img)}" alt="" loading="lazy">`); } catch {} });
 }
 const redessineDuel = id => document.querySelectorAll(`[data-duel="${id}"]`).forEach(e => { e.outerHTML = carteDuel(HUB.duels.find(d => d.id === id), e.dataset.etq); });
-function duels() {
+async function duels() {
+  const nj = jeton; if (!HUB.duels.length || !VOTES) { vue.innerHTML = entete('Duels') + '<div class="att">Chargement</div>'; await chargerHub(); await chargerFil(); if (nj !== jeton) return; }
   const l = duelOrdre(), n = l.filter(d => monVote(d.id)).length;
   vue.innerHTML = entete('Duels') + `<p class="doux" style="padding:0 16px 14px">${n ? `Tu as voté dans ${pl(n, 'duel')} sur ${l.length}.` : 'Vote pour tes préférés et découvre l’avis de la communauté.'}</p><div class="filC">${[...l.filter(d => !monVote(d.id)), ...l.filter(d => monVote(d.id))].slice(0, plusDuel * 5).map(d => carteDuel(d)).join('')}</div>${l.length > plusDuel * 5 ? '<div style="padding:18px 16px 0"><button class="btn large" data-a="plusduels">Voir plus</button></div>' : ''}`;
   imagesDuel();
