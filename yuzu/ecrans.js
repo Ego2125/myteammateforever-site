@@ -3,7 +3,7 @@ const P = {
   oeil: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   loupe: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', liste: '<rect x="3" y="4" width="7" height="16" rx="1.5"/><path d="M14 6h7M14 12h7M14 18h7"/>', ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   coeur: '<path d="M12 20s-7.5-4.7-9.2-9.3C1.6 7.3 3.8 4.5 6.9 4.500c2.1 0 3.9 1.1 5.1 3 1.2-1.9 3-3 5.1-3 3.1 0 5.3 2.8 4.1 6.200C19.5 15.3 12 20 12 20z"/>',
-  roue: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>', ret: '<path d="M15 5l-7 7 7 7"/>', bas: '<path d="m6 9 6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  menu: '<path d="M4 6.5h16M4 12h16M4 17.5h10"/>', roue: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>', ret: '<path d="M15 5l-7 7 7 7"/>', bas: '<path d="m6 9 6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   amis: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.400M18 14.5c1.9.8 3.100 2.600 3.5 5.5"/>', envoi: '<path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/>',
   range: '<path d="M4 6h11M4 12h7M4 18h7M17 11v8M13 15h8"/>', lire: '<path d="M7 4.5v15l12-7.5z"/>', barres: '<path d="M5 20v-7M12 20V5M19 20v-10"/>',
   pts: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', et: '<path d="m12 3 2.8 5.7 6.2.900-4.5 4.4 1.1 6.200L12 17.300l-5.6 2.9 1.1-6.200L3 9.600l6.2-.900z"/>'
@@ -19,6 +19,8 @@ const tete = (n, u) => `<span class="tete" data-i="${initiales(n)}">${u ? img(u)
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG') { const g = e.target; if (navigator.onLine && !g.dataset.re) { g.dataset.re = 1; const u = g.src; setTimeout(() => { if (g.isConnected) g.src = u + (u.includes('?') ? '&' : '?') + 'r=1'; }, 1500); return; } const p = e.target.parentElement; if (p && p.classList.contains('tete')) p.textContent = p.dataset.i || '?'; else e.target.remove(); } }, true);
 
 const vue = $('#vue');
+const btnMenu = () => `<button class="rond menu" data-a="volet" aria-label="Menu et catégories">${ic('menu')}</button>`;
+const yuzu = (h, l = 116) => `<img class="yz" src="yuzu-${h}.svg" alt="" width="${l}" height="${Math.round(l * 1.096)}">`;
 const ouverts = new Set(); let onglet = 'eps', ficheAct = null, voixAct = null, jeton = 0, qAct = '', resAct = null, comAct = [];
 const defil = {};
 const route = () => (location.hash.slice(1) || 'accueil').split('/');
@@ -42,9 +44,9 @@ function accueil() {
   const l = suivis().map(m => ({ m, s: etat(m) })), parDate = (a, b) => b.m.touche - a.m.touche;
   const cours = l.filter(x => x.m.tv && x.s.cat === 'encours' && x.s.p && sorti(x.s.p)).sort(parDate).map(x => x.m);
   const avoir = l.filter(x => x.s.cat === 'avoir').sort((a, b) => b.m.ajout - a.m.ajout).map(x => x.m);
-  const tetier = `<header class="barre marque"><img src="yuzu-nom.svg" alt="Yuzu" width="129" height="48">${nouvelle ? `<a class="btn plein" style="text-decoration:none;min-height:42px;margin-left:auto;margin-right:6px;font-size:14px;padding:0 12px" href="${SITE}telecharger-yuzu/">Installer la ${esc(nouvelle)}</a>` : ''}<button class="rond" data-a="va" data-h="reglages" aria-label="Réglages">${ic('roue')}</button></header><h1 class="grand">À voir</h1>`;
+  const tetier = `<header class="barre marque">${btnMenu()}<img src="yuzu-nom.svg" alt="Yuzu" width="129" height="48"><button class="rond" data-a="va" data-h="reglages" aria-label="Réglages">${ic('roue')}</button></header><div class="grand"><h1>À voir</h1>${nouvelle ? `<a class="btn plein" style="text-decoration:none;min-height:42px;font-size:14px;padding:0 12px" href="${SITE}telecharger-yuzu/">Installer la ${esc(nouvelle)}</a>` : ''}</div>`;
   if (!l.length) {
-    vue.innerHTML = tetier + `<div class="vide" style="padding-top:4px"><img src="yuzu.svg" alt="" width="116" height="127" style="display:block;margin:0 0 12px"><p>Ajoute une série ou un animé que tu regardes en ce moment. L’appli retient où tu en es et te prévient quand un épisode sort.</p><button class="btn plein" data-a="va" data-h="explorer">${ic('loupe')}Chercher un titre</button></div><div id="rangs"><div class="att">Chargement des séries du moment</div></div>`;
+    vue.innerHTML = tetier + `<div class="vide" style="padding-top:4px"><p>Ajoute une série ou un animé que tu regardes en ce moment. L’appli retient où tu en es et te prévient quand un épisode sort.</p><button class="btn plein" data-a="va" data-h="explorer">${ic('loupe')}Chercher un titre</button></div><div id="rangs"><div class="att">Chargement des séries du moment</div></div>`;
     remplirRangs(); return;
   }
   const bientot = l.filter(x => x.m.tv && x.s.cat === 'ajour' && x.s.p && x.s.p.d).sort((a, b) => a.s.p.d < b.s.p.d ? -1 : 1).slice(0, 5);
@@ -67,8 +69,8 @@ function agenda() {
   }
   const k = Object.keys(j).sort(), bloc = l => l.map(d => `<h2 class="jour">${quand(d)}<small>${dateFr(d, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h2>` + j[d].map(([m, x]) => ligneDate(m, x)).join('')).join('');
   const av = k.filter(d => d < auj()).reverse(), ap = k.filter(d => d >= auj());
-  vue.innerHTML = `<header class="barre"><h1>Agenda</h1><button class="rond" data-a="maj" aria-label="Actualiser les dates"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/></svg></button></header>`
-    + (ap.length ? bloc(ap) : `<p class="vide" style="padding-top:0">Aucune sortie annoncée pour tes séries et films. Les dates s’ajoutent ici toutes seules dès qu’elles sont connues.</p>`)
+  vue.innerHTML = `<header class="barre">${btnMenu()}<h1>Agenda</h1><button class="rond" data-a="maj" aria-label="Actualiser les dates"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/></svg></button></header>`
+    + (ap.length ? bloc(ap) : `<p class="vide" style="padding-top:0">${yuzu('dort')}Aucune sortie annoncée pour tes séries et films. Les dates s’ajoutent ici toutes seules dès qu’elles sont connues.</p>`)
     + (av.length ? `<section class="bloc"><header><h2>Sortis ces 7 derniers jours</h2></header>${bloc(av)}</section>` : '');
 }
 
@@ -77,9 +79,10 @@ const puces = (l, act, a) => `<div class="puces">${l.map(([k, t]) => `<button cl
 const TYPES = [['tout', 'Tout'], ['serie', 'Séries'], ['film', 'Films'], ['anime', 'Animés'], ['animation', 'Animation']];
 const sansFilms = () => tmdbOk() ? '' : `<div class="vide"><p>Les films et les fiches en français arrivent avec la clé gratuite TMDB.</p><button class="btn" data-a="va" data-h="reglages">Ajouter la clé</button></div>`;
 function explorer() {
-  vue.innerHTML = `<header class="barre"><h1>Explorer</h1></header><label class="cherche">${ic('loupe')}<input id="q" type="search" placeholder="Série, animé, film, voix française" value="${esc(qAct)}" enterkeyhint="search" autocomplete="off" aria-label="Rechercher un titre ou un comédien de doublage"></label>${puces(TYPES, regl.filtre, 'filtre')}<div id="rangs"></div>`;
+  vue.innerHTML = `<header class="barre">${btnMenu()}<h1>Explorer</h1></header><label class="cherche">${ic('loupe')}<input id="q" type="search" placeholder="Série, animé, film, voix française" value="${esc(qAct)}" enterkeyhint="search" autocomplete="off" aria-label="Rechercher un titre ou un comédien de doublage"></label>${puces(TYPES, regl.filtre, 'filtre')}<div id="rangs"></div>`;
   if (qAct) resultats(); else { $('#rangs').innerHTML = '<div class="att">Chargement</div>'; remplirRangs(); }
 }
+const caseT = x => vignette(x).replace('class="vig"', '').replace(/<span>([^<]*)<\/span><\/button>$/, (_, t) => `<span class="t">${t}</span><span class="doux pt">${KIND[x.kind]}${x.annee ? ' · ' + x.annee : ''}</span></button>`);
 const garderType = x => regl.filtre === 'tout' || x.kind === regl.filtre;
 async function remplirRangs() {
   const n = jeton; let h;
@@ -97,7 +100,7 @@ function resultats() {
   if (!resAct) { z.innerHTML = '<div class="att">Recherche</div>'; return; }
   if (resAct === 'ko') { z.innerHTML = '<p class="vide">La recherche n’a pas abouti. Vérifie ta connexion puis réessaie.</p>'; return; }
   const l = resAct.filter(garderType);
-  z.innerHTML = (l.length ? `<div class="grille">${l.map(x => vignette(x).replace('class="vig"', '').replace(/<span>([^<]*)<\/span><\/button>$/, (_, t) => `<span class="t">${t}</span><span class="doux pt">${KIND[x.kind]}${x.annee ? ' · ' + x.annee : ''}</span></button>`)).join('')}</div>` : `<p class="vide">Aucun résultat pour « ${esc(qAct)} »${regl.filtre !== 'tout' ? ' dans cette catégorie' : ''}. Essaie aussi le titre original.</p>`) + (comAct.length ? `<section class="bloc"><header><h2>Voix françaises</h2></header><div class="rang">${comAct.map(x => `<button class="voix" style="width:92px;flex:none" data-a="comedien" data-v="${esc(x.t)}">${tete(x.n, x.img)}<span>${esc(x.n)}</span></button>`).join('')}</div></section>` : '') + sansFilms();
+  z.innerHTML = (l.length ? `<div class="grille">${l.map(caseT).join('')}</div>` : `<p class="vide">Aucun résultat pour « ${esc(qAct)} »${regl.filtre !== 'tout' ? ' dans cette catégorie' : ''}. Essaie aussi le titre original.</p>`) + (comAct.length ? `<section class="bloc"><header><h2>Voix françaises</h2></header><div class="rang">${comAct.map(x => `<button class="voix" style="width:92px;flex:none" data-a="comedien" data-v="${esc(x.t)}">${tete(x.n, x.img)}<span>${esc(x.n)}</span></button>`).join('')}</div></section>` : '') + sansFilms();
 }
 let tQ;
 document.addEventListener('input', e => {
@@ -108,14 +111,46 @@ document.addEventListener('input', e => {
   tQ = setTimeout(async () => { const q = qAct; let r; VF.cherche(q).then(c => { if (q === qAct) { comAct = c; if (resAct) resultats(); } }).catch(() => {}); try { r = await catalogue().cherche(q); } catch { r = 'ko'; } if (q === qAct) { resAct = r; resultats(); } }, 350);
 });
 
+/* ---------- Volet et catégories ---------- */
+const CATEG = [['serie', 'Séries'], ['film', 'Films'], ['anime', 'Animés'], ['animation', 'Dessins animés']];
+const GENRES = [['action', 'Action', ['Action'], 10759, 28], ['aventure', 'Aventure', ['Adventure'], 10759, 12], ['comedie', 'Comédie', ['Comedy'], 35, 35], ['drame', 'Drame', ['Drama'], 18, 18], ['policier', 'Policier', ['Crime'], 80, 80], ['sf', 'Science-fiction', ['Science-Fiction'], 10765, 878], ['fantastique', 'Fantastique', ['Fantasy', 'Supernatural'], 10765, 14], ['horreur', 'Horreur', ['Horror'], 0, 27], ['thriller', 'Thriller', ['Thriller'], 0, 53], ['mystere', 'Mystère', ['Mystery'], 9648, 9648], ['romance', 'Romance', ['Romance'], 0, 10749], ['famille', 'Famille', ['Family', 'Children'], 10751, 10751], ['histoire', 'Guerre et histoire', ['War', 'History'], 10768, 36]].map(([id, n, maze, tv, film]) => ({ id, n, maze, tv, film }));
+const genresDe = t => GENRES.filter(g => !tmdbOk() ? true : t === 'serie' ? g.tv : g.film);
+let voletOuvert = '';
+function volet() {
+  const r = route(), ici = h => location.hash.slice(1) === h ? 'aria-current="page"' : '', lien = (h, t, i) => `<button class="vl" data-a="va" data-h="${h}" ${ici(h)}>${i ? ic(i) : ''}${t}</button>`;
+  if (!voletOuvert && r[0] === 'cat') voletOuvert = r[1];
+  const n = {}; suivis().forEach(m => { const c = etat(m).cat; n[c] = (n[c] || 0) + 1; }); n.fav = [...lib.values()].filter(m => m.fav).length;
+  $('#volet').innerHTML = `<div class="vt"><img src="yuzu-nom.svg" alt="Yuzu" width="118" height="44"><button class="rond" data-a="fermer" aria-label="Fermer le menu">${ic('x')}</button></div>
+  <h2>Catégories</h2>${CATEG.map(([k, t]) => `<button class="vl vc" data-a="deroule" data-v="${k}" aria-expanded="${voletOuvert === k}">${t}${ic('bas')}</button>${voletOuvert === k ? `<div class="vg">${lien('cat/' + k, 'Tout voir')}${genresDe(k).map(g => lien(`cat/${k}/${g.id}`, g.n)).join('')}</div>` : ''}`).join('')}
+  <h2>Ma liste</h2>${[['encours', 'oeil'], ['avoir', 'plus'], ['fav', 'coeur'], ['fini', 'ok']].map(([c, i]) => `<button class="vl" data-a="maliste" data-v="${c}">${ic(i)}${CAT[c]}${n[c] ? `<small>${n[c]}</small>` : ''}</button>`).join('')}${lien('bilan/' + new Date().getFullYear(), 'Mon bilan', 'barres')}
+  <h2>Yuzu</h2>${lien('reglages', 'Réglages', 'roue')}`;
+}
+let catAct = null;
+async function categorie(type, gid) {
+  const n = jeton, c = CATEG.find(x => x[0] === type), g = GENRES.find(x => x.id === gid) || null, k = type + '/' + (g ? g.id : '') + tmdbOk();
+  if (!c) return va('explorer');
+  const tet = `<header class="barre" style="justify-content:flex-start;gap:6px;padding-left:6px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1>${c[1]}</h1></header><div class="puces">${[['', 'Tout'], ...genresDe(type).map(x => [x.id, x.n])].map(([i, t]) => `<button class="puce" data-a="genre" data-h="cat/${type}${i ? '/' + i : ''}" aria-pressed="${i === (g ? g.id : '')}">${t}</button>`).join('')}</div>`;
+  const dess = pied => { vue.innerHTML = tet + (catAct && catAct.k === k && catAct.l.length ? `<div class="grille">${catAct.l.slice(0, catAct.vus).map(caseT).join('')}</div>` : '') + pied; const p = $('.puce[aria-pressed=true]'); if (p) p.parentElement.scrollLeft = p.offsetLeft - 60; };
+  if (type === 'film' && !tmdbOk()) return dess(`<div class="vide" style="padding-bottom:0">${yuzu('dort')}</div>` + sansFilms());
+  if (!catAct || catAct.k !== k) catAct = { k, l: [], vus: 60, n: 0, fin: false };
+  const a = catAct;
+  if (!a.fin && a.l.length < a.vus) {
+    dess('<div class="att">Chargement</div>');
+    try { for (let i = 0; i < 4 && !a.fin && a.l.length < a.vus; i++) { const r = await catalogue().categorie(type, g, a.n); a.n++; a.fin = r.fin; const la = new Set(a.l.map(x => x.id)); a.l.push(...r.l.filter(x => !la.has(x.id))); if (n !== jeton) return; } }
+    catch { if (n === jeton) dess('<div class="vide"><p>Le catalogue ne répond pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'); return; }
+  }
+  if (n !== jeton) return;
+  dess(a.l.length ? (a.l.length > a.vus || !a.fin ? '<div style="padding:18px 16px 0"><button class="btn large" data-a="pluscat">Voir plus</button></div>' : '') : `<div class="vide">${yuzu('dort')}<p>Rien dans cette catégorie pour l’instant.</p></div>`);
+}
+
 /* ---------- Ma liste ---------- */
 function liste() {
   const st = stats(), v = regl.vue, l = [...lib.values()].filter(m => (v === 'fav' ? m.fav : m.suivi && (v === 'tout' || etat(m).cat === v)) && garderType(m)).sort((a, b) => Math.max(b.touche, b.ajout) - Math.max(a.touche, a.ajout));
   const h = st.h >= 48 ? pl(Math.round(st.h / 24), 'jour') : pl(st.h, 'heure');
-  vue.innerHTML = `<header class="barre" style="padding-bottom:6px"><h1>Ma liste</h1><button class="btn" style="min-height:42px" data-a="va" data-h="bilan/${new Date().getFullYear()}">${ic('barres')}Bilan</button></header><p class="doux" style="padding:0 16px 16px">${st.ep || st.fi ? `${pl(st.ep, 'épisode vu', 'épisodes vus')}, ${pl(st.fi, 'film vu', 'films vus')}, soit ${h} devant l’écran` : 'Ce que tu regardes, ce que tu as vu et tes favoris.'}</p>`
+  vue.innerHTML = `<header class="barre" style="padding-bottom:6px">${btnMenu()}<h1>Ma liste</h1><button class="btn" style="min-height:42px" data-a="va" data-h="bilan/${new Date().getFullYear()}">${ic('barres')}Bilan</button></header><p class="doux" style="padding:0 16px 16px">${st.ep || st.fi ? `${pl(st.ep, 'épisode vu', 'épisodes vus')}, ${pl(st.fi, 'film vu', 'films vus')}, soit ${h} devant l’écran` : 'Ce que tu regardes, ce que tu as vu et tes favoris.'}</p>`
     + rangListes() + puces([['encours', CAT.encours], ['avoir', CAT.avoir], ['ajour', CAT.ajour], ['fini', CAT.fini], ['fav', CAT.fav], ['pause', CAT.pause], ['tout', 'Tout']], v, 'cat') + puces(TYPES, regl.filtre, 'filtre')
     + (l.length ? `<div class="grille">${l.map(m => { const s = etat(m); return `<button data-a="fiche" data-id="${m.id}">${affiche(m, s.pct ? `<span class="pas"><i style="width:${s.pct}%"></i></span>` : '')}<span class="t">${esc(m.t)}</span><span class="doux pt">${m.tv ? (s.reste && s.v ? s.reste + ' à voir' : pl(m.eps.length, 'épisode')) : m.annee}</span></button>`; }).join('')}</div>`
-      : `<div class="vide"><p>${v === 'fav' ? 'Touche le cœur sur une fiche pour la retrouver ici.' : 'Rien ici pour l’instant.'}</p><button class="btn" data-a="va" data-h="explorer">Explorer</button></div>`);
+      : `<div class="vide">${yuzu('dort')}<p>${v === 'fav' ? 'Touche le cœur sur une fiche pour la retrouver ici.' : 'Rien ici pour l’instant.'}</p><button class="btn" data-a="va" data-h="explorer">Explorer</button></div>`);
 }
 
 /* ---------- Fiche ---------- */
@@ -294,22 +329,23 @@ function dessinerRoles() {
 }
 
 /* ---------- Réglages ---------- */
-const ACC = [['corail', 'Corail', '#ff8a65'], ['safran', 'Safran', '#f4b942'], ['menthe', 'Menthe', '#6fe3bd'], ['rideau', 'Rideau', '#ee5a5f']];
+const ACC = [['yuzu', 'Yuzu', '#ffd34e'], ['corail', 'Corail', '#ff8a65'], ['safran', 'Safran', '#f4b942'], ['menthe', 'Menthe', '#6fe3bd'], ['rideau', 'Rideau', '#ee5a5f']];
 function reglages() {
   vue.innerHTML = `<header class="barre" style="justify-content:flex-start;gap:6px;padding-left:6px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1>Réglages</h1></header><div class="regl">
   <h2 style="margin-top:6px">Couleur des boutons et bandeaux</h2><div class="couleurs">${ACC.map(([k, t, c]) => `<button data-a="accent" data-v="${k}" aria-pressed="${regl.accent === k}"><i style="background:${c}"></i>${t}</button>`).join('')}</div>
   <h2>Rappels de sortie</h2>${Natif ? `<p>${Natif.notifOk() ? 'Tu es prévenu le jour où un épisode ou un film que tu suis sort.' : 'Les notifications sont coupées pour cette appli.'}</p><label style="display:flex;align-items:center;gap:12px"><span style="flex:1">Heure du rappel</span><input class="champ" style="width:130px" type="time" id="heure" value="${esc(regl.heure)}"></label><div class="duobtn"><button class="btn" data-a="essainotif">${Natif.notifOk() ? 'Tester un rappel' : 'Activer les rappels'}</button></div>` : '<p class="doux">Les rappels fonctionnent dans l’appli Android.</p>'}
   <h2>Films et fiches en français</h2>${regl.serveur && !regl.cle ? '<p>Catalogue TMDB actif : films, français, plateformes et bandes-annonces. Rien à régler.</p>' : regl.cle ? '<p>Clé TMDB active : films, français, plateformes et bandes-annonces.</p><button class="btn" data-a="otercle">Retirer la clé</button>' : `<p>Le catalogue TMDB apporte les films, les titres et résumés en français, les plateformes où regarder et les bandes-annonces. La clé est gratuite :</p><ol><li>Crée un compte sur <a href="https://www.themoviedb.org/signup">themoviedb.org</a></li><li>Ouvre <a href="https://www.themoviedb.org/settings/api">Paramètres, puis API</a> et demande une clé développeur</li><li>Colle-la ici</li></ol><input class="champ" id="cle" placeholder="Clé API TMDB" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clé API TMDB"><button class="btn plein large" data-a="cle">Activer</button>`}
   <h2>Spoilers</h2><p>Les passages marqués comme spoil restent masqués tant que tu ne les touches pas.</p><button class="btn" data-a="spoils" aria-pressed="${regl.spoils}">${regl.spoils ? 'Masquer les spoils (conseillé)' : 'Toujours afficher les spoils'}</button>
-  <h2>Sauvegarde</h2><p>Ta liste reste sur ce téléphone. Garde une copie avant d’en changer.${regl.compte ? ' Elle contient l’accès à ton profil : ne la donne à personne.' : ''}</p><div class="duobtn"><button class="btn" data-a="exporter">Enregistrer une copie</button><button class="btn" data-a="importer">Restaurer</button></div><input type="file" id="fic" accept="application/json,.json" hidden>
+  <h2>Sauvegarde en ligne</h2>${blocCopie()}
+  <h2>Copie dans un fichier</h2><p>Une copie de ta liste à ranger où tu veux.${regl.compte ? ' Elle contient l’accès à ton profil : ne la donne à personne.' : ''}</p><div class="duobtn"><button class="btn" data-a="exporter">Enregistrer une copie</button><button class="btn" data-a="importer">Restaurer</button></div><input type="file" id="fic" accept="application/json,.json" hidden>
   <h2>Sources</h2><p class="doux pt">Séries et épisodes : TVmaze (CC BY-SA). Voix françaises et textes : Wikipédia (CC BY-SA). Films : TMDB. Plateformes : JustWatch. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.</p><p class="doux pt"><a href="${SITE}yuzu/confidentialite.html">Confidentialité et règles des avis</a></p><p class="doux pt">Yuzu ${VERSION}</p></div>`;
 }
 
 /* ---------- Feuille, toast ---------- */
-function feuille(h) { $('#toast').hidden = true; $('#feuille').innerHTML = h; $('#feuille').hidden = $('#voile').hidden = false; $('#feuille').scrollTop = 0; }
-function ferme() { $('#feuille').hidden = $('#voile').hidden = true; }
+function feuille(h) { $('#toast').hidden = $('#volet').hidden = true; $('#feuille').innerHTML = h; $('#feuille').hidden = $('#voile').hidden = false; $('#feuille').scrollTop = 0; }
+function ferme() { $('#feuille').hidden = $('#voile').hidden = $('#volet').hidden = true; }
 let tT, annule;
-function toast(t, f) { annule = f; const z = $('#toast'); z.innerHTML = `<span>${esc(t)}</span>${f ? '<button data-a="annuler">Annuler</button>' : ''}`; z.hidden = false; clearTimeout(tT); tT = setTimeout(() => z.hidden = true, f ? 6000 : 3200); }
+function toast(t, f, h) { annule = f; const z = $('#toast'); z.innerHTML = `${h ? yuzu(h, 40) : ''}<span>${esc(t)}</span>${f ? '<button data-a="annuler">Annuler</button>' : ''}`; z.hidden = false; clearTimeout(tT); tT = setTimeout(() => z.hidden = true, f ? 6000 : 3200); }
 $('#voile').onclick = ferme;
 
 // Ouvre la fiche d'un titre dont on ne connaît que le nom et l'année
@@ -330,9 +366,11 @@ async function assure(id) { // élément de la collection, créé au besoin
 const redessine = () => { if (route()[0] === 'fiche' && ficheAct) dessinerFiche(); else rendre(true); };
 const copie = m => structuredClone(m);
 async function modifie(id, f, msg) {
-  const m = await assure(id), av = lib.has(id) ? copie(m) : null; f(m);
+  const m = await assure(id), av = lib.has(id) ? copie(m) : null, c0 = m.tv && etat(m).cat; f(m);
   await sauve(m); redessine();
-  if (msg) toast(msg, async () => { av ? await sauve(av) : await retire(id); redessine(); });
+  const defaire = async () => { av ? await sauve(av) : await retire(id); redessine(); }, c1 = m.tv && etat(m).cat;
+  if (c1 === 'fini' && c0 !== 'fini') { feuille(`<div class="fete">${yuzu('content', 150)}<h2>Série terminée</h2><p class="doux">${esc(m.t)}, ${pl(m.eps.length, 'épisode')}</p></div><button class="btn plein" data-a="ecrire" data-id="${m.id}">Donner mon avis</button><button class="btn" data-a="fermer">Fermer</button><button class="btn nu2" data-a="annuler">Annuler, je ne l’ai pas finie</button>`); annule = defaire; }
+  else if (msg) { const fete = c1 === 'ajour' && c0 !== 'ajour'; toast(fete ? 'Tu es à jour sur ' + m.t : msg, defaire, fete && 'content'); }
   if (navigator.vibrate) navigator.vibrate(12);
 }
 function cocher(m, l, on = true) { const t = Date.now(); l.forEach(x => { if (on) m.vu[cEp(x)] ||= t; else delete m.vu[cEp(x)]; }); if (on) { m.suivi = true; m.touche = t; m.pause = false; } }
@@ -349,7 +387,11 @@ const A = {
   abo: async d => { const i = +d.id, on = !regl.abos.includes(i); await regler('abos', on ? [...regl.abos, i] : regl.abos.filter(x => x !== i)); dessinerOnglet(); toast(on ? `${d.n} ajouté à tes abonnements` : `${d.n} retiré de tes abonnements`); },
   annee: d => location.replace('#bilan/' + d.v), bloc: async () => { await regler('bloc', !regl.bloc); rendre(true); },
   mois: d => { $('#moisd').textContent = d.t; }, voixan: d => toast(d.v),
-  va: d => va(d.h), fiche: d => va('fiche/' + d.id), pers: d => va('pers/' + d.id), retour: () => history.length > 1 ? history.back() : va('accueil'),
+  va: d => { if (location.hash === '#' + d.h) return ferme(); va(d.h); }, fiche: d => va('fiche/' + d.id), pers: d => va('pers/' + d.id), retour: () => history.length > 1 ? history.back() : va('accueil'),
+  volet: () => { voletOuvert = ''; volet(); $('#volet').hidden = $('#voile').hidden = false; $('#volet').scrollTop = 0; $('#toast').hidden = true; },
+  deroule: d => { voletOuvert = voletOuvert === d.v ? '-' : d.v; volet(); $(`#volet [data-v=${d.v}]`).focus(); },
+  maliste: async d => { await regler('vue', d.v); await regler('filtre', 'tout'); route()[0] === 'liste' ? rendre() : va('liste'); },
+  genre: d => location.replace('#' + d.h), pluscat: () => { catAct.vus += 60; rendre(true); },
   recharger: () => { ficheAct = voixPers = persAct = null; rendre(); },
   filtre: d => { regler('filtre', d.v); rendre(true); }, cat: d => { regler('vue', d.v); rendre(true); },
   onglet: d => { onglet = d.v; dessinerFiche(); },
@@ -395,13 +437,25 @@ const A = {
   },
   otercle: () => { regler('cle', ''); ficheAct = null; resAct = null; qAct = ''; rendre(); },
   exporter: () => {
-    const t = JSON.stringify({ app: 'generique', v: 1, date: new Date().toISOString(), titres: [...lib.values()], listes: regl.listes, abos: regl.abos, compte: regl.compte }), n = `yuzu-${auj()}.json`;
+    const t = contenuCopie(), n = `yuzu-${auj()}.json`;
     if (Natif) return Natif.sauver(n, t);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = n; a.click();
   },
   importer: () => $('#fic').click(),
-  annuler: async () => { $('#toast').hidden = true; const f = annule; annule = null; f && await f(); }
+  annuler: async () => { $('#toast').hidden = true; ferme(); const f = annule; annule = null; f && await f(); }
 };
+// Remet une copie en place. « fusion » : garde aussi ce qui est coché sur ce téléphone
+async function reprendreCopie(d, fusion) {
+  if (!d || d.app !== 'generique' || !Array.isArray(d.titres)) throw 0;
+  const l = d.titres.filter(m => m && /^[ztf]\d+$/.test(m.id) && KIND[m.kind] && typeof m.vu === 'object' && m.vu && (!m.tv || Array.isArray(m.eps)));
+  l.forEach(m => { if (m.tv) m.eps = m.eps.map(x => ({ s: +x.s, e: +x.e, t: String(x.t || ''), d: /^\d{4}-\d\d-\d\d$/.test(x.d) ? x.d : '', r: +x.r || 0 })); });
+  for (const m of l) { const a = fusion && lib.get(m.id); if (a) { const r = a.touche >= m.touche ? a : m; await sauve({ ...r, vu: { ...m.vu, ...a.vu }, suivi: a.suivi || m.suivi, fav: a.fav || m.fav, note: r.note || a.note || m.note }); } else await sauve(m); }
+  if (Array.isArray(d.listes)) { d.listes.filter(x => x && /^\w+$/.test(x.id) && Array.isArray(x.t)).forEach(x => { const y = { id: x.id, n: String(x.n).slice(0, 40), t: x.t.filter(c => c && /^[ztf]\d+$/.test(c.id) && KIND[c.kind]).map(carte) }, i = regl.listes.findIndex(z => z.id === y.id); i < 0 ? regl.listes.push(y) : regl.listes[i] = y; }); await sauveListes(); }
+  const co = d.compte; if (!regl.compte && co && /^[0-9a-f-]{36}$/.test(co.id) && typeof co.secret === 'string') await regler('compte', { id: co.id, secret: co.secret, pseudo: String(co.pseudo || ''), code: String(co.code || ''), couleur: +co.couleur || 0, montre: !!co.montre });
+  if (Array.isArray(d.abos)) await regler('abos', [...new Set([...regl.abos, ...d.abos.filter(Number.isInteger)])]);
+  return l.length;
+}
+const contenuCopie = () => JSON.stringify({ app: 'generique', v: 1, date: new Date().toISOString(), titres: [...lib.values()], listes: regl.listes, abos: regl.abos, compte: regl.compte });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   Promise.resolve().then(() => A[b.dataset.a]({ ...b.dataset })).catch(() => toast('Ça n’a pas marché. Vérifie ta connexion et réessaie.'));
@@ -411,14 +465,7 @@ document.addEventListener('change', async e => {
   if (e.target.id === 'heure' && e.target.value) { await regler('heure', e.target.value); planifier(); toast('Rappel réglé à ' + e.target.value.replace(':', ' h ')); }
   if (e.target.id === 'fic' && e.target.files[0]) {
     try {
-      const d = JSON.parse(await e.target.files[0].text()); if (d.app !== 'generique' || !Array.isArray(d.titres)) throw 0;
-      const l = d.titres.filter(m => m && /^[ztf]\d+$/.test(m.id) && KIND[m.kind] && typeof m.vu === 'object' && m.vu && (!m.tv || Array.isArray(m.eps)));
-      l.forEach(m => { if (m.tv) m.eps = m.eps.map(x => ({ s: +x.s, e: +x.e, t: String(x.t || ''), d: /^\d{4}-\d\d-\d\d$/.test(x.d) ? x.d : '', r: +x.r || 0 })); });
-      for (const m of l) await sauve(m);
-      if (Array.isArray(d.listes)) { d.listes.filter(x => x && /^\w+$/.test(x.id) && Array.isArray(x.t)).forEach(x => { const y = { id: x.id, n: String(x.n).slice(0, 40), t: x.t.filter(c => c && /^[ztf]\d+$/.test(c.id) && KIND[c.kind]).map(carte) }, i = regl.listes.findIndex(z => z.id === y.id); i < 0 ? regl.listes.push(y) : regl.listes[i] = y; }); await sauveListes(); }
-      const co = d.compte; if (!regl.compte && co && /^[0-9a-f-]{36}$/.test(co.id) && typeof co.secret === 'string') await regler('compte', { id: co.id, secret: co.secret, pseudo: String(co.pseudo || ''), code: String(co.code || ''), couleur: +co.couleur || 0, montre: !!co.montre });
-      if (Array.isArray(d.abos)) await regler('abos', [...new Set([...regl.abos, ...d.abos.filter(Number.isInteger)])]);
-      toast(`${pl(l.length, 'titre restauré', 'titres restaurés')}`); rendre(true);
+      const n = await reprendreCopie(JSON.parse(await e.target.files[0].text())); toast(pl(n, 'titre restauré', 'titres restaurés')); rendre(true);
     } catch { toast('Ce fichier n’est pas une copie de Yuzu'); }
   }
 });
@@ -430,14 +477,14 @@ function rendre(garderPos) {
   const [r, id] = route(), cle = location.hash; jeton++; ferme(); if (!garderPos) $('#toast').hidden = true;
   if (!garderPos && ecranPrec !== cle) defil[ecranPrec] = window.scrollY;
   const y = garderPos ? window.scrollY : defil[cle] || 0; ecranPrec = cle;
-  if (NAV.some(n => n[0] === r)) tabAct = r;
+  if (NAV.some(n => n[0] === r)) tabAct = r; else if (r === 'cat') tabAct = 'explorer';
   $('#nav').innerHTML = NAV.map(([k, t, i]) => `<button data-a="va" data-h="${k}" ${k === tabAct ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('');
   const bonId = /^[ztf]\d+$/.test(id || '');
-  const p = r === 'amis' ? amis() : r === 'ami' && /^[0-9a-f-]{36}$/.test(id || '') ? ecranAmi(id) : r === 'perso' ? perso(id) : r === 'bilan' && /^20\d\d$/.test(id || '') ? ecranBilan(+id) : r === 'voix' && id ? comedien(decodeURIComponent(id)) : r === 'fiche' && bonId ? fiche(id) : r === 'pers' && bonId ? personne(id) : ({ agenda, explorer, liste, reglages }[r] || accueil)();
+  const p = r === 'amis' ? amis() : r === 'ami' && /^[0-9a-f-]{36}$/.test(id || '') ? ecranAmi(id) : r === 'cat' ? categorie(id, route()[2]) : r === 'perso' ? perso(id) : r === 'bilan' && /^20\d\d$/.test(id || '') ? ecranBilan(+id) : r === 'voix' && id ? comedien(decodeURIComponent(id)) : r === 'fiche' && bonId ? fiche(id) : r === 'pers' && bonId ? personne(id) : ({ agenda, explorer, liste, reglages }[r] || accueil)();
   window.scrollTo(0, y); if (p && p.then) p.then(() => ecranPrec === cle && window.scrollTo(0, y));
 }
 addEventListener('hashchange', () => rendre());
 // Bouton retour d'Android : true si l'appli s'en est occupée
-window.retour = () => { if (!$('#feuille').hidden) { ferme(); return true; } const r = route()[0]; if (r === 'accueil') return false; if (NAV.some(n => n[0] === r)) va('accueil'); else history.back(); return true; };
+window.retour = () => { if (!$('#feuille').hidden || !$('#volet').hidden) { ferme(); return true; } const r = route()[0]; if (r === 'accueil') return false; if (NAV.some(n => n[0] === r)) va('accueil'); else history.back(); return true; };
 window.auRetour = async () => { await appliquerCoches(); if (['accueil', 'agenda', 'reglages'].includes(route()[0])) rendre(true); rafraichir(); };
 

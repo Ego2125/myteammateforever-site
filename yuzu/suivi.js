@@ -60,7 +60,7 @@ function evenements() {
   }
   return l.sort((a, b) => a.d < b.d ? -1 : 1).slice(0, 300);
 }
-function planifier() { if (typeof prevoirPartage === 'function') prevoirPartage(); if (!Natif) return; clearTimeout(tPlan); tPlan = setTimeout(() => { Natif.planifier(JSON.stringify(evenements()), regl.heure); if (Natif.widget) Natif.widget(JSON.stringify(pourWidget())); }, 400); }
+function planifier() { if (typeof prevoirCopie === 'function') prevoirCopie(); if (typeof prevoirPartage === 'function') prevoirPartage(); if (!Natif) return; clearTimeout(tPlan); tPlan = setTimeout(() => { Natif.planifier(JSON.stringify(evenements()), regl.heure); if (Natif.widget) Natif.widget(JSON.stringify(pourWidget())); }, 400); }
 // Widget : les séries en cours et leurs prochains épisodes sortis
 function pourWidget() {
   return suivis().filter(m => m.tv && !m.pause).map(m => ({ m, s: etat(m) })).filter(x => x.s.p && sorti(x.s.p) && x.s.cat === 'encours').sort((a, b) => b.m.touche - a.m.touche).slice(0, 6).map(({ m, s }) => {
@@ -91,7 +91,7 @@ async function migrer(avance) {
 
 // Listes perso : [{ id, n, t: [cartes] }]
 const carte = f => ({ id: f.id, kind: f.kind, tv: !!f.tv, t: f.t, poster: f.poster || '', annee: f.annee || '' });
-const sauveListes = () => regler('listes', regl.listes);
+const sauveListes = () => { prevoirCopie(); return regler('listes', regl.listes); };
 
 // Bilan d'une année. « bloc » : compter aussi les épisodes cochés à plusieurs d'un coup (rattrapage)
 async function bilan(an, bloc) {

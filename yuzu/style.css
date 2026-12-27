@@ -5,6 +5,7 @@
 @font-face{font-family:Affiche;font-weight:700;src:url(polices/barlow-condensed-latin-700-normal.woff2)}
 :root{color-scheme:dark;--fond:#0b3b47;--creux:#072d37;--haut:#124e5d;--haut2:#1a6071;--trait:#ffffff1f;--txt:#fff;--doux:#b3cdd3;
  --acc:#ff8a65;--encre:#2b0f06;--nav:64px;--bas:env(safe-area-inset-bottom,0px);--tete:env(safe-area-inset-top,0px)}
+:root[data-acc=yuzu]{--acc:#ffd34e;--encre:#2c2000}
 :root[data-acc=safran]{--acc:#f4b942;--encre:#2c1e00}
 :root[data-acc=menthe]{--acc:#6fe3bd;--encre:#04261b}
 :root[data-acc=rideau]{--acc:#ee5a5f;--encre:#fff}
@@ -22,7 +23,7 @@ a{color:var(--acc)}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 main{padding:var(--tete) 0 calc(var(--nav) + var(--bas) + 28px);max-width:760px;margin:auto}
 .doux{color:var(--doux)}.pt{font-size:14px}
-.barre.marque{padding:12px 16px 4px}.marque img{display:block}.grand{padding:14px 16px 14px}
+.barre.marque{padding:12px 16px 4px 6px}.marque img{margin-right:auto}.marque img{display:block}.grand{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:10px 16px}
 .barre{display:flex;align-items:center;justify-content:space-between;padding:18px 16px 14px}
 .rond{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
 nav{position:fixed;inset:auto 0 0;height:calc(var(--nav) + var(--bas));padding-bottom:var(--bas);background:var(--creux);display:flex;justify-content:center;z-index:5}
@@ -127,7 +128,7 @@ dl{margin:20px 16px 0;display:grid;grid-template-columns:auto 1fr;gap:10px 18px}
 .regl{padding:0 16px}.regl h2{margin:28px 0 12px}
 .regl p+*{margin-top:12px}
 .champ{width:100%;height:50px;border-radius:12px;border:1px solid #ffffff40;background:var(--creux);padding:0 14px}
-.couleurs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.couleurs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .couleurs button{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:14px;padding:12px 4px;border-radius:12px;border:2px solid transparent;background:var(--haut)}
 .couleurs [aria-pressed=true]{border-color:#fff}
 .couleurs i{width:34px;height:34px;border-radius:50%}
@@ -187,3 +188,21 @@ mark{background:#ffffff24;color:#fff;border-radius:4px;padding:1px 4px}
 .ajout{display:flex;gap:10px;padding:12px 16px 0}.ajout .champ{flex:1}
 .lig .mil .tete{display:grid;overflow:hidden}.lig .mil .ava{flex:none}
 .aff>.nu{background:linear-gradient(160deg,#1a6071,#0f4654);font-size:17px;align-items:center;justify-content:center;text-align:center}.lig .aff>.nu{font-size:0}
+
+/* volet, catégories, humeurs */
+.barre:has(>.menu){padding-left:6px;justify-content:flex-start;gap:4px}.barre:has(>.menu)>:last-child:not(h1){margin-left:auto}
+#volet{position:fixed;inset:0 auto 0 0;width:min(320px,86vw);background:var(--creux);z-index:9;overflow:auto;padding:calc(var(--tete) + 10px) 10px calc(var(--bas) + 24px);animation:glisse .2s ease-out;overscroll-behavior:contain}
+@keyframes glisse{from{transform:translateX(-100%)}}
+.vt{display:flex;align-items:center;justify-content:space-between;padding-left:6px}.vt img{display:block}
+#volet h2{font-size:22px;padding:22px 10px 8px}
+.vl{display:flex;align-items:center;gap:14px;width:100%;min-height:48px;padding:0 10px;border-radius:10px;font-weight:500}
+.vl svg{color:var(--doux);width:22px;height:22px}.vl small{margin-left:auto;font-size:14px;color:var(--doux)}
+.vl:active{background:var(--haut)}.vl[aria-current]{background:var(--haut)}
+.vc{justify-content:space-between;font:600 21px Affiche,sans-serif}.vc svg{transition:transform .2s}.vc[aria-expanded=true] svg{transform:rotate(180deg);color:var(--acc)}
+.vg{padding:0 0 8px 12px}.vg .vl{min-height:44px}
+.yz{display:block;flex:none}.vide .yz{margin:0 0 14px}
+.fete{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding-bottom:10px}.fete .yz{animation:saute .5s ease-out 2;margin-bottom:8px}
+@keyframes saute{50%{transform:translateY(-14px)}}
+#feuille .btn.nu2{background:none;color:var(--doux)}
+#toast .yz{margin-left:-8px}#toast span{flex:1}
+.codec{font:700 30px/1.3 Affiche,sans-serif;letter-spacing:1px;text-align:center;background:var(--creux);border-radius:12px;padding:16px 6px;margin:14px 0 4px;user-select:text;-webkit-user-select:text}

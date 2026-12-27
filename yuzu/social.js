@@ -26,7 +26,7 @@ function blocAvis(a, avecTitre) {
   return `<article class="avis"><header>${avatar(a.auteur, 'mini')}<div><b>${esc(a.auteur.pseudo)}${a.moi ? ' (toi)' : ''}</b><span class="doux pt">${[a.ami ? 'Ami' : '', ilya(a.cree), a.prive ? 'visible par les amis' : ''].filter(Boolean).join(' · ')}</span></div><button class="rond" data-a="menuavis" data-id="${a.id}" aria-label="Options de l’avis">${ic('pts')}</button></header>
   ${avecTitre && f ? `<button class="lig" style="padding:4px 0 10px" data-a="fiche" data-id="${f.id}"><span class="aff" style="width:40px">${affiche(f).replace(/^<span class="aff">|<\/span>$/g, '')}</span><span class="mil"><b>${esc(f.t)}</b></span></button>` : ''}
   <p class="etq">${a.note ? `<span class="et5" aria-label="${a.note} sur 5">${'★'.repeat(a.note)}<i>${'★'.repeat(5 - a.note)}</i></span>` : ''}${portee(a) ? `<span class="tag">${portee(a)}</span>` : ''}${aSpoil(a) ? '<span class="tag sp">Spoil</span>' : ''}</p>
-  ${cache ? `<button class="valise" data-a="devoile" data-k="a${a.id}">${ic('oeil')}<span><b>${nv && !a.spoil ? `Tu n’as pas encore vu ${a.e == null ? 'la saison ' + a.s : portee(a)}` : 'Cet avis contient des spoils'}</b><span>Toucher pour l’afficher quand même</span></span></button>` : `<p class="tx">${texteAvis(a.texte, a.id)}</p>`}</article>`;
+  ${cache ? `<button class="valise" data-a="devoile" data-k="a${a.id}">${yuzu('cache', 60)}<span><b>${nv && !a.spoil ? `Tu n’as pas encore vu ${a.e == null ? 'la saison ' + a.s : portee(a)}` : 'Cet avis contient des spoils'}</b><span>Toucher pour l’afficher quand même</span></span></button>` : `<p class="tx">${texteAvis(a.texte, a.id)}</p>`}</article>`;
 }
 function ongletAvis() {
   const f = ficheAct, moi = avisAct && avisAct.find(a => a.moi && a.s == null);
@@ -76,7 +76,7 @@ function prevoirPartage() { if (!regl.compte) return; clearTimeout(tPart); tPart
 async function envoyerPartage(force) { const c = regl.compte, p = partage(), t = JSON.stringify([p, c.pseudo, c.couleur]); if (!force && t === dernPart) return; await rpc('maj', { p_pseudo: c.pseudo, p_couleur: c.couleur, p_partage: p }).then(() => dernPart = t, e => { if (force) throw e; }); }
 const ligneAmi = (p, d) => `<div class="lig"><button class="mil" style="display:flex;gap:14px;align-items:center" ${d ? 'disabled' : `data-a="va" data-h="ami/${p.id}"`}>${avatar(p, 'moy')}<span style="flex:1"><b>${esc(p.pseudo)}</b><span class="doux pt">${d ? '' : p.cours ? `Regarde ${esc(p.cours.t)}` : 'Voir son profil'}</span></span></button>${d || ''}</div>`;
 async function amis() {
-  const n = jeton, h = `<header class="barre"><h1>Amis</h1>${regl.compte ? `<button class="rond" data-a="monprofil" aria-label="Mon profil">${ic('roue')}</button>` : ''}</header>`;
+  const n = jeton, h = `<header class="barre">${btnMenu()}<h1>Amis</h1>${regl.compte ? `<button class="rond" data-a="monprofil" aria-label="Mon profil">${ic('roue')}</button>` : ''}</header>`;
   if (!regl.compte) { vue.innerHTML = h + `<div class="vide" style="padding-top:0"><p>Ajoute tes amis pour voir ce qu’ils regardent, leurs favoris et leurs avis. Les spoils restent cachés tant que tu ne les touches pas.</p><button class="btn plein" data-a="nouvprofil">Créer mon profil</button></div>`; return; }
   const dess = () => {
     const m = moiAct, c = regl.compte;

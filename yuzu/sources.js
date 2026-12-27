@@ -29,6 +29,14 @@ const Maze = (() => {
       const n = tri(r.flat().map(e => e.show || (e._embedded || {}).show)), p = tri(pop), k = (l, ...t) => l.filter(x => t.includes(x.kind)).slice(0, 20);
       return [['Nouveaux épisodes de séries', k(n, 'serie')], ['Nouveaux épisodes d’animés', k(n, 'anime')], ['Séries cultes', k(p, 'serie')], ['Dessins animés', k([...n, ...p], 'animation')]].filter(x => x[1].length);
     },
+    // Catégories : l'index TVmaze (250 séries par page) est lu par paquets, puis gardé un mois
+    async categorie(type, g, n) {
+      if (type === 'film') return { l: [], fin: true };
+      const LG = ['English', 'French', 'Japanese', 'Korean', 'Spanish', 'Italian', 'German'], p1 = [0, 1, 2, 3, 6, 11, 61, 165, 174, 186], reste = [...Array(240).keys()].filter(i => !p1.includes(i)), pages = n ? reste.slice((n - 1) * 8, n * 8) : p1;
+      const r = await Promise.all(pages.map(i => garde('index1:' + i, 24 * 30, async () => (await json(`${A}/shows?page=${i}`)).filter(s => s.image && s.weight >= 50 && ['Scripted', 'Animation'].includes(s.type) && LG.includes(s.language)).map(s => ({ ...court(s), g: s.genres || [] }))).catch(() => null)));
+      if (r.every(x => !x)) throw Error('catalogue indisponible');
+      return { l: uniq(r.filter(Boolean).flat()).filter(x => x.kind === type && (!g || g.maze.some(k => x.g.includes(k)))).sort((a, b) => b.poids - a.poids), fin: n * 8 >= reste.length };
+    },
     async personne(id) {
       const p = await json(`${A}/people/${id.slice(1)}?embed[]=castcredits&embed[]=crewcredits&embed[]=guestcastcredits`), x = p._embedded || {}, m = new Map();
       const J = [[/Music|Composer|Theme/, 'musique'], [/Director$/, 'real'], [/Creator|Developer/, 'creation'], [/Writer|Story|Script|Screenplay/, 'scen'], [/Producer|Showrunner/, 'prod']];
@@ -100,6 +108,11 @@ const Tmdb = (() => {
       const [s, f, a, b, d] = await Promise.all([get('/trending/tv/week'), q('/movie/now_playing', FR), q('/discover/tv', { with_genres: 16, with_original_language: 'ja', sort_by: 'popularity.desc', 'air_date.gte': dansJours(-60) }), q('/movie/upcoming', FR), q('/discover/movie', { with_genres: 16, sort_by: 'popularity.desc' })]);
       const prevu = b.results.filter(x => x.release_date > auj()).sort((x, y) => x.release_date < y.release_date ? -1 : 1);
       return [['Séries du moment', liste(s, true).filter(x => x.kind === 'serie')], ['Au cinéma', liste(f, false)], ['Animés du moment', liste(a, true)], ['Bientôt au cinéma', liste({ results: prevu }, false)], ['Films d’animation', liste(d, false)]].filter(x => x[1].length);
+    },
+    async categorie(type, g, n) {
+      const dessin = type === 'anime' || type === 'animation', q = async (tv, gg) => (await get(tv ? '/discover/tv' : '/discover/movie', { sort_by: 'popularity.desc', page: n + 1, ...([dessin && 16, gg].filter(Boolean).length ? { with_genres: [dessin && 16, gg].filter(Boolean).join(',') } : {}), ...(type === 'anime' ? { with_original_language: 'ja' } : {}) })).results.filter(x => !(x.genre_ids || []).some(i => [10763, 10764, 10766, 10767].includes(i))).map(x => ({ ...court(x, tv), p: x.popularity || 0 }));
+      const r = await Promise.all([type !== 'film' && (!g || g.tv) ? q(true, g && g.tv) : [], type !== 'serie' && (!g || g.film) ? q(false, g && g.film) : []]);
+      return { l: r.flat().filter(x => x.kind === type && x.poster).sort((a, b) => b.p - a.p), fin: !r.flat().length || n > 30 };
     },
     async personne(id) {
       const p = await get('/person/' + id.slice(1), { append_to_response: 'combined_credits,external_ids' }), c = p.combined_credits || {}, v = new Map();
