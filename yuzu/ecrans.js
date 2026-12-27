@@ -2,6 +2,7 @@
 const P = {
   oeil: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   loupe: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', liste: '<rect x="3" y="4" width="7" height="16" rx="1.5"/><path d="M14 6h7M14 12h7M14 18h7"/>', ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  signet: '<path d="M7 4h10v16l-5-4-5 4z" fill="currentColor"/>',
   coeur: '<path d="M12 20s-7.5-4.7-9.2-9.3C1.6 7.3 3.8 4.5 6.9 4.500c2.1 0 3.9 1.1 5.1 3 1.2-1.9 3-3 5.1-3 3.1 0 5.3 2.8 4.1 6.200C19.5 15.3 12 20 12 20z"/>',
   fusee: '<path d="M12 3c3 2.500 4.500 6 4.500 10l-2 3h-5l-2-3c0-4 1.500-7.500 4.500-10zM9.500 16 8 20.500l4-2 4 2-1.500-4.500"/><circle cx="12" cy="10" r="1.500"/>', coupe: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.500c0 3 1.500 4.500 3.700 4.700M16 6h3.500c0 3-1.500 4.500-3.700 4.700M12 13v4M8.500 20h7M9.500 20c0-2 1-3 2.500-3s2.500 1 2.500 3"/>', cloche: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>', bulle: '<path d="M4 5h16v11h-9l-4.500 4v-4H4z"/>', bouclier: '<path d="M12 3.500 5 6v6c0 4 3 7 7 8.500 4-1.500 7-4.500 7-8.500V6zM9 12l2.200 2.200L15.500 10"/>', maison: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>', quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 16.800h.01"/>', duel: '<path d="M7 4v16M7 4 3.500 8M7 4l3.500 4M17 20V4M17 20l-3.500-4M17 20l3.500-4"/>', de: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>', med: '<circle cx="12" cy="9" r="5.5"/><path d="M8.500 13.500 7 21l5-2.500L17 21l-1.500-7.500"/>', menu: '<path d="M4 6.5h16M4 12h16M4 17.5h10"/>', roue: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>', ret: '<path d="M15 5l-7 7 7 7"/>', bas: '<path d="m6 9 6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   amis: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.400M18 14.5c1.9.8 3.100 2.600 3.5 5.5"/>', envoi: '<path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/>',
@@ -30,22 +31,27 @@ let nouvelle = '';
 /* ---------- Écran « À voir » ---------- */
 function carteUne(m) {
   const s = etat(m), im = m.back || m.posterG || m.poster;
-  return `<button class="une ${m.back ? '' : 'portrait'}" data-a="fiche" data-id="${m.id}">${img(im)}<div><h2>${esc(m.t)}</h2><p>${abrege(s.p)}${s.p.t ? ' · ' + esc(s.p.t) : ''}</p><p class="doux pt">${s.reste > 1 ? `Encore ${s.reste} épisodes à rattraper` : 'Dernier épisode sorti'}</p><div class="jauge"><i style="width:${s.pct}%"></i></div></div></button>
+  return `<button class="une ${m.back ? '' : 'portrait'}" data-a="fiche" data-id="${m.id}">${img(im)}<div><h2>${esc(m.t)}</h2><p>${abrege(s.p)}${s.p.t ? ' · ' + esc(s.p.t) : ''}</p><p class="doux pt">${s.reste > 1 ? `Encore ${s.reste} épisodes à rattraper` : 'Dernier épisode sorti'}</p>${jaugeP(s.pct)}</div></button>
   <div class="uneact"><button class="btn plein" data-a="vuep" data-id="${m.id}" data-k="${cEp(s.p)}">${ic('ok')}Épisode vu</button><button class="btn" data-a="menuep" data-id="${m.id}" data-k="${cEp(s.p)}" aria-label="Autres options">${ic('pts')}</button></div>`;
 }
 function ligneSerie(m) {
   const s = etat(m), p = s.p;
-  return `<div class="lig"><button class="aff" data-a="fiche" data-id="${m.id}" aria-label="${esc(m.t)}">${affiche(m).replace(/^<span class="aff">|<\/span>$/g, '')}</button><button class="mil" data-a="fiche" data-id="${m.id}"><b>${esc(m.t)}</b><span>${abrege(p)}${p.t ? ' · ' + esc(p.t) : ''}</span><span class="doux pt">${s.reste > 1 ? pl(s.reste, 'épisode') + ' à voir' : '1 épisode à voir'}</span></button><button class="coche" data-a="vuep" data-id="${m.id}" data-k="${cEp(p)}" aria-label="Marquer ${abrege(p)} comme vu">${ic('ok')}</button></div>`;
+  return `<div class="lig"><button class="aff" data-a="fiche" data-id="${m.id}" aria-label="${esc(m.t)}">${affiche(m).replace(/^<span class="aff">|<\/span>$/g, '')}</button><button class="mil" data-a="fiche" data-id="${m.id}"><b>${esc(m.t)}</b><span>${abrege(p)}${p.t ? ' · ' + esc(p.t) : ''}</span><span class="doux pt">${s.reste > 1 ? pl(s.reste, 'épisode') + ' à voir' : '1 épisode à voir'}</span>${jaugeP(s.pct)}</button><button class="coche" data-a="vuep" data-id="${m.id}" data-k="${cEp(p)}" aria-label="Marquer ${abrege(p)} comme vu">${ic('ok')}</button></div>`;
 }
-const vignette = x => { const m = lib.get(x.id), s = m && m.suivi ? etat(m) : null; return `<button class="vig" data-a="fiche" data-id="${x.id}">${affiche(x, (s ? `<span class="pt1">${ic('ok')}</span>` : '') + (s && s.pct ? `<span class="pas"><i style="width:${s.pct}%"></i></span>` : ''))}<span>${esc(x.t)}</span></button>`; };
+// Avancement : une barre et son pourcentage, corail en cours, vert une fois terminé
+const pasDe = p => p ? `<span class="pas ${p >= 100 ? 'plein' : ''}" role="img" aria-label="${p} % vu"><em>${p} %</em><i style="width:${p}%"></i></span>` : '';
+// Repère sur une affiche : signet si le titre attend dans la liste, coche une fois terminé, sinon la barre suffit
+const repere = s => s ? (s.pct >= 100 ? `<span class="pt1 fin">${ic('ok')}</span>` : s.pct ? '' : `<span class="pt1 gard">${ic('signet')}</span>`) + pasDe(s.pct) : '';
+const jaugeP = (p, t = '') => `<span class="avc ${p >= 100 ? 'plein' : ''}"><span class="jauge"><i style="width:${p}%"></i></span><b>${p} %</b>${t ? `<small>${t}</small>` : ''}</span>`;
+const vignette = x => { const m = lib.get(x.id), s = m && m.suivi ? etat(m) : null; return `<button class="vig" data-a="fiche" data-id="${x.id}">${affiche(x, repere(s))}<span>${esc(x.t)}</span></button>`; };
 const rang = (t, l) => l.length ? `<section class="bloc"><header><h2>${esc(t)}</h2></header><div class="rang">${l.map(vignette).join('')}</div></section>` : '';
 
 const tris = () => {
   const l = suivis().map(m => ({ m, s: etat(m) })), M = x => x.map(y => y.m);
-  return { l, cours: M(l.filter(x => x.m.tv && x.s.cat === 'encours' && x.s.p && sorti(x.s.p)).sort((a, b) => b.m.touche - a.m.touche)), avoir: M(l.filter(x => x.s.cat === 'avoir').sort((a, b) => b.m.ajout - a.m.ajout)), bientot: l.filter(x => x.m.tv && x.s.cat === 'ajour' && x.s.p && x.s.p.d).sort((a, b) => a.s.p.d < b.s.p.d ? -1 : 1).slice(0, 5) };
+  return { l, films: M(l.filter(x => !x.m.tv && x.s.cat === 'encours').sort((a, b) => b.m.touche - a.m.touche)), cours: M(l.filter(x => x.m.tv && x.s.cat === 'encours' && x.s.p && sorti(x.s.p)).sort((a, b) => b.m.touche - a.m.touche)), avoir: M(l.filter(x => x.s.cat === 'avoir').sort((a, b) => b.m.ajout - a.m.ajout)), bientot: l.filter(x => x.m.tv && x.s.cat === 'ajour' && x.s.p && x.s.p.d).sort((a, b) => a.s.p.d < b.s.p.d ? -1 : 1).slice(0, 5) };
 };
 function accueil() {
-  const { l, cours } = tris(), majB = nouvelle ? `<div style="padding:6px 16px 12px"><a class="btn plein large" style="text-decoration:none" href="${SITE}telecharger-yuzu/">Installer la version ${esc(nouvelle)}</a></div>` : '';
+  const { l, cours, films } = tris(), repr = [...cours.slice(1), ...films].sort((a, b) => b.touche - a.touche), majB = nouvelle ? `<div style="padding:6px 16px 12px"><a class="btn plein large" style="text-decoration:none" href="${SITE}telecharger-yuzu/">Installer la version ${esc(nouvelle)}</a></div>` : '';
   const tetier = `<header class="barre marque">${btnMenu()}<img src="yuzu-nom.svg" alt="Yuzu" width="129" height="48">${regl.compte ? `<button class="rond clo" data-a="va" data-h="echos" aria-label="Nouvelles">${ic('cloche')}<i id="pastille" ${nbEchos() ? '' : 'hidden'}></i></button>` : ''}<button class="rond" data-a="va" data-h="profil" aria-label="Mon profil">${avatar(regl.compte || { avatar: 'yuzu', couleur: 2 }, 'puceA')}</button></header><h1 class="cache">Accueil</h1>` + majB;
   if (!l.length) {
     vue.innerHTML = tetier + `<div class="vide" style="padding-top:10px"><p>Ajoute une série ou un animé que tu regardes en ce moment. L’appli retient où tu en es et te prévient quand un épisode sort.</p><button class="btn plein" data-a="va" data-h="explorer">${ic('loupe')}Chercher un titre</button></div>` + accG() + fil() + `<div id="rangs"><div class="att">Chargement des séries du moment</div></div>`;
@@ -53,13 +59,13 @@ function accueil() {
   }
   vue.innerHTML = tetier + (cours.length ? `<div class="courte">` + carteUne(cours[0]) + '</div>' : `<p class="vide" style="padding-top:12px;padding-bottom:0">Tu es à jour sur toutes tes séries en cours.</p>`)
     + `<div class="rangB"><button class="btn" data-a="va" data-h="soir">${ic('de')}Que regarder ?</button><button class="btn" data-a="va" data-h="avoir">À voir</button></div>`
-    + (cours.length > 1 ? `<section class="bloc"><header><h2>À reprendre aussi</h2><button class="doux" style="min-height:40px" data-a="va" data-h="avoir">Tout voir</button></header><div class="rang">${cours.slice(1, 13).map(m => vignette(m).replace(/<span>([^<]*)<\/span><\/button>$/, (_, t) => `<span class="t">${t}</span><span class="doux pt p2">${abrege(prochain(m))}</span></button>`).replace(/<span class="pt1">.*?<\/svg><\/span>/, '')).join('')}</div></section>` : '')
+    + (repr.length ? `<section class="bloc"><header><h2>${cours.length ? 'À reprendre aussi' : 'À reprendre'}</h2><button class="doux" style="min-height:40px" data-a="va" data-h="avoir">Tout voir</button></header><div class="rang">${repr.slice(0, 12).map(m => vignette(m).replace(/<span>([^<]*)<\/span><\/button>$/, (_, t) => `<span class="t">${t}</span><span class="doux pt p2">${m.tv ? abrege(prochain(m)) : `Reste ${enTemps(resteMn(m))}`}</span></button>`).replace(/<span class="pt1">.*?<\/svg><\/span>/, '')).join('')}</div></section>` : '')
     + accG() + fil();
   lancerFil(); remplirPourToi();
 }
 function aVoir() {
-  const { cours, avoir, bientot } = tris(); vue.innerHTML = entete('À voir') + (cours.length ? `<section class="bloc" style="margin-top:6px"><header><h2>À reprendre</h2></header>${cours.map(ligneSerie).join('')}</section>` : '') + rang('Séries à commencer', avoir.filter(m => m.tv)) + rang('Films à voir', avoir.filter(m => !m.tv))
-    + (bientot.length ? `<section class="bloc"><header><h2>Prochains épisodes</h2></header>${bientot.map(x => ligneDate(x.m, x.s.p, true)).join('')}</section>` : '') + (cours.length + avoir.length + bientot.length ? '' : `<div class="vide">${yuzu('dort')}<p>Rien à voir pour l’instant.</p><button class="btn" data-a="va" data-h="explorer">Explorer</button></div>`);
+  const { cours, avoir, bientot, films } = tris(); vue.innerHTML = entete('À voir') + (cours.length ? `<section class="bloc" style="margin-top:6px"><header><h2>À reprendre</h2></header>${cours.map(ligneSerie).join('')}</section>` : '') + rang('Films à finir', films) + rang('Séries à commencer', avoir.filter(m => m.tv)) + rang('Films à voir', avoir.filter(m => !m.tv))
+    + (bientot.length ? `<section class="bloc"><header><h2>Prochains épisodes</h2></header>${bientot.map(x => ligneDate(x.m, x.s.p, true)).join('')}</section>` : '') + (cours.length + avoir.length + bientot.length + films.length ? '' : `<div class="vide">${yuzu('dort')}<p>Rien à voir pour l’instant.</p><button class="btn" data-a="va" data-h="explorer">Explorer</button></div>`);
 }
 
 /* ---------- Agenda ---------- */
@@ -110,6 +116,7 @@ function resultats() {
 }
 let tQ;
 document.addEventListener('input', e => {
+  if (e.target.id === 'oujr') { $('#oujv').textContent = enTemps(+e.target.value); return; }
   if (e.target.id !== 'q') return;
   qAct = e.target.value.trim(); clearTimeout(tQ);
   if (!qAct) { resAct = null; $('#rangs').innerHTML = '<div class="att">Chargement</div>'; remplirRangs(); return; }
@@ -157,7 +164,7 @@ function liste() {
   const h = st.h >= 48 ? pl(Math.round(st.h / 24), 'jour') : pl(st.h, 'heure');
   vue.innerHTML = `<header class="barre" style="padding-bottom:6px">${btnMenu()}<h1>Ma liste</h1><button class="btn" style="min-height:42px" data-a="va" data-h="bilan/${new Date().getFullYear()}">${ic('barres')}Bilan</button></header><p class="doux" style="padding:0 16px 16px">${st.ep || st.fi ? `${pl(st.ep, 'épisode vu', 'épisodes vus')}, ${pl(st.fi, 'film vu', 'films vus')}, soit ${h} devant l’écran` : 'Ce que tu regardes, ce que tu as vu et tes favoris.'}</p>`
     + rangListes() + puces([['encours', CAT.encours], ['avoir', CAT.avoir], ['ajour', CAT.ajour], ['fini', CAT.fini], ['fav', CAT.fav], ['pause', CAT.pause], ['tout', 'Tout']], v, 'cat') + puces(TYPES, regl.filtre, 'filtre')
-    + (l.length ? `<div class="grille">${l.map(m => { const s = etat(m); return `<button data-a="fiche" data-id="${m.id}">${affiche(m, s.pct ? `<span class="pas"><i style="width:${s.pct}%"></i></span>` : '')}<span class="t">${esc(m.t)}</span><span class="doux pt">${m.tv ? (s.reste && s.v ? s.reste + ' à voir' : pl(m.eps.length, 'épisode')) : m.annee}</span></button>`; }).join('')}</div>`
+    + (l.length ? `<div class="grille">${l.map(m => { const s = etat(m); return `<button data-a="fiche" data-id="${m.id}">${affiche(m, pasDe(s.pct))}<span class="t">${esc(m.t)}</span><span class="doux pt">${m.tv ? (s.reste && s.v ? s.reste + ' à voir' : pl(m.eps.length, 'épisode')) : m.annee}</span></button>`; }).join('')}</div>`
       : `<div class="vide">${yuzu('dort')}<p>${v === 'fav' ? 'Touche le cœur sur une fiche pour la retrouver ici.' : 'Rien ici pour l’instant.'}</p><button class="btn" data-a="va" data-h="explorer">Explorer</button></div>`);
 }
 
@@ -185,6 +192,16 @@ async function chargerVoix(f) {
   v = { ...v, lignes: v.lignes.map(l => mien[norm(l.n + l.r)] ? { ...l, vf: mien[norm(l.n + l.r)], vimg: '', lien: '' } : l) };
   if (ficheAct === f) { voixAct = v; if (onglet !== 'eps') dessinerOnglet(); }
 }
+// Avancement sur la fiche : épisodes vus et temps restant, ou minute atteinte pour un film
+function avance(f, m, s) {
+  if (!f.tv) {
+    if (m && m.vu.film) return `<div class="avance">${jaugeP(100, 'Film vu en entier')}</div>`;
+    if (!f.duree || (f.date && f.date > auj())) return '';
+    return m && m.min ? `<button class="avance" data-a="ouj" aria-label="Changer la minute atteinte">${jaugeP(etat(m).pct, `${enTemps(m.min)} sur ${enTemps(f.duree)}, reste ${enTemps(resteMn(m))}`)}</button>` : `<button class="avance lien" data-a="ouj">${ic('lire')}Commencé ? Note où tu t’es arrêté</button>`;
+  }
+  if (!s || !s.v) return ''; const r = resteMn(m);
+  return `<div class="avance">${jaugeP(s.pct, `${s.v} sur ${pl(s.sortis, 'épisode vu', 'épisodes vus')}${s.reste && r ? `, reste environ ${enTemps(r < 600 ? r : Math.round(r / 60) * 60)}` : s.pct === 100 && !m.fini ? ', tu es à jour' : ''}`)}</div>`;
+}
 function dessinerFiche() {
   const f = ficheAct, m = lib.get(f.id), su = m && m.suivi, s = su ? etat(m) : null, dur = f.duree ? (f.duree >= 60 ? `${Math.floor(f.duree / 60)} h ${f.duree % 60 ? String(f.duree % 60).padStart(2, '0') : ''}` : f.duree + ' min').trim() : '';
   const meta = [KIND[f.kind], f.annee, f.statut, f.tv ? '' : dur].filter(Boolean).join(' · ');
@@ -197,7 +214,7 @@ function dessinerFiche() {
   <div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button>${su ? `<button class="rond" data-a="menufiche" aria-label="Options">${ic('pts')}</button>` : ''}</div>
   <div class="id">${affiche(f)}<div><h1>${esc(f.t)}</h1><p>${esc(meta)}</p></div></div>
   <div class="acts">${a1}<button class="rond ${m && m.fav ? 'on' : ''}" data-a="fav" aria-pressed="${!!(m && m.fav)}" aria-label="Favori">${ic('coeur')}</button><button class="rond" data-a="ranger" aria-label="Ajouter à une liste">${ic('range')}</button></div>
-  <div class="onglets" role="tablist">${[f.tv && ['eps', 'Épisodes'], ['cast', 'Casting'], ['avis', 'Avis'], ['infos', 'Infos']].filter(Boolean).map(([k, t]) => `<button role="tab" data-a="onglet" data-v="${k}" aria-selected="${k === onglet}">${t}</button>`).join('')}</div><div id="onglet"></div>`;
+  ${avance(f, m, s)}<div class="onglets" role="tablist">${[f.tv && ['eps', 'Épisodes'], ['cast', 'Casting'], ['avis', 'Avis'], ['infos', 'Infos']].filter(Boolean).map(([k, t]) => `<button role="tab" data-a="onglet" data-v="${k}" aria-selected="${k === onglet}">${t}</button>`).join('')}</div><div id="onglet"></div>`;
   dessinerOnglet();
 }
 function dessinerOnglet() { const z = $('#onglet'); if (z && ficheAct) z.innerHTML = { eps: ongletEps, cast: ongletCast, avis: ongletAvis, infos: ongletInfos }[onglet](); if (z && ficheAct && onglet === 'infos') chargerProches(ficheAct); if (z && ficheAct && onglet === 'avis') chargerAvis(ficheAct); }
@@ -207,7 +224,7 @@ function ongletEps() {
   const k = Object.keys(par); if (!k.length) return '<p class="vide">Aucun épisode annoncé pour l’instant.</p>';
   return k.map(s => {
     const l = par[s], so = l.filter(sorti), n = l.filter(x => vu[cEp(x)]).length, o = ouverts.has(+s), plein = so.length && so.every(x => vu[cEp(x)]);
-    return `<div class="saison"><button data-a="saison" data-s="${s}" aria-expanded="${o}"><b>Saison ${s}</b><span class="doux">${n}/${l.length}</span>${ic('bas')}</button>${o ? (so.length ? `<div class="outils"><button class="btn" data-a="toutsaison" data-s="${s}" data-on="${plein ? 0 : 1}">${plein ? 'Tout décocher' : 'Tout marquer comme vu'}</button></div>` : '') + l.map(x => {
+    return `<div class="saison"><button data-a="saison" data-s="${s}" aria-expanded="${o}"><b>Saison ${s}</b>${n ? `<span class="sp ${plein ? 'plein' : ''}"><i style="width:${Math.round(n / l.length * 100)}%"></i></span>` : ''}<span class="doux">${n}/${l.length}</span>${ic('bas')}</button>${o ? (so.length ? `<div class="outils"><button class="btn" data-a="toutsaison" data-s="${s}" data-on="${plein ? 0 : 1}">${plein ? 'Tout décocher' : 'Tout marquer comme vu'}</button></div>` : '') + l.map(x => {
       const c = cEp(x), v = vu[c], ok = sorti(x);
       return `<div class="ep ${v ? 'vu' : ''} ${p && cEp(p) === c ? 'ici' : ''}"><button data-a="menuep" data-id="${f.id}" data-k="${c}"><span class="no">${x.e}</span><span><b>${esc(x.t || 'Épisode ' + x.e)}</b><span class="doux pt">${quand(x.d)}${x.r ? ` · ${x.r} min` : ''}</span></span></button><button class="coche ${v ? 'ok' : ''}" ${ok || v ? '' : 'disabled'} data-a="vuep" data-id="${f.id}" data-k="${c}" aria-label="${v ? 'Décocher' : 'Marquer'} ${abrege(x)}">${ic('ok')}</button></div>`;
     }).join('') : ''}</div>`;
@@ -254,7 +271,7 @@ const laListe = id => regl.listes.find(l => l.id === id);
 function perso(id) {
   const l = laListe(id); if (!l) return va('liste');
   vue.innerHTML = `<header class="barre" style="gap:6px;padding-left:6px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1 style="flex:1">${esc(l.n)}</h1><button class="rond" data-a="menuliste" data-id="${l.id}" aria-label="Options de la liste">${ic('pts')}</button></header>`
-    + (l.t.length ? `<div class="grille">${l.t.map(x => { const m = lib.get(x.id), s = m && m.suivi ? etat(m) : null; return `<button data-a="fiche" data-id="${x.id}">${affiche(x, s && s.pct ? `<span class="pas"><i style="width:${s.pct}%"></i></span>` : '')}<span class="t">${esc(x.t)}</span><span class="doux pt">${KIND[x.kind]}${x.annee ? ' · ' + x.annee : ''}</span></button>`; }).join('')}</div>` : `<div class="vide"><p>Cette liste est vide. Ouvre une fiche, puis touche ${'« Ajouter à une liste »'}, à droite du cœur.</p><button class="btn" data-a="va" data-h="explorer">Explorer</button></div>`);
+    + (l.t.length ? `<div class="grille">${l.t.map(x => { const m = lib.get(x.id), s = m && m.suivi ? etat(m) : null; return `<button data-a="fiche" data-id="${x.id}">${affiche(x, s ? pasDe(s.pct) : '')}<span class="t">${esc(x.t)}</span><span class="doux pt">${KIND[x.kind]}${x.annee ? ' · ' + x.annee : ''}</span></button>`; }).join('')}</div>` : `<div class="vide"><p>Cette liste est vide. Ouvre une fiche, puis touche ${'« Ajouter à une liste »'}, à droite du cœur.</p><button class="btn" data-a="va" data-h="explorer">Explorer</button></div>`);
 }
 const heures = mn => mn < 60 ? `${mn} min` : pl(Math.round(mn / 60), 'heure');
 const voixTentees = new Set();
@@ -286,26 +303,27 @@ function ongletInfos() {
 
 /* ---------- Personne ---------- */
 let persAct = null, catP = 'tout', triP = 'connus', plusP = 60, bioP = false;
+const nomCP = (c, sx) => c === 'acteur' && sx === 1 ? 'Actrice' : CP[c], LIEUX = [[/\b(USA|U\.S\.A?\.?|United States( of America)?)$/, 'États-Unis'], [/\b(UK|U\.K\.|United Kingdom)$/, 'Royaume-Uni'], [/\bEngland\b/, 'Angleterre'], [/\bGermany$/, 'Allemagne'], [/\bSpain$/, 'Espagne'], [/\bItaly$/, 'Italie'], [/\bJapan$/, 'Japon'], [/\bSouth Korea$/, 'Corée du Sud'], [/\bBelgium$/, 'Belgique'], [/\bSwitzerland$/, 'Suisse'], [/\bAustralia$/, 'Australie'], [/\bIreland$/, 'Irlande'], [/\bNew Zealand$/, 'Nouvelle-Zélande'], [/\bMexico$/, 'Mexique'], [/\bBrazil$/, 'Brésil'], [/\bChina$/, 'Chine']], lieuFr = t => LIEUX.reduce((a, [q, b]) => a.replace(q, b), t);
 const CP = { acteur: 'Acteur', voix: 'Voix', real: 'Réalisation', musique: 'Musique', creation: 'Création', scen: 'Scénario', prod: 'Production', appar: 'Apparitions' };
 async function personne(id) {
   const n = jeton, r = `<div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button></div>`;
   if (!persAct || persAct.id !== id) {
     vue.innerHTML = r + '<div class="att" style="padding-top:120px">Recherche de tous ses films et séries</div>';
-    let p; try { p = await garde('pers3:' + id + (tmdbOk() ? 'k' : ''), 24 * 7, async () => { if (id[0] === 'z' && tmdbOk()) { const f = await garde('pers1:' + id, 24 * 30, () => json(`https://api.tvmaze.com/people/${id.slice(1)}`)).catch(() => null), t = f && await Tmdb.parNom(f.name).catch(() => ''); if (t) return Tmdb.personne(t); } return src(id).personne(id); }); }
+    let p; try { p = await garde('pers4:' + id + (tmdbOk() ? 'k' : ''), 24 * 7, async () => { if (id[0] === 'z' && tmdbOk()) { const f = await garde('pers1:' + id, 24 * 30, () => json(`https://api.tvmaze.com/people/${id.slice(1)}`)).catch(() => null), t = f && await Tmdb.parNom(f.name).catch(() => ''); if (t) return Tmdb.personne(t); } return src(id).personne(id); }); }
     catch { if (n === jeton) vue.innerHTML = r + '<div class="vide" style="padding-top:90px"><p>Cette page ne s’ouvre pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'; return; }
     persAct = { ...p, credits: propre(p.credits), id }; catP = 'tout'; triP = 'connus'; plusP = 60; bioP = false;
   }
   if (n !== jeton) return;
   const p = persAct, age = p.ne ? Math.floor(((p.mort ? dateDe(p.mort) : Date.now()) - dateDe(p.ne)) / 315576e5) : 0, nb = {};
   p.credits.forEach(x => x.c.forEach(c => nb[c.c] = (nb[c.c] || 0) + 1));
-  const cats = Object.keys(CP).filter(c => nb[c]).sort((a, b) => (a === 'appar') - (b === 'appar') || nb[b] - nb[a]), top = [...p.credits].filter(x => x.c.some(c => c.c === cats[0])).sort((a, b) => b.poids - a.poids).slice(0, 12);
-  vue.innerHTML = r + `<div class="voix" style="padding:70px 16px 0;font-size:16px">${tete(p.n, p.img).replace('class="tete"', 'class="tete" style="width:150px;height:150px;font-size:44px"')}<h1>${esc(p.n)}</h1><p class="doux">${cats.filter(c => c !== 'appar' && nb[c] >= nb[cats[0]] / 12).slice(0, 3).map(c => CP[c]).join(', ')}</p><p class="doux pt">${p.ne ? `${p.mort ? '' : 'Né(e) le '}${dateFr(p.ne)}${p.mort ? ' – ' + dateFr(p.mort) : ''}${age ? ` (${age} ans)` : ''}` : ''}${p.lieu ? '<br>' + esc(p.lieu) : ''}</p></div>`
+  const cats = Object.keys(CP).filter(c => nb[c]).sort((a, b) => (a === 'appar') - (b === 'appar') || (b === p.metier) - (a === p.metier) || nb[b] - nb[a]), top = [...p.credits].filter(x => x.c.some(c => c.c === cats[0])).sort((a, b) => b.poids - a.poids).slice(0, 12);
+  vue.innerHTML = r + `<div class="voix" style="padding:70px 16px 0;font-size:16px">${tete(p.n, p.img).replace('class="tete"', 'class="tete" style="width:150px;height:150px;font-size:44px"')}<h1>${esc(p.n)}</h1><p class="doux">${cats.filter(c => c !== 'appar' && nb[c] >= nb[cats[0]] / 12).slice(0, 3).map(c => nomCP(c, p.sexe)).join(', ')}</p><p class="doux pt">${p.ne ? `${p.mort ? '' : p.sexe === 1 ? 'Née le ' : p.sexe === 2 ? 'Né le ' : 'Naissance : '}${dateFr(p.ne)}${p.mort ? ' – ' + dateFr(p.mort) : ''}${age ? ` (${age} ans)` : ''}` : ''}${p.lieu ? '<br>' + esc(lieuFr(p.lieu)) : ''}</p></div>`
     + (p.bio ? `<p class="texte">${esc(bioP || p.bio.length < 280 ? p.bio : p.bio.slice(0, 240).replace(/\s\S*$/, '') + '…')}${p.bio.length >= 280 ? ` <button data-a="biop" style="color:var(--acc);min-height:32px">${bioP ? 'Réduire' : 'Lire la suite'}</button>` : ''}</p>` : '')
     + (top.length > 3 ? `<section class="bloc"><header><h2>Ses titres les plus connus</h2></header><div class="rang">${top.map(x => carteP(x, 'vig')).join('')}</div></section>` : '')
     + (p.credits.length ? `<section class="bloc"><header><h2>Toute sa carrière</h2><button class="doux" data-a="trip" style="min-height:44px">${triP === 'connus' ? 'Les plus connus' : 'Les plus récents'} ⇅</button></header>${puces([['tout', `Tout (${p.credits.length})`], ...cats.map(c => [c, `${CP[c]} (${nb[c]})`])], catP, 'catp')}<div id="carriere"></div></section>` : '<p class="vide">Aucun titre connu pour l’instant.</p>');
   dessinerCarriere();
 }
-const carteP = (x, cl) => { const m = x.id && lib.get(x.id), s = m && m.suivi ? etat(m) : null, r = x.c.map(c => c.r).filter(Boolean)[0]; return `<button class="${cl}" data-a="${x.id ? 'fiche' : 'titrepers'}" data-id="${x.id || ''}" data-i="${persAct.credits.indexOf(x)}">${affiche(x, s ? `<span class="pt1">${ic('ok')}</span>` : '')}<span class="t">${esc(x.t)}</span><span class="doux pt p2">${[x.annee, r ? esc(r) : x.c.filter(c => c.c !== 'appar').map(c => CP[c.c]).slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</span></button>`; };
+const carteP = (x, cl) => { const m = x.id && lib.get(x.id), s = m && m.suivi ? etat(m) : null, r = x.c.map(c => c.r).filter(Boolean)[0]; return `<button class="${cl}" data-a="${x.id ? 'fiche' : 'titrepers'}" data-id="${x.id || ''}" data-i="${persAct.credits.indexOf(x)}">${affiche(x, repere(s))}<span class="t">${esc(x.t)}</span><span class="doux pt p2">${[x.annee, r ? esc(r) : x.c.filter(c => c.c !== 'appar').map(c => CP[c.c]).slice(0, 2).join(', ')].filter(Boolean).join(' · ')}</span></button>`; };
 function dessinerCarriere() {
   const z = $('#carriere'); if (!z) return; const f = x => +(x.date || x.annee || '0').slice(0, 4);
   const l = persAct.credits.filter(x => catP === 'tout' ? x.c.some(c => c.c !== 'appar') || persAct.credits.length < 30 : x.c.some(c => c.c === catP)).sort((a, b) => triP === 'connus' ? b.poids - a.poids : f(b) - f(a) || b.poids - a.poids);
@@ -319,7 +337,7 @@ async function comedien(cle) {
   const n = jeton, k = 'w:' + cle, r = `<div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button></div>`;
   if (!voixPers || voixPers.k !== k) {
     vue.innerHTML = r + '<div class="att" style="padding-top:120px">Recherche de ses rôles</div>'; catV = 'tout'; plusV = 60;
-    let p; try { p = await garde('com2:' + k, 24 * 7, () => VF.comedien(cle)); } catch { if (n === jeton) vue.innerHTML = r + '<div class="vide" style="padding-top:90px"><p>Cette fiche ne s’ouvre pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'; return; }
+    let p; try { p = await garde('com3:' + (tmdbOk() ? 't' : '') + k, 24 * 7, () => VF.comedien(cle)); } catch { if (n === jeton) vue.innerHTML = r + '<div class="vide" style="padding-top:90px"><p>Cette fiche ne s’ouvre pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'; return; }
     voixPers = { ...p, k };
   }
   if (n !== jeton) return;
@@ -412,7 +430,10 @@ const A = {
   suivre: async () => { const f = ficheAct; await modifie(f.id, m => { m.suivi = true; m.ajout = Date.now(); }, f.tv ? 'Ajoutée à tes séries' : 'Ajouté aux films à voir'); demanderNotif(); },
   fav: () => modifie(ficheAct.id, m => { m.fav = !m.fav; }),
   note: d => modifie(ficheAct.id, m => { m.note = m.note === +d.v ? 0 : +d.v; }),
-  filmvu: () => { const m = lib.get(ficheAct.id), v = m && m.vu.film; return modifie(ficheAct.id, m => { v ? delete m.vu.film : m.vu.film = m.touche = Date.now(); m.suivi = true; }, v ? 'Film remis à voir' : 'Film marqué comme vu'); },
+  ouj: () => { const f = ficheAct, m = lib.get(f.id), v = m && m.min || Math.round(f.duree / 2); feuille(`<h2>Où t’es-tu arrêté ?</h2><p class="doux">${esc(f.t)}, ${enTemps(f.duree)}</p><output class="oujv" id="oujv">${enTemps(v)}</output><input type="range" id="oujr" min="1" max="${f.duree - 1}" value="${v}" aria-label="Minute atteinte"><button class="btn plein" data-a="ouj2">Enregistrer</button><button class="btn" data-a="oujfin">Je l’ai fini</button>${m && m.min ? '<button class="btn" data-a="ouj0">Remettre à zéro</button>' : ''}`); },
+  ouj2: () => { const v = +$('#oujr').value; ferme(); return modifie(ficheAct.id, m => { m.min = v; m.suivi = true; m.touche = Date.now(); }, `Noté : tu reprendras à ${enTemps(v)}`); },
+  oujfin: () => { ferme(); return A.filmvu(); }, ouj0: () => { ferme(); return modifie(ficheAct.id, m => { delete m.min; }, 'Film remis au début'); },
+  filmvu: () => { const m = lib.get(ficheAct.id), v = m && m.vu.film; return modifie(ficheAct.id, m => { v ? delete m.vu.film : m.vu.film = m.touche = Date.now(); delete m.min; m.suivi = true; }, v ? 'Film remis à voir' : 'Film marqué comme vu'); },
   vuep: async d => {
     const m = await assure(d.id), i = m.eps.findIndex(x => cEp(x) === d.k), x = m.eps[i], on = !m.vu[d.k]; if (!x) return;
     const av = on ? m.eps.slice(0, i).filter(y => !m.vu[cEp(y)] && sorti(y)) : [];
@@ -462,6 +483,7 @@ async function reprendreCopie(d, fusion) {
   if (!d || d.app !== 'generique' || !Array.isArray(d.titres)) throw 0;
   const l = d.titres.filter(m => m && /^[ztf]\d+$/.test(m.id) && KIND[m.kind] && typeof m.vu === 'object' && m.vu && (!m.tv || Array.isArray(m.eps)));
   l.forEach(m => { if (m.tv) m.eps = m.eps.map(x => ({ s: +x.s, e: +x.e, t: String(x.t || ''), d: /^\d{4}-\d\d-\d\d$/.test(x.d) ? x.d : '', r: +x.r || 0 })); });
+  l.forEach(m => { if (m.min !== undefined) { m.min = Math.max(0, Math.round(+m.min) || 0); if (!m.min) delete m.min; } });
   for (const m of l) { const a = fusion && lib.get(m.id); if (a) { const r = a.touche >= m.touche ? a : m; await sauve({ ...r, vu: { ...m.vu, ...a.vu }, suivi: a.suivi || m.suivi, fav: a.fav || m.fav, note: r.note || a.note || m.note }); } else await sauve(m); }
   if (Array.isArray(d.listes)) { d.listes.filter(x => x && /^\w+$/.test(x.id) && Array.isArray(x.t)).forEach(x => { const y = { id: x.id, n: String(x.n).slice(0, 40), t: x.t.filter(c => c && /^[ztf]\d+$/.test(c.id) && KIND[c.kind]).map(carte) }, i = regl.listes.findIndex(z => z.id === y.id); i < 0 ? regl.listes.push(y) : regl.listes[i] = y; }); await sauveListes(); }
   const co = d.compte; if (!regl.compte && co && /^[0-9a-f-]{36}$/.test(co.id) && typeof co.secret === 'string') await regler('compte', { id: co.id, secret: co.secret, pseudo: String(co.pseudo || ''), code: String(co.code || ''), couleur: +co.couleur || 0, montre: !!co.montre, liste: !!co.liste, avatar: AVA.includes(co.avatar) ? co.avatar : '' });

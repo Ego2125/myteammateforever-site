@@ -4,7 +4,7 @@ const dureeEp = (m, x) => x.r || m.duree || (m.kind === 'serie' ? 45 : 24);
 const enTemps = n => n < 60 ? n + ' min' : Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + String(n % 60).padStart(2, '0') : '');
 function idees(T) { // titres de la liste qui tiennent dans le temps choisi
   return suivis().filter(m => !m.pause && typeOk({ tv: m.tv, k: m.kind })).map(m => {
-    if (!m.tv) { const d = m.duree || 110; return !m.vu.film && m.date && m.date <= auj() && d <= T ? { m, mn: d, sur: !!m.duree, poids: 2 } : null; }
+    if (!m.tv) { const d = resteMn(m) || 110; return !m.vu.film && m.date && m.date <= auj() && d <= T ? { m, mn: d, sur: !!m.duree, poids: m.min ? 3 : 2 } : null; }
     const s = etat(m), i = s.p ? m.eps.indexOf(s.p) : -1; if (i < 0 || !sorti(s.p)) return null;
     let mn = 0; const l = []; for (const x of m.eps.slice(i)) { if (m.vu[cEp(x)] || !sorti(x)) continue; const d = dureeEp(m, x); if (mn + d > T + 5 || l.length >= 6) break; mn += d; l.push(x); }
     return l.length ? { m, mn, l, sur: l.every(x => x.r || m.duree), poids: s.cat === 'encours' ? 3 : 1.5, debut: !s.v } : null;

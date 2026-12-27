@@ -19,11 +19,13 @@ function prochain(m) {
   return l.slice(der + 1).find(x => !m.vu[cEp(x)]) || l.find(x => !m.vu[cEp(x)] && sorti(x)) || null;
 }
 function etat(m) {
-  if (!m.tv) return { cat: m.vu.film ? 'fini' : 'avoir', pct: m.vu.film ? 100 : 0, reste: 0 };
+  if (!m.tv) { const d = m.duree || 0, p = m.vu.film ? 100 : m.min > 0 && d ? Math.min(99, Math.max(1, Math.round(m.min / d * 100))) : 0; return { cat: p === 100 ? 'fini' : p ? 'encours' : 'avoir', pct: p, reste: 0 }; }
   const so = m.eps.filter(sorti), v = m.eps.filter(x => m.vu[cEp(x)]).length, reste = so.filter(x => !m.vu[cEp(x)]).length, p = prochain(m);
   const cat = m.pause ? 'pause' : !v ? 'avoir' : reste ? 'encours' : m.fini ? 'fini' : 'ajour';
-  return { cat, v, reste, p, pct: so.length ? Math.min(100, Math.round(v / so.length * 100)) : 0 };
+  return { cat, v, reste, p, sortis: so.length, pct: !v || !so.length ? 0 : reste ? Math.min(99, Math.max(1, Math.round(v / so.length * 100))) : 100 };
 }
+// Minutes qu'il reste à voir : épisodes sortis non vus, ou fin du film commencé
+const resteMn = m => m.tv ? m.eps.reduce((a, x) => a + (sorti(x) && !m.vu[cEp(x)] ? x.r || m.duree || 0 : 0), 0) : m.vu.film ? 0 : Math.max(0, (m.duree || 0) - (m.min || 0));
 const suivis = () => [...lib.values()].filter(m => m.suivi);
 
 function stats() {

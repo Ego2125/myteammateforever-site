@@ -301,3 +301,11 @@ mark{background:#ffffff24;color:#fff;border-radius:4px;padding:1px 4px}
 #feuille .plats{padding-left:0;padding-right:0;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}#feuille .plat{background:var(--haut2);padding:8px 14px}
 #feuille .ami2{justify-content:flex-start;gap:12px}.btn:disabled{opacity:.45}
 .vs{align-items:start}.vs .vv{align-self:center}
+/* avancement */
+.aff span.pas{height:6px;background:#000b;display:block;margin:0;overflow:visible}.aff .pas em{position:absolute;right:6px;bottom:11px;font:600 13px/1 Barlow,sans-serif;font-style:normal;color:#fff;background:#04252ee0;padding:4px 7px;border-radius:7px}
+.aff .pas.plein i,.avc.plein .jauge i,.sp.plein i{background:#6fe3bd}.aff .pas.plein em{color:#6fe3bd}
+.avc{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-top:10px}.avc .jauge{flex:1;height:7px;border-radius:4px;margin:0;display:block}.avc .jauge i{border-radius:4px}.avc b{font:600 17px/1.2 Affiche,sans-serif;min-width:42px;text-align:right}.avc small{width:100%;font-size:14px;color:var(--doux);margin-top:3px}
+.lig .mil .avc{margin-top:7px;display:flex;flex-wrap:nowrap;overflow:visible}.mil .avc b{font-size:15px}.avance{display:block;width:100%;text-align:left;padding:10px 16px 6px}.avance .avc{margin:0}.avance.lien{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--doux);font-weight:500}.avance.lien svg{width:18px;height:18px}
+.sp{width:64px;height:5px;border-radius:3px;background:#ffffff2b;overflow:hidden}.sp i{display:block;height:100%;background:var(--acc)}
+.oujv{display:block;text-align:center;font:700 40px/1 Affiche,sans-serif;padding:20px 0 8px}#oujr{width:100%;height:44px;accent-color:var(--acc);margin-bottom:8px}
+.aff .pt1.fin{background:#6fe3bd}.aff .pt1.gard{background:#04252ee0;color:#fff}

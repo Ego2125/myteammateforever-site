@@ -186,11 +186,13 @@ const VF = (() => {
   async function comedien(titre) {
     const p = (await json(W + 'action=query&prop=revisions|extracts|pageimages&piprop=thumbnail&pithumbsize=500&rvprop=content&rvslots=main&exintro=1&explaintext=1&redirects=1&titles=' + encodeURIComponent(titre))).query.pages[0];
     if (!p || !p.revisions) throw Error('page absente');
-    const rs = roles(p.revisions[0].slots.main.content), par = new Map();
+    const vus = new Set(), rs = roles(p.revisions[0].slots.main.content).filter(x => { const k = norm(x.t) + x.an.slice(0, 4) + norm(x.r).split(' ').pop(); if (vus.has(k)) return false; vus.add(k); return true; }), par = new Map();
     rs.forEach(x => { if (x.vo && x.cat !== 'anim' && x.cat !== 'jeu') { const k = norm(x.vo), y = par.get(k) || { n: x.vo, lien: x.lvo, titres: new Set() }; y.titres.add(x.t); y.lien ||= x.lvo; par.set(k, y); } });
     const hab = [...par.values()].filter(x => x.titres.size > 1).sort((a, b) => b.titres.size - a.titres.size).slice(0, 15).map(x => ({ n: x.n, lien: x.lien, nb: x.titres.size }));
     const ph = await photos(hab.map(x => x.lien)).catch(() => ({})); hab.forEach(x => x.img = ph[x.lien] || '');
-    return { n: p.title.replace(/\s*\([^)]*\)$/, ''), img: p.thumbnail ? p.thumbnail.source : '', intro: (p.extract || '').trim(), url: 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(p.title), roles: rs, hab };
+    const nom = p.title.replace(/\s*\([^)]*\)$/, ''); let img0 = p.thumbnail ? p.thumbnail.source : '';
+    if (tmdbOk()) await Promise.all([img0 ? 0 : Tmdb.photo(nom, 'h632').then(u => { img0 = u; }).catch(() => {}), ...hab.filter(x => !x.img).map(x => Tmdb.photo(x.n).then(u => { x.img = u; }).catch(() => {}))]);
+    return { n: p.title.replace(/\s*\([^)]*\)$/, ''), img: img0, intro: (p.extract || '').trim(), url: 'https://fr.wikipedia.org/wiki/' + encodeURIComponent(p.title), roles: rs, hab };
   }
   // Recherche de comédiens de doublage par nom
   async function cherche(q) {

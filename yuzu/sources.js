@@ -121,7 +121,7 @@ const Tmdb = (() => {
       return [['Séries du moment', liste(s, true).filter(x => x.kind === 'serie')], ['Au cinéma', liste(f, false)], ['Animés du moment', liste(a, true)], ['Bientôt au cinéma', liste({ results: prevu }, false)], ['Films d’animation', liste(d, false)]].filter(x => x[1].length);
     },
     async categorie(type, g, n) {
-      const dessin = type === 'anime' || type === 'animation', q = async (tv, gg) => (await get(tv ? '/discover/tv' : '/discover/movie', { sort_by: 'popularity.desc', page: n + 1, ...([dessin && 16, gg].filter(Boolean).length ? { with_genres: [dessin && 16, gg].filter(Boolean).join(',') } : {}), ...(type === 'anime' ? { with_original_language: 'ja' } : {}) })).results.filter(x => !(x.genre_ids || []).some(i => [10763, 10764, 10766, 10767].includes(i))).map(x => ({ ...court(x, tv), p: x.popularity || 0 }));
+      const dessin = type === 'anime' || type === 'animation', q = async (tv, gg) => (await get(tv ? '/discover/tv' : '/discover/movie', { sort_by: 'popularity.desc', page: n + 1, ...([dessin && 16, gg].filter(Boolean).length ? { with_genres: [dessin && 16, gg].filter(Boolean).join(',') } : {}), ...(type === 'anime' ? { with_original_language: 'ja' } : {}) })).results.filter(x => !(x.genre_ids || []).some(i => [10763, 10764, 10766, 10767].includes(i))).map(x => ({ ...court(x, tv), p: x.popularity || 0 })).filter(x => /[a-zà-ÿ0-9]/i.test(x.t));
       const r = await Promise.all([type !== 'film' && (!g || g.tv) ? q(true, g && g.tv) : [], type !== 'serie' && (!g || g.film) ? q(false, g && g.film) : []]);
       return { l: r.flat().filter(x => x.kind === type && x.poster).sort((a, b) => b.p - a.p), fin: !r.flat().length || n > 30 };
     },
@@ -138,11 +138,11 @@ const Tmdb = (() => {
       (c.cast || []).forEach(x => { const r = (x.character || '').replace(/\s*\((voice|voix|uncredited|non crédité)\)/gi, ''), soi = /\b(self|himself|herself|lui-m[êe]me|elle-m[êe]me)\b/i.test(r) || (x.genre_ids || []).some(g => [10763, 10767, 10764].includes(g)); pose(x, soi ? 'appar' : /\((voice|voix)\)/i.test(x.character || '') || (x.genre_ids || []).includes(16) ? 'voix' : 'acteur', r); });
       (c.crew || []).forEach(x => pose(x, x.job === 'Creator' ? 'creation' : x.department === 'Directing' ? J.Directing(x) : x.department === 'Sound' ? J.Sound(x) : x.department === 'Writing' ? 'scen' : x.department === 'Production' ? J.Production(x) : '', ''));
       let bio = p.biography || ''; if (!bio && p.external_ids && p.external_ids.wikidata_id) bio = await Wiki.bio(p.external_ids.wikidata_id).then(b => b.bio).catch(() => '');
-      return { n: p.name, img: im(p.profile_path, 'h632'), ne: p.birthday || '', mort: p.deathday || '', lieu: p.place_of_birth || '', bio, credits: [...v.values()] };
+      return { n: p.name, img: im(p.profile_path, 'h632'), ne: p.birthday || '', mort: p.deathday || '', lieu: p.place_of_birth || '', sexe: p.gender || 0, metier: ({ Acting: 'acteur', Directing: 'real', Sound: 'musique', Writing: 'scen', Production: 'prod', Creator: 'creation' })[p.known_for_department] || '', bio, credits: [...v.values()] };
     },
     // Retrouve sur TMDB une personne venue de TVmaze : même nom, la plus connue
     async parNom(nom) { const l = (await get('/search/person', { query: nom })).results.filter(p => norm(p.name) === norm(nom)).sort((a, b) => b.popularity - a.popularity); return l[0] ? 't' + l[0].id : ''; },
-    async photo(nom) { const l = (await get('/search/person', { query: nom })).results.filter(p => norm(p.name) === norm(nom)); return l.length === 1 ? im(l[0].profile_path, 'w185') : ''; },
+    async photo(nom, t = 'w185') { const l = (await get('/search/person', { query: nom })).results.filter(p => norm(p.name) === norm(nom)); return l.length === 1 ? im(l[0].profile_path, t) : ''; },
     essai: cle => get('/configuration', {}, cle),
     async depuisImdb(imdb) { const r = (await get('/find/' + encodeURIComponent(imdb), { external_source: 'imdb_id' })).tv_results[0]; return r ? 't' + r.id : ''; }
   };
