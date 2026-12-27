@@ -73,12 +73,12 @@ function calendrier() {
 /* ---------- Tri des catégories ---------- */
 const TRIS = { pop: 'Les plus populaires', recent: 'Les plus récents', ancien: 'Les plus anciens', az: 'De A à Z' };
 const commence = x => { const m = lib.get(x.id); return !!m && Object.keys(m.vu).length > 0; };
-function trierCat(l) { const an = x => +x.annee || 0, r = regl.nonvus ? l.filter(x => !commence(x)) : l; return regl.tricat === 'pop' ? r : [...r].sort((a, b) => regl.tricat === 'az' ? a.t.localeCompare(b.t, 'fr') : !an(a) - !an(b) || (regl.tricat === 'recent' ? an(b) - an(a) : an(a) - an(b))); }
+function trierCat(l) { const an = x => +x.annee || 0, l1 = propre(l), r = regl.nonvus ? l1.filter(x => !commence(x)) : l1; return regl.tricat === 'pop' ? r : [...r].sort((a, b) => regl.tricat === 'az' ? a.t.localeCompare(b.t, 'fr') : !an(a) - !an(b) || (regl.tricat === 'recent' ? an(b) - an(a) : an(a) - an(b))); }
 
 Object.assign(A, {
   temps: async d => { soirAct = null; soirVus.clear(); await regler('soir', +d.v); rendre(true); }, soirtype: d => { soirType = d.v; soirAct = null; soirVus.clear(); rendre(true); },
   autre: () => { tirer(); rendre(true); },
-  badge: d => { const b = tousBadges.find(x => x[0] === d.id), v = mesures()[b[2]], ok = v >= b[3], q = regl.badges && regl.badges[b[0]]; feuille(`<div class="fete">${ok ? yuzu('content', 120) : ''}<h2>${esc(b[1])}</h2><p class="doux">${esc(b[4])}</p><p>${ok ? (q > 1 ? 'Gagné le ' + dateFr(jourDe(new Date(q))) : 'Gagné') : `Tu en es à ${v.toLocaleString('fr-FR')} sur ${b[3].toLocaleString('fr-FR')}`}</p></div><button class="btn" data-a="fermer">Fermer</button>`); },
+  badge: d => { const b = tousBadges.find(x => x[0] === d.id), v = mesures()[b[2]], ok = v >= b[3], q = regl.badges && regl.badges[b[0]]; feuille(`<div class="fete">${ok ? yuzu('content', 120) : ''}<h2>${esc(b[1])}</h2><p class="doux">${esc(b[4])}</p><p>${ok ? (q > 1 ? 'Gagné le ' + dateFr(jourDe(new Date(q))) : 'Gagné') : `Tu en es à ${v.toLocaleString('fr-FR')} sur ${b[3].toLocaleString('fr-FR')}`}</p></div>${ok ? `<button class="btn plein" data-a="partagebadge" data-id="${b[0]}">${ic('envoi')}Partager</button>` : ''}<button class="btn" data-a="fermer">Fermer</button>`); },
   vueagenda: async d => { await regler('agenda', d.v); rendre(true); }, jourc: d => { jourC = d.v; rendre(true); },
   moisc: d => { const [a, m] = moisC.split('-').map(Number), n = new Date(a, m - 1 + +d.v, 1); moisC = jourDe(n).slice(0, 7); jourC = auj().startsWith(moisC) ? auj() : ''; rendre(true); },
   tricat: () => feuille(`<h2>Trier</h2>${Object.entries(TRIS).map(([k, t]) => `<button class="btn ${regl.tricat === k ? 'plein' : ''}" data-a="tricat2" data-v="${k}" aria-pressed="${regl.tricat === k}">${t}</button>`).join('')}`),

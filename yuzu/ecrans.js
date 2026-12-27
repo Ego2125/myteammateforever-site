@@ -90,8 +90,8 @@ async function remplirRangs() {
   try {
     const f = route()[0] === 'explorer' ? garderType : () => true;
     const dern = tmdbOk() && suivis().filter(m => m.touche && m.id[0] !== 'z').sort((a, b) => b.touche - a.touche)[0], sf = dern && await ficheDe(dern.id, 24 * 7).catch(() => null);
-    const pour = sf ? rang('Parce que tu as regardé ' + dern.t, (sf.similaires || []).filter(x => !lib.has(x.id)).filter(f)) : '';
-    const r = pour + (await garde('vitrine2:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine())).map(([t, l]) => rang(t, l.filter(f))).join('');
+    const pour = sf ? rang('Parce que tu as regardé ' + dern.t, propre(sf.similaires || []).filter(x => !lib.has(x.id)).filter(f)) : '';
+    const r = pour + (await garde('vitrine3:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine())).map(([t, l]) => rang(t, propre(l).filter(f))).join('');
     h = r + sansFilms() || `<p class="vide">Rien dans cette catégorie pour l’instant.</p>`;
   } catch { h = `<div class="vide"><p>Impossible de charger le catalogue. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>`; }
   if (n === jeton && !qAct && $('#rangs')) $('#rangs').innerHTML = h;
@@ -100,8 +100,8 @@ function resultats() {
   const z = $('#rangs'); if (!z) return;
   if (!resAct) { z.innerHTML = '<div class="att">Recherche</div>'; return; }
   if (resAct === 'ko') { z.innerHTML = '<p class="vide">La recherche n’a pas abouti. Vérifie ta connexion puis réessaie.</p>'; return; }
-  const l = resAct.filter(garderType);
-  z.innerHTML = (l.length ? `<div class="grille">${l.map(caseT).join('')}</div>` : `<p class="vide">Aucun résultat pour « ${esc(qAct)} »${regl.filtre !== 'tout' ? ' dans cette catégorie' : ''}. Essaie aussi le titre original.</p>`) + (comAct.length ? `<section class="bloc"><header><h2>Voix françaises</h2></header><div class="rang">${comAct.map(x => `<button class="voix" style="width:92px;flex:none" data-a="comedien" data-v="${esc(x.t)}">${tete(x.n, x.img)}<span>${esc(x.n)}</span></button>`).join('')}</div></section>` : '') + sansFilms();
+  const l = propre(resAct).filter(garderType), cach = resAct.length - propre(resAct).length;
+  z.innerHTML = (l.length ? `<div class="grille">${l.map(caseT).join('')}</div>` : `<p class="vide">Aucun résultat pour « ${esc(qAct)} »${regl.filtre !== 'tout' ? ' dans cette catégorie' : ''}. Essaie aussi le titre original.</p>`) + (cach ? `<p class="vide pt" style="padding-bottom:0">${pl(cach, 'titre pour adultes caché', 'titres pour adultes cachés')}. <button data-a="va" data-h="reglages" style="color:var(--acc);min-height:32px">Changer dans Réglages</button></p>` : '') + (comAct.length ? `<section class="bloc"><header><h2>Voix françaises</h2></header><div class="rang">${comAct.map(x => `<button class="voix" style="width:92px;flex:none" data-a="comedien" data-v="${esc(x.t)}">${tete(x.n, x.img)}<span>${esc(x.n)}</span></button>`).join('')}</div></section>` : '') + sansFilms();
 }
 let tQ;
 document.addEventListener('input', e => {
@@ -234,7 +234,7 @@ function blocOu(f) {
 const blocBande = f => f.partiel ? '' : `<div style="padding:18px 16px 0"><a class="btn large" style="color:#fff;text-decoration:none" href="${f.bande ? 'https://www.youtube.com/watch?v=' + f.bande.k : esc(recherche('https://www.youtube.com/results?search_query=', { ...f, t: f.t + ' bande annonce VF' }))}">${ic('lire')}${f.bande ? (f.bande.fr ? 'Bande-annonce en français' : 'Bande-annonce en VO') : 'Chercher la bande-annonce'}</a></div>`;
 // Sans TMDB : titres du catalogue déjà chargé qui partagent le plus de genres
 async function proches(f) {
-  if (f.similaires) return ['Dans le même esprit', f.similaires];
+  if (f.similaires) return ['Dans le même esprit', propre(f.similaires)];
   const l = await garde('genres', 24 * 7, async () => (await json('https://api.tvmaze.com/shows?page=0')).filter(s => s.image).map(s => ({ ...Maze.court(s), g: Maze.genres(s) })));
   const r = l.filter(x => x.id !== f.id && (x.kind === f.kind || f.kind === 'anime' && x.kind !== 'serie')).map(x => ({ x, n: x.g.filter(g => f.genres.includes(g)).length })).filter(y => y.n >= Math.min(2, f.genres.length || 9)).sort((a, b) => b.n - a.n || b.x.poids - a.x.poids).slice(0, 15).map(y => y.x);
   return ['Dans le même genre', r];
@@ -287,7 +287,7 @@ async function personne(id) {
     vue.innerHTML = r + '<div class="att" style="padding-top:120px">Recherche de tous ses films et séries</div>';
     let p; try { p = await garde('pers3:' + id + (tmdbOk() ? 'k' : ''), 24 * 7, async () => { if (id[0] === 'z' && tmdbOk()) { const f = await garde('pers1:' + id, 24 * 30, () => json(`https://api.tvmaze.com/people/${id.slice(1)}`)).catch(() => null), t = f && await Tmdb.parNom(f.name).catch(() => ''); if (t) return Tmdb.personne(t); } return src(id).personne(id); }); }
     catch { if (n === jeton) vue.innerHTML = r + '<div class="vide" style="padding-top:90px"><p>Cette page ne s’ouvre pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'; return; }
-    persAct = { ...p, id }; catP = 'tout'; triP = 'connus'; plusP = 60; bioP = false;
+    persAct = { ...p, credits: propre(p.credits), id }; catP = 'tout'; triP = 'connus'; plusP = 60; bioP = false;
   }
   if (n !== jeton) return;
   const p = persAct, age = p.ne ? Math.floor(((p.mort ? dateDe(p.mort) : Date.now()) - dateDe(p.ne)) / 315576e5) : 0, nb = {};
@@ -339,9 +339,10 @@ function reglages() {
   <h2>Rappels de sortie</h2>${Natif ? `<p>${Natif.notifOk() ? 'Tu es prévenu le jour où un épisode ou un film que tu suis sort.' : 'Les notifications sont coupées pour cette appli.'}</p><label style="display:flex;align-items:center;gap:12px"><span style="flex:1">Heure du rappel</span><input class="champ" style="width:130px" type="time" id="heure" value="${esc(regl.heure)}"></label><div class="duobtn"><button class="btn" data-a="essainotif">${Natif.notifOk() ? 'Tester un rappel' : 'Activer les rappels'}</button></div>` : '<p class="doux">Les rappels fonctionnent dans l’appli Android.</p>'}
   <h2>Films et fiches en français</h2>${regl.serveur && !regl.cle ? '<p>Catalogue TMDB actif : films, français, plateformes et bandes-annonces. Rien à régler.</p>' : regl.cle ? '<p>Clé TMDB active : films, français, plateformes et bandes-annonces.</p><button class="btn" data-a="otercle">Retirer la clé</button>' : `<p>Le catalogue TMDB apporte les films, les titres et résumés en français, les plateformes où regarder et les bandes-annonces. La clé est gratuite :</p><ol><li>Crée un compte sur <a href="https://www.themoviedb.org/signup">themoviedb.org</a></li><li>Ouvre <a href="https://www.themoviedb.org/settings/api">Paramètres, puis API</a> et demande une clé développeur</li><li>Colle-la ici</li></ol><input class="champ" id="cle" placeholder="Clé API TMDB" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clé API TMDB"><button class="btn plein large" data-a="cle">Activer</button>`}
   <h2>Spoilers</h2><p>Les passages marqués comme spoil restent masqués tant que tu ne les touches pas.</p><button class="btn" data-a="spoils" aria-pressed="${regl.spoils}">${regl.spoils ? 'Masquer les spoils (conseillé)' : 'Toujours afficher les spoils'}</button>
+  <h2>Titres pour adultes</h2><p>Ils sont cachés dans la recherche et les catégories. Quelques-uns peuvent passer entre les mailles.</p><button class="btn" data-a="adultes" aria-pressed="${regl.adultes}">${regl.adultes ? 'Cacher les titres pour adultes' : 'Afficher les titres pour adultes'}</button>
   <h2>Sauvegarde en ligne</h2>${blocCopie()}
   <h2>Copie dans un fichier</h2><p>Une copie de ta liste à ranger où tu veux.${regl.compte ? ' Elle contient l’accès à ton profil : ne la donne à personne.' : ''}</p><div class="duobtn"><button class="btn" data-a="exporter">Enregistrer une copie</button><button class="btn" data-a="importer">Restaurer</button></div><input type="file" id="fic" accept="application/json,.json" hidden>
-  <h2>Sources</h2><p class="doux pt">Séries et épisodes : TVmaze (CC BY-SA). Voix françaises et textes : Wikipédia (CC BY-SA). Films : TMDB. Plateformes : JustWatch. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.</p><p class="doux pt"><a href="${SITE}yuzu/confidentialite.html">Confidentialité et règles des avis</a></p><p class="doux pt">Yuzu ${VERSION}</p></div>`;
+  <h2>Sources</h2><p class="doux pt">Séries et épisodes : TVmaze (CC BY-SA). Voix françaises et textes : Wikipédia (CC BY-SA). Films : TMDB. Plateformes : JustWatch. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.</p><p class="doux pt"><a href="${SITE}yuzu/confidentialite.html">Confidentialité et règles des avis</a></p><button class="btn" data-a="revoirtuto">Revoir la présentation</button><p class="doux pt">Yuzu ${VERSION}</p></div>`;
 }
 
 /* ---------- Feuille, toast ---------- */
@@ -455,7 +456,7 @@ async function reprendreCopie(d, fusion) {
   l.forEach(m => { if (m.tv) m.eps = m.eps.map(x => ({ s: +x.s, e: +x.e, t: String(x.t || ''), d: /^\d{4}-\d\d-\d\d$/.test(x.d) ? x.d : '', r: +x.r || 0 })); });
   for (const m of l) { const a = fusion && lib.get(m.id); if (a) { const r = a.touche >= m.touche ? a : m; await sauve({ ...r, vu: { ...m.vu, ...a.vu }, suivi: a.suivi || m.suivi, fav: a.fav || m.fav, note: r.note || a.note || m.note }); } else await sauve(m); }
   if (Array.isArray(d.listes)) { d.listes.filter(x => x && /^\w+$/.test(x.id) && Array.isArray(x.t)).forEach(x => { const y = { id: x.id, n: String(x.n).slice(0, 40), t: x.t.filter(c => c && /^[ztf]\d+$/.test(c.id) && KIND[c.kind]).map(carte) }, i = regl.listes.findIndex(z => z.id === y.id); i < 0 ? regl.listes.push(y) : regl.listes[i] = y; }); await sauveListes(); }
-  const co = d.compte; if (!regl.compte && co && /^[0-9a-f-]{36}$/.test(co.id) && typeof co.secret === 'string') await regler('compte', { id: co.id, secret: co.secret, pseudo: String(co.pseudo || ''), code: String(co.code || ''), couleur: +co.couleur || 0, montre: !!co.montre });
+  const co = d.compte; if (!regl.compte && co && /^[0-9a-f-]{36}$/.test(co.id) && typeof co.secret === 'string') await regler('compte', { id: co.id, secret: co.secret, pseudo: String(co.pseudo || ''), code: String(co.code || ''), couleur: +co.couleur || 0, montre: !!co.montre, liste: !!co.liste });
   if (Array.isArray(d.abos)) await regler('abos', [...new Set([...regl.abos, ...d.abos.filter(Number.isInteger)])]);
   await nouveauxBadges(true); return l.length;
 }
@@ -484,11 +485,11 @@ function rendre(garderPos) {
   if (NAV.some(n => n[0] === r)) tabAct = r; else tabAct = { cat: 'explorer', soir: 'accueil', badges: 'liste', bilan: 'liste' }[r] || tabAct;
   $('#nav').innerHTML = NAV.map(([k, t, i]) => `<button data-a="va" data-h="${k}" ${k === tabAct ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('');
   const bonId = /^[ztf]\d+$/.test(id || '');
-  const p = r === 'amis' ? amis() : r === 'ami' && /^[0-9a-f-]{36}$/.test(id || '') ? ecranAmi(id) : r === 'cat' ? categorie(id, route()[2]) : r === 'perso' ? perso(id) : r === 'bilan' && /^20\d\d$/.test(id || '') ? ecranBilan(+id) : r === 'voix' && id ? comedien(decodeURIComponent(id)) : r === 'fiche' && bonId ? fiche(id) : r === 'pers' && bonId ? personne(id) : ({ agenda, explorer, liste, reglages, soir, badges }[r] || accueil)();
+  const p = r === 'amis' ? amis() : r === 'ami' && /^[0-9a-f-]{36}$/.test(id || '') ? ecranAmi(id) : r === 'commun' && /^[0-9a-f-]{36}$/.test(id || '') ? commun(id) : r === 'cat' ? categorie(id, route()[2]) : r === 'perso' ? perso(id) : r === 'bilan' && /^20\d\d$/.test(id || '') ? ecranBilan(+id) : r === 'voix' && id ? comedien(decodeURIComponent(id)) : r === 'fiche' && bonId ? fiche(id) : r === 'pers' && bonId ? personne(id) : ({ agenda, explorer, liste, reglages, soir, badges }[r] || accueil)();
   window.scrollTo(0, y); if (p && p.then) p.then(() => ecranPrec === cle && window.scrollTo(0, y));
 }
 addEventListener('hashchange', () => rendre());
 // Bouton retour d'Android : true si l'appli s'en est occupée
-window.retour = () => { if (!$('#feuille').hidden || !$('#volet').hidden) { ferme(); return true; } const r = route()[0]; if (r === 'accueil') return false; if (NAV.some(n => n[0] === r)) va('accueil'); else history.back(); return true; };
+window.retour = () => { if ($('#tuto')) { finTuto(); return true; } if (!$('#feuille').hidden || !$('#volet').hidden) { ferme(); return true; } const r = route()[0]; if (r === 'accueil') return false; if (NAV.some(n => n[0] === r)) va('accueil'); else history.back(); return true; };
 window.auRetour = async () => { await appliquerCoches(); if (['accueil', 'agenda', 'reglages'].includes(route()[0])) rendre(true); rafraichir(); };
 

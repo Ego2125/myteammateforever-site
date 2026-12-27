@@ -15,7 +15,7 @@ async function relais() {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch { toast('Le stockage du téléphone est bloqué, ta liste ne sera pas gardée'); }
   document.documentElement.dataset.acc = regl.accent;
-  await appliquerCoches(); rendre(); planifier(); envoyerCopie(); nouveauxBadges(true);
+  await appliquerCoches(); rendre(); planifier(); envoyerCopie(); nouveauxBadges(true); if (!regl.tuto && !lib.size) tuto();
   relais();
   // L'APK prévient quand une nouvelle version est en ligne ; la version web se met à jour seule
   if (Natif) json(SITE + 'yuzu/version.json?t=' + Date.now()).then(v => { if (v.code > CODE) { nouvelle = String(v.nom); if (route()[0] === 'accueil') rendre(true); } }).catch(() => {});

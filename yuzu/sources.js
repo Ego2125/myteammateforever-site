@@ -6,7 +6,9 @@ const Maze = (() => {
   const G = { Drama: 'Drame', Comedy: 'Comédie', Crime: 'Policier', Adventure: 'Aventure', Horror: 'Horreur', Mystery: 'Mystère', Romance: 'Romance', 'Science-Fiction': 'Science-fiction', Fantasy: 'Fantastique', Supernatural: 'Surnaturel', Family: 'Famille', War: 'Guerre', History: 'Histoire', Music: 'Musique', Medical: 'Médical', Legal: 'Judiciaire', Children: 'Jeunesse', Espionage: 'Espionnage', Anime: 'Animé' };
   const im = (o, g) => o ? (g ? o.original : o.medium) : '';
   const kind = s => (s.genres || []).includes('Anime') || (s.type === 'Animation' && s.language === 'Japanese') ? 'anime' : s.type === 'Animation' ? 'animation' : 'serie';
-  const court = s => ({ id: 'z' + s.id, kind: kind(s), tv: true, t: s.name, poster: im(s.image), annee: (s.premiered || '').slice(0, 4), poids: s.weight || 0 });
+  // Le catalogue marque certains titres « Adult » ; pour les animés, on regarde aussi le résumé
+  const adulte = s => (s.genres || []).includes('Adult') || /animefesta|comicfesta|deregula\.com|cf-anime|af-original/i.test([(s.webChannel || {}).name, (s.network || {}).name, s.officialSite].join(' ')) || (s.type === 'Animation' && /hentai|ecchi|\blewd|pervert|erotic|libido|aphrodisiac|nympho/i.test(s.summary || ''));
+  const court = s => ({ ...(adulte(s) ? { ad: true } : {}), id: 'z' + s.id, kind: kind(s), tv: true, t: s.name, poster: im(s.image), annee: (s.premiered || '').slice(0, 4), poids: s.weight || 0 });
   const JOB = [[/^Creator$|^Developer$/, 'Création'], [/^Director$|Series Director|^Chief Director$/, 'Réalisation'], [/^Music$|Composer|^Original Music/, 'Musique']];
   async function fiche(id) {
     const s = await json(`${A}/shows/${id.slice(1)}?embed[]=episodes&embed[]=cast&embed[]=crew`), x = s._embedded || {}, vus = new Set(), eq = [];
@@ -34,10 +36,10 @@ const Maze = (() => {
       if (type === 'film') return { l: [], fin: true };
       const LG = ['English', 'French', 'Japanese', 'Korean', 'Spanish', 'Italian', 'German'], p1 = [0, 1, 2, 3, 6, 11, 61, 165, 174, 186];
       // Le plus grand numéro parmi les nouveautés du jour donne la fin du catalogue
-      const vit = await garde('vitrine2:z' + auj(), 12, () => this.vitrine()).catch(() => []), fin = Math.max(300, ...vit.flatMap(x => x[1]).map(x => Math.floor(+x.id.slice(1) / 250)));
+      const vit = await garde('vitrine3:z' + auj(), 12, () => this.vitrine()).catch(() => []), fin = Math.max(300, ...vit.flatMap(x => x[1]).map(x => Math.floor(+x.id.slice(1) / 250)));
       const bas = [...Array(fin + 1).keys()].reverse(), r0 = bas.filter(i => !p1.includes(i)), mil = Math.ceil(r0.length / 2), mixte = r0.slice(0, mil).flatMap((x, i) => [x, r0[r0.length - 1 - i]]).filter((x, i, l) => l.indexOf(x) === i);
       const ordre = tri === 'recent' ? bas : [...p1, ...mixte], pages = ordre.slice(n * 8, n * 8 + 8);
-      const lire1 = i => garde('index2:' + i, i > fin - 12 ? 48 : 24 * 30, () => json(`${A}/shows?page=${i}`).catch(e => { if (e.code === 404) return []; throw e; }).then(l => l.filter(s => s.image && s.weight >= 40 && ['Scripted', 'Animation'].includes(s.type) && LG.includes(s.language)).map(s => ({ ...court(s), g: s.genres || [] })))).catch(() => null);
+      const lire1 = i => garde('index3:' + i, i > fin - 12 ? 48 : 24 * 30, () => json(`${A}/shows?page=${i}`).catch(e => { if (e.code === 404) return []; throw e; }).then(l => l.filter(s => s.image && s.weight >= 40 && ['Scripted', 'Animation'].includes(s.type) && LG.includes(s.language)).map(s => ({ ...court(s), g: s.genres || [] })))).catch(() => null);
       const r = await Promise.all(pages.map(lire1)); // TVmaze limite les demandes : on repasse une fois sur celles qui ont échoué
       if (r.some(x => !x)) { await new Promise(o => setTimeout(o, 4000)); for (let k = 0; k < r.length; k++) r[k] ||= await lire1(pages[k]); }
       if (pages.length && r.every(x => !x)) throw Error('catalogue indisponible');
@@ -68,7 +70,8 @@ const Tmdb = (() => {
     return json(u, o);
   }
   const kind = (x, tv) => { const g = x.genre_ids || (x.genres || []).map(y => y.id); return g.includes(16) ? (x.original_language === 'ja' ? 'anime' : 'animation') : tv ? 'serie' : 'film'; };
-  const court = (x, tv) => ({ id: (tv ? 't' : 'f') + x.id, kind: kind(x, tv), tv, t: tv ? x.name : x.title, poster: im(x.poster_path, 'w342'), annee: ((tv ? x.first_air_date : x.release_date) || '').slice(0, 4), poids: x.popularity || 0 });
+  const adulte = x => x.adult === true || ((x.genre_ids || (x.genres || []).map(y => y.id)).includes(16) && /hentai|ecchi|érotique|erotic|pervers|\blewd|lubrique|libido/i.test(x.overview || ''));
+  const court = (x, tv) => ({ ...(adulte(x) ? { ad: true } : {}), id: (tv ? 't' : 'f') + x.id, kind: kind(x, tv), tv, t: tv ? x.name : x.title, poster: im(x.poster_path, 'w342'), annee: ((tv ? x.first_air_date : x.release_date) || '').slice(0, 4), poids: x.popularity || 0 });
   function equipe(crew, crea) {
     const J = { Director: 'Réalisation', 'Series Director': 'Réalisation', 'Original Music Composer': 'Musique', Music: 'Musique', Screenplay: 'Scénario', Writer: 'Scénario' }, r = (crea || []).map(p => ({ n: p.name, job: 'Création', img: im(p.profile_path, 'w185'), id: 't' + p.id })), n = {};
     for (const p of crew || []) for (const j of new Set((p.jobs ? p.jobs.map(y => y.job) : [p.job]).map(y => J[y]).filter(Boolean))) {
@@ -184,6 +187,7 @@ const Wiki = (() => {
 })();
 
 const src = id => id[0] === 'z' ? Maze : Tmdb;
+const propre = l => regl.adultes ? l : l.filter(x => !x.ad);
 const catalogue = () => tmdbOk() ? Tmdb : Maze;
 const ficheDe = (id, h = 12) => garde('fiche2:' + id, h, () => src(id).fiche(id));
 const voixDe = f => garde('voix5:' + f.id + (tmdbOk() ? 'k' : ''), 24 * 14, () => VF.pour(f));

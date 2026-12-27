@@ -6,7 +6,7 @@ const sorti = x => !!x.d && x.d <= auj();
 const abrege = x => `S${x.s} É${x.e}`;
 
 function depuisFiche(f, o = {}) {
-  const g = {}; for (const k of ['id', 'kind', 'tv', 't', 'poster', 'posterG', 'back', 'annee', 'date', 'duree', 'fini', 'imdb', 'eps', 'genres']) g[k] = f[k];
+  const g = {}; for (const k of ['id', 'kind', 'tv', 't', 'poster', 'posterG', 'back', 'annee', 'date', 'duree', 'fini', 'imdb', 'eps', 'genres', 'ad']) if (f[k] !== undefined || k !== 'ad') g[k] = f[k];
   return { suivi: false, fav: false, pause: false, note: 0, vu: {}, ajout: Date.now(), touche: 0, ...o, ...g, maj: Date.now() };
 }
 async function sauve(m) { lib.set(m.id, m); await ecrire('suivi', m.id, m); planifier(); }

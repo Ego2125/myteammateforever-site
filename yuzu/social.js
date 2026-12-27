@@ -64,12 +64,13 @@ function creation(suite) {
   feuille(`<h2>Crée ton profil</h2><p class="doux">Un pseudo suffit, sans e-mail ni mot de passe. Il s’affiche à côté de tes avis.</p><input class="champ" id="psd" maxlength="20" style="margin-top:14px" placeholder="Pseudo" aria-label="Pseudo" autocomplete="off">
   <div class="coul">${COUL.map((c, i) => `<button data-a="coul" data-v="${i}" aria-pressed="${i === 0}" aria-label="Couleur ${i + 1}" style="background:${c}"></button>`).join('')}</div>
   <label class="bascule"><span>Montrer à mes amis ce que je regarde et mes favoris</span><input type="checkbox" id="montre" checked></label>
+  <label class="bascule"><span>Partager ma liste complète pour la comparer avec mes amis</span><input type="checkbox" id="liste"></label>
   <button class="btn plein" data-a="creerprofil" data-suite="${suite || ''}">Créer mon profil</button><p class="doux pt" style="margin-top:12px">En créant un profil, tu acceptes les <a href="${SITE}yuzu/confidentialite.html">règles et la politique de confidentialité</a>.</p>`);
 }
 function partage() { // ce que les amis voient
-  if (!regl.compte || !regl.compte.montre) return null; const st = stats();
-  return { cours: suivis().filter(m => m.tv && !m.pause).map(m => ({ m, s: etat(m) })).filter(x => x.s.v && (x.s.cat === 'encours' || x.s.cat === 'ajour')).sort((a, b) => b.m.touche - a.m.touche).slice(0, 9).map(({ m, s }) => ({ ...carte(m), pct: s.pct, ou: s.p && s.cat === 'encours' ? abrege(s.p) : 'à jour' })),
-    fav: [...lib.values()].filter(m => m.fav).slice(0, 18).map(carte), ep: st.ep, fi: st.fi, h: st.h };
+  const co = regl.compte; if (!co || (!co.montre && !co.liste)) return null; const st = stats(), tout = co.liste ? { tout: listeCompacte() } : {}; if (!co.montre) return tout;
+  return { ...tout, cours: suivis().filter(m => !m.ad).filter(m => m.tv && !m.pause).map(m => ({ m, s: etat(m) })).filter(x => x.s.v && (x.s.cat === 'encours' || x.s.cat === 'ajour')).sort((a, b) => b.m.touche - a.m.touche).slice(0, 9).map(({ m, s }) => ({ ...carte(m), pct: s.pct, ou: s.p && s.cat === 'encours' ? abrege(s.p) : 'à jour' })),
+    fav: [...lib.values()].filter(m => m.fav && !m.ad).slice(0, 18).map(carte), ep: st.ep, fi: st.fi, h: st.h };
 }
 let dernPart = '';
 function prevoirPartage() { if (!regl.compte) return; clearTimeout(tPart); tPart = setTimeout(envoyerPartage, 15000); }
@@ -94,10 +95,39 @@ async function ecranAmi(id) {
   const n = jeton, r = `<div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><button class="rond" data-a="menuami" data-id="${id}" aria-label="Options">${ic('pts')}</button></div>`;
   if (!amiAct || amiAct.id !== id) { vue.innerHTML = r + '<div class="att" style="padding-top:120px">Chargement</div>'; try { amiAct = await rpc('ami_profil', { p_ami: id }); } catch { if (n === jeton) vue.innerHTML = r + '<p class="vide" style="padding-top:90px">Ce profil n’est pas accessible.</p>'; return; } }
   if (n !== jeton) return; const p = amiAct, x = p.partage || {}, L = l => (Array.isArray(l) ? l : []).map(c => ({ ...carteSure(c), ou: String(c.ou || ''), pct: +c.pct || 0 })).filter(c => c.id);
-  vue.innerHTML = r + `<div class="voix" style="padding:70px 16px 0;font-size:16px">${avatar(p, 'geant')}<h1>${esc(p.pseudo)}</h1><p class="doux">${p.partage ? `${pl(+x.ep || 0, 'épisode vu', 'épisodes vus')}, ${pl(+x.fi || 0, 'film vu', 'films vus')}` : 'Ne partage pas ce qu’il ou elle regarde'}</p></div>`
+  vue.innerHTML = r + `<div class="voix" style="padding:70px 16px 0;font-size:16px">${avatar(p, 'geant')}<h1>${esc(p.pseudo)}</h1><p class="doux">${x.ep != null ? `${pl(+x.ep || 0, 'épisode vu', 'épisodes vus')}, ${pl(+x.fi || 0, 'film vu', 'films vus')}` : 'Ne partage pas ce qu’il ou elle regarde'}</p></div><div style="padding:18px 16px 0"><button class="btn plein large" data-a="va" data-h="commun/${p.id}">${ic('amis')}Comparer nos listes</button></div>`
     + (L(x.cours).length ? `<section class="bloc"><header><h2>Regarde en ce moment</h2></header><div class="rang">${L(x.cours).map(c => `<button class="vig" data-a="fiche" data-id="${c.id}">${affiche(c, `<span class="pas"><i style="width:${Math.min(100, c.pct)}%"></i></span>`)}<span class="t">${esc(c.t)}</span><span class="doux pt p2">${esc(c.ou)}</span></button>`).join('')}</div></section>` : '') + rang('Ses favoris', L(x.fav))
     + `<section class="bloc"><header><h2>Ses avis</h2></header>${p.avis.length ? p.avis.map(a => blocAvis(a, true)).join('') : '<p class="doux" style="padding:0 16px">Aucun avis pour l’instant.</p>'}</section>`;
 }
+// Comparaison : chaque ami qui l'accepte envoie sa liste en version courte { k: titre commun aux deux catalogues, i, t, p, n: type, e: état, f: favori }
+function listeCompacte() {
+  const l = [...lib.values()].filter(m => !m.ad && (m.suivi || m.fav || Object.keys(m.vu).length)).sort((a, b) => Math.max(b.touche, b.ajout) - Math.max(a.touche, a.ajout)).slice(0, 400).map(m => ({ k: cleAvis(m), i: m.id, t: m.t.slice(0, 80), p: m.poster || '', n: m.kind, e: etat(m).cat, ...(m.fav ? { f: 1 } : {}) }));
+  while (JSON.stringify(l).length > 50000) l.length = Math.floor(l.length * .9); return l;
+}
+let duoAct = null;
+function comparer(eux) {
+  const nous = new Map(listeCompacte().map(x => [x.k, x])), lui = new Map((Array.isArray(eux) ? eux : []).filter(x => x && typeof x.k === 'string').map(x => [x.k, x])), C = x => carteSure({ id: x.i, t: x.t, poster: x.p, kind: x.n, tv: x.i && x.i[0] !== 'f' }), cl = f => [...nous].filter(([k, a]) => lui.has(k) && f(a.e, lui.get(k).e)).map(([, a]) => C(a)).filter(Boolean);
+  const suit = e => e === 'encours' || e === 'ajour';
+  return { n: [...nous.keys()].filter(k => lui.has(k)).length, voir: cl((a, b) => a === 'avoir' && b === 'avoir'), suivent: cl((a, b) => suit(a) && suit(b)), finis: cl((a, b) => a === 'fini' && b === 'fini'),
+    moi: cl((a, b) => a === 'avoir' && b !== 'avoir'), eux: cl((a, b) => a !== 'avoir' && b === 'avoir'),
+    conseil: [...lui.values()].filter(x => x.f && !nous.has(x.k)).map(C).filter(Boolean), offre: [...nous.values()].filter(x => x.f && !lui.has(x.k)).map(C).filter(Boolean) };
+}
+async function commun(id) {
+  const n = jeton, h = `<header class="barre" style="justify-content:flex-start;gap:6px;padding-left:6px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1>Nos listes</h1></header>`;
+  if (!regl.compte) return va('amis');
+  if (!amiAct || amiAct.id !== id) { vue.innerHTML = h + '<div class="att">Chargement</div>'; try { amiAct = await rpc('ami_profil', { p_ami: id }); } catch { if (n === jeton) vue.innerHTML = h + '<p class="vide">Ce profil n’est pas accessible.</p>'; return; } }
+  if (n !== jeton) return; const p = amiAct, nom = esc(p.pseudo);
+  if (!regl.compte.liste) { vue.innerHTML = h + `<div class="vide">${yuzu('content')}<p>Pour comparer, partage ta liste complète avec tes amis : les titres, où tu en es et tes favoris. Les titres pour adultes n’en font pas partie. Tu peux arrêter à tout moment dans ton profil.</p><button class="btn plein" data-a="partageliste">Partager ma liste</button></div>`; return; }
+  if (!p.partage || !Array.isArray(p.partage.tout)) { vue.innerHTML = h + `<div class="vide">${yuzu('dort')}<p>${nom} n’a pas encore partagé sa liste complète.</p><button class="btn plein" data-a="demandeliste">${ic('envoi')}Lui demander</button></div>`; return; }
+  const c = duoAct = comparer(p.partage.tout), tirage = c.voir.length + c.conseil.length + c.moi.length + c.eux.length;
+  vue.innerHTML = h + `<div class="fete" style="padding:0 16px 6px">${yuzu(c.n ? 'content' : 'dort', 110)}<h2>${c.n ? pl(c.n, 'titre') + ' en commun' : 'Rien en commun pour l’instant'}</h2><p class="doux">Toi et ${nom}</p></div>${tirage ? `<div style="padding:12px 16px 0"><button class="btn plein large" data-a="choisirnous">${ic('de')}Choisir pour nous</button></div>` : ''}`
+    + rang('Vous voulez le voir tous les deux', c.voir) + rang('Vous suivez tous les deux', c.suivent) + rang(`Dans ta liste à voir, déjà commencé par ${p.pseudo}`, c.moi) + rang(`Dans sa liste à voir, déjà commencé par toi`, c.eux) + rang(`Les coups de cœur de ${p.pseudo} à découvrir`, c.conseil) + rang(`Tes coups de cœur à lui conseiller`, c.offre) + rang('Vous l’avez fini tous les deux', c.finis);
+}
+Object.assign(A, {
+  partageliste: async () => { regl.compte.liste = true; try { await envoyerPartage(true); } catch (e) { regl.compte.liste = false; throw e; } await regler('compte', regl.compte); rendre(true); toast('Ta liste est partagée avec tes amis'); },
+  demandeliste: () => envoyerTexte(`Partage ta liste sur Yuzu pour qu’on compare nos séries : Amis, réglages en haut à droite, « Partager ma liste complète ».\n${SITE}telecharger-yuzu/`),
+  choisirnous: () => { const c = duoAct, l = c.voir.length ? c.voir : [...c.moi, ...c.eux].length ? [...c.moi, ...c.eux] : c.conseil, x = l[Math.floor(Math.random() * l.length)]; feuille(`<div class="fete"><span class="aff" style="width:130px;margin-bottom:10px">${affiche(x).replace(/^<span class="aff">|<\/span>$/g, '')}</span><h2>${esc(x.t)}</h2><p class="doux">${c.voir.length ? 'Vous voulez le voir tous les deux' : 'Un bon choix pour vous deux'}</p></div><button class="btn plein" data-a="fiche" data-id="${x.id}">Voir la fiche</button>${l.length > 1 ? `<button class="btn" data-a="choisirnous">Un autre</button>` : ''}`); }
+});
 const envoyerTexte = async t => { if (Natif && Natif.partagerTexte) return Natif.partagerTexte(t); if (navigator.share) return navigator.share({ text: t }).catch(() => {}); await navigator.clipboard.writeText(t); toast('Copié, tu peux le coller dans un message'); };
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'fami') return; e.preventDefault(); const c = $('#code').value.replace(/[^0-9a-z]/gi, ''); if (c.length !== 8) return toast('Un code ami a 8 caractères');
@@ -134,12 +164,12 @@ Object.assign(A, {
   coul: d => { document.querySelectorAll('.coul button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); },
   creerprofil: async d => {
     const p = $('#psd').value.trim(); if (p.length < 2) { $('#psd').focus(); return toast('Choisis un pseudo d’au moins 2 caractères'); }
-    const c = { id: crypto.randomUUID(), secret: [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join(''), pseudo: p, couleur: +$('.coul [aria-pressed=true]').dataset.v, montre: $('#montre').checked };
+    const c = { id: crypto.randomUUID(), secret: [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join(''), pseudo: p, couleur: +$('.coul [aria-pressed=true]').dataset.v, montre: $('#montre').checked, liste: $('#liste').checked };
     const r = await rpc('creer', { p_id: c.id, p_secret: c.secret, p_pseudo: c.pseudo, p_couleur: c.couleur }, true); c.code = r.code; await regler('compte', c); envoyerPartage(true).catch(() => {}); ferme();
     if (d.suite === 'avis' && brouillon) return A.ecrire({ id: brouillon.id, ...(brouillon.s != null ? { s: brouillon.s } : {}), ...(brouillon.e != null ? { e: brouillon.e } : {}) }); va('amis'); rendre(true); toast('Profil créé');
   },
-  monprofil: () => { const c = regl.compte, b = moiAct ? moiAct.bloques : []; feuille(`<h2>Mon profil</h2><input class="champ" id="psd" maxlength="20" style="margin-top:10px" value="${esc(c.pseudo)}" aria-label="Pseudo"><div class="coul">${COUL.map((x, i) => `<button data-a="coul" data-v="${i}" aria-pressed="${i === c.couleur}" aria-label="Couleur ${i + 1}" style="background:${x}"></button>`).join('')}</div><label class="bascule"><span>Montrer à mes amis ce que je regarde et mes favoris</span><input type="checkbox" id="montre" ${c.montre ? 'checked' : ''}></label><button class="btn plein" data-a="majprofil">Enregistrer</button>${b.length ? `<h2 style="margin-top:22px">Personnes bloquées</h2>${b.map(x => `<button class="btn" data-a="debloquer" data-id="${x.id}">Débloquer ${esc(x.pseudo)}</button>`).join('')}` : ''}<button class="btn" style="margin-top:26px" data-a="supprofil">Supprimer mon profil</button>`); },
-  majprofil: async () => { const p = $('#psd').value.trim(); if (p.length < 2) return $('#psd').focus(); const av = { ...regl.compte }; Object.assign(regl.compte, { pseudo: p, couleur: +$('.coul [aria-pressed=true]').dataset.v, montre: $('#montre').checked }); try { await envoyerPartage(true); } catch (e) { regl.compte = av; throw e; } await regler('compte', regl.compte); ferme(); rendre(true); toast('Profil enregistré'); },
+  monprofil: () => { const c = regl.compte, b = moiAct ? moiAct.bloques : []; feuille(`<h2>Mon profil</h2><input class="champ" id="psd" maxlength="20" style="margin-top:10px" value="${esc(c.pseudo)}" aria-label="Pseudo"><div class="coul">${COUL.map((x, i) => `<button data-a="coul" data-v="${i}" aria-pressed="${i === c.couleur}" aria-label="Couleur ${i + 1}" style="background:${x}"></button>`).join('')}</div><label class="bascule"><span>Montrer à mes amis ce que je regarde et mes favoris</span><input type="checkbox" id="montre" ${c.montre ? 'checked' : ''}></label><label class="bascule"><span>Partager ma liste complète pour la comparer avec mes amis</span><input type="checkbox" id="liste" ${c.liste ? 'checked' : ''}></label><button class="btn plein" data-a="majprofil">Enregistrer</button>${b.length ? `<h2 style="margin-top:22px">Personnes bloquées</h2>${b.map(x => `<button class="btn" data-a="debloquer" data-id="${x.id}">Débloquer ${esc(x.pseudo)}</button>`).join('')}` : ''}<button class="btn" style="margin-top:26px" data-a="supprofil">Supprimer mon profil</button>`); },
+  majprofil: async () => { const p = $('#psd').value.trim(); if (p.length < 2) return $('#psd').focus(); const av = { ...regl.compte }; Object.assign(regl.compte, { pseudo: p, couleur: +$('.coul [aria-pressed=true]').dataset.v, montre: $('#montre').checked, liste: $('#liste').checked }); try { await envoyerPartage(true); } catch (e) { regl.compte = av; throw e; } await regler('compte', regl.compte); ferme(); rendre(true); toast('Profil enregistré'); },
   supprofil: () => feuille('<h2>Supprimer ton profil ?</h2><p class="doux">Ton pseudo, tes amis et tous tes avis seront effacés du serveur, sans retour possible. Ta liste de séries reste sur ce téléphone.</p><button class="btn plein" data-a="supprofil2">Tout supprimer</button><button class="btn" data-a="fermer">Garder mon profil</button>'),
   supprofil2: async () => { await rpc('supprimer'); await regler('compte', null); moiAct = filAct = avisAct = amiAct = null; ferme(); rendre(true); toast('Ton profil est supprimé'); },
   fermer: () => ferme(),

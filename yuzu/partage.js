@@ -26,10 +26,21 @@ async function imageBilan(an, b) {
   T('myteammateforever.com', L - 70, H - 42, '400 28px Barlow', '#b3cdd3', 'right');
   return c;
 }
-A.partagebilan = async d => {
-  toast('Création de l’image'); const b = await bilan(+d.v, regl.bloc), c = await imageBilan(+d.v, b), n = `mon-annee-${d.v}.png`;
+async function partagerImage(c, n) {
   if (Natif && Natif.partager) { $('#toast').hidden = true; return Natif.partager(n, c.toDataURL('image/png').split(',')[1]); }
   const f = new File([await new Promise(o => c.toBlob(o, 'image/png'))], n, { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) { $('#toast').hidden = true; return navigator.share({ files: [f] }).catch(() => {}); }
   const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = n; a.click(); toast('Image enregistrée');
-};
+}
+A.partagebilan = async d => { toast('Création de l’image'); return partagerImage(await imageBilan(+d.v, await bilan(+d.v, regl.bloc)), `mon-annee-${d.v}.png`); };
+// Badge à partager (1080 × 1080)
+async function imageBadge(b) {
+  await Promise.all(['700 90px Affiche', '400 40px Barlow', '500 40px Barlow'].map(f => document.fonts.load(f)));
+  const c = document.createElement('canvas'), L = 1080, g = c.getContext('2d'), [md, lo] = await Promise.all([chargeImg('tranche.svg'), chargeImg('yuzu-nom.svg')]); c.width = c.height = L;
+  g.fillStyle = '#0b3b47'; g.fillRect(0, 0, L, L); g.fillStyle = '#072d37'; g.fillRect(0, L - 130, L, 130); g.textAlign = 'center';
+  const T = (t, y, taille, police, col) => { let k = taille; do g.font = `${police.split('|')[0]} ${k}px ${police.split('|')[1]}`; while (g.measureText(t).width > L - 140 && (k -= 2) > 20); g.fillStyle = col; g.fillText(t, L / 2, y); };
+  if (md) g.drawImage(md, L / 2 - 240, 90, 480, 480); const n = b[3].toLocaleString('fr-FR'); T(n, 330 + (n.length > 3 ? 27 : 38), n.length > 4 ? 78 : n.length > 3 ? 90 : 120, '700|Affiche', '#072d37');
+  T(b[1], 700, 104, '700|Affiche', '#fff'); T(b[4], 768, 42, '400|Barlow', '#b3cdd3'); T(regl.compte ? `Badge gagné par ${regl.compte.pseudo}` : 'Badge gagné', 860, 42, '500|Barlow', '#ffd34e');
+  if (lo) g.drawImage(lo, 60, L - 118, 280, 104); g.textAlign = 'right'; g.font = '400 30px Barlow'; g.fillStyle = '#b3cdd3'; g.fillText('myteammateforever.com', L - 60, L - 54); return c;
+}
+A.partagebadge = async d => { const b = tousBadges.find(x => x[0] === d.id); ferme(); toast('Création de l’image'); return partagerImage(await imageBadge(b), `badge-${norm(b[1]).replace(/ /g, '-')}.png`); };
