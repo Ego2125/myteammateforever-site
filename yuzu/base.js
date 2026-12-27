@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.19', CODE = 19, SITE = 'https://myteammateforever.com/';
+const VERSION = '0.20', CODE = 20, SITE = 'https://myteammateforever.com/';
 // Outils communs : stockage, réseau, dates, échappement
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

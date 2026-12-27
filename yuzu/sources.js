@@ -65,8 +65,8 @@ const Tmdb = (() => {
   const A = 'https://api.themoviedb.org/3', I = 'https://image.tmdb.org/t/p/';
   const im = (p, t) => p ? I + t + p : '';
   // Noms écrits en japonais, coréen… : on prend leur version en lettres latines
-  const LAT = /^[\p{Script=Latin}\p{M}\s.'’\-]+$/u, enLat = p => /[a-zà-ÿ]/i.test(p.name) ? p.name : (p.also_known_as || []).find(x => LAT.test(x)) || p.name;
-  const latins = l => Promise.all(l.filter(x => x.id && !/[a-zà-ÿ]/i.test(x.n)).slice(0, 24).map(x => garde('lat1:' + x.id, 24 * 60, () => get('/person/' + x.id.slice(1)).then(enLat)).then(n => { x.n = n; }).catch(() => {})));
+  const LAT = /^[\p{Script=Latin}\p{M}\s.'’\-]+$/u, enLat = p => /[a-zà-ÿ]/i.test(p.name) ? p.name : (p.also_known_as || []).find(x => LAT.test(x) && /^\S{2,} \S{2,}( \S+)?$/.test(x.trim())) || p.name;
+  const latins = l => Promise.all(l.filter(x => x.id && !/[a-zà-ÿ]/i.test(x.n)).slice(0, 24).map(x => garde('lat2:' + x.id, 24 * 60, () => get('/person/' + x.id.slice(1)).then(enLat)).then(n => { x.n = n; }).catch(() => {})));
   const soiFr = (r, g) => r.replace(/\b(self|himself|herself)\b/gi, g === 1 ? 'Elle-même' : 'Lui-même').replace(/\(archive footage\)/gi, '(images d’archives)').replace(/\bnarrator\b/gi, 'narration').replace(/^\(images d’archives\)$/, 'Images d’archives');
   function get(ch, p = {}, cle = regl.cle) {
     // Sans clé personnelle, on passe par le relais du serveur, qui garde la clé commune
@@ -109,7 +109,7 @@ const Tmdb = (() => {
       }
     }
     const cr = tv ? x.aggregate_credits : x.credits, S = { Ended: 'Terminée', Canceled: 'Annulée', 'Returning Series': 'En cours', 'In Production': 'En production', Planned: 'Prévue' };
-    const dist = (cr.cast || []).slice(0, 40).map(c => ({ n: c.name, r: (c.roles ? [...new Set(c.roles.map(r => r.character).filter(Boolean))].slice(0, 2).join(' / ') : c.character || '').replace(/\s*\((voice|voix)\)/gi, ''), img: im(c.profile_path, 'w185'), id: 't' + c.id })), eqp = equipe(cr.crew, x.created_by);
+    const dist = (cr.cast || []).slice(0, 40).map(c => ({ n: c.name, r: (c.roles ? [...new Set(c.roles.map(r => (r.character || '').replace(/\s*\((voice|voix)\)/gi, '').trim()).filter(Boolean))].slice(0, 2).join(' / ') : c.character || '').replace(/\s*\((voice|voix)\)/gi, ''), img: im(c.profile_path, 'w185'), id: 't' + c.id })), eqp = equipe(cr.crew, x.created_by);
     await latins([...dist, ...eqp]);
     return { ...court(x, tv), ot: tv ? x.original_name : x.original_title, posterG: im(x.poster_path, 'w780'), back: im(x.backdrop_path, 'w1280'), date: (tv ? x.first_air_date : x.release_date) || '', genres: genresFr((x.genres || []).map(g => g.name)), resume: x.overview || '',
       duree: tv ? (x.episode_run_time || [])[0] || 0 : x.runtime || 0, fini: tv ? ['Ended', 'Canceled'].includes(x.status) : true, statut: tv ? S[x.status] || '' : '', chaine: tv ? (x.networks || []).map(y => y.name).join(', ') : '', langue: x.original_language, imdb: x.external_ids.imdb_id || '', wd: x.external_ids.wikidata_id || '', eps,
@@ -217,5 +217,5 @@ const Libre = { fiche: id => Wiki.film(id) };
 const src = id => id[0] === 'z' ? Maze : id[0] === 'f' && !tmdbOk() ? Libre : Tmdb;
 const propre = l => regl.adultes ? l : l.filter(x => !x.ad);
 const catalogue = () => tmdbOk() ? Tmdb : Maze;
-const ficheDe = (id, h = 12) => garde('fiche3:' + id + (id[0] === 'f' && !tmdbOk() ? 'M' : ''), h, () => src(id).fiche(id));
-const voixDe = f => garde('voix6:' + f.id + (tmdbOk() ? 'k' : ''), 24 * 14, () => VF.pour(f));
+const ficheDe = (id, h = 12) => garde('fiche4:' + id + (id[0] === 'f' && !tmdbOk() ? 'M' : ''), h, () => src(id).fiche(id));
+const voixDe = f => garde('voix7:' + f.id + (tmdbOk() ? 'k' : ''), 24 * 14, () => VF.pour(f));
