@@ -16,10 +16,10 @@ let VIV = null, promV = null;
 const clesG = x => { const f = x.tv ? (x.k === 'anime' ? 'a' : 's') : 'f'; return [...new Set([x.o, x.t].map(y => norm(y)).filter(Boolean))].map(y => f + y); };
 function connu(x) { for (const k of clesG(x)) { const e = VIV && VIV.ix.get(k); if (e && (!e.an || !x.an || Math.abs(e.an - x.an) < 3)) return e; } return VIV && x.id ? VIV.id.get(x.id) || null : null; }
 function pose(x) { // ajoute au vivier, ou complète le titre déjà connu
-  const e = connu(x); if (e) { if (!e.id && x.id) { e.id = x.id; VIV.id.set(x.id, e); } e.poster ||= x.poster; e.mn ||= x.mn; e.max = Math.min(e.max || 999, x.max || 999); return e; }
+  const e = connu(x); if (e) { if (!e.id && x.id) { e.id = x.id; VIV.id.set(x.id, e); } e.poster ||= x.poster; e.mn ||= x.mn; e.max = Math.min(e.max || 999, x.max || 999); e.ch ||= x.ch; return e; }
   x.c = clesG(x)[0] + (x.an || ''); if (!clesG(x).length) return null; clesG(x).forEach(k => VIV.ix.has(k) || VIV.ix.set(k, x)); if (x.id) VIV.id.set(x.id, x); VIV.l.push(x); return x;
 }
-const deCourt = y => pose({ t: y.t, o: y.o || '', an: +y.annee || 0, mn: y.mn || 0, k: y.kind, tv: !!y.tv, g: codesG(y.gz), th: [], r: '', p: y.lg || '', id: y.id, poster: y.poster || '', ad: y.ad, poids: y.poids || 0, n: 500, max: y.max || 0 });
+const deCourt = y => pose({ t: y.t, o: y.o || '', an: +y.annee || 0, mn: y.mn || 0, k: y.kind, tv: !!y.tv, g: codesG(y.gz), th: [], r: '', p: y.lg || '', id: y.id, poster: y.poster || '', ad: y.ad, poids: y.poids || 0, n: 500, max: y.max || 0, ch: y.ch || '' });
 function chargerV() {
   if (VIV && VIV.src === tmdbOk()) return Promise.resolve(VIV);
   return promV ||= json('catalogue.json').then(d => {
@@ -32,14 +32,14 @@ function chargerV() {
 async function elargir(n = 4) {
   await chargerV(); const v = VIV, t = [];
   if (!tmdbOk()) for (let i = v.larges; i < n; i++) t.push(Maze.page(i).then(l => { l.forEach(deCourt); v.larges = Math.max(v.larges, i + 1); }));
-  if (n > 1 && !v.neuf) t.push(garde('vitrine4:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine()).then(l => { v.neuf = 1; l.flatMap(x => x[1]).forEach(deCourt); }));
+  if (n > 1 && !v.neuf) t.push(garde('vitrine5:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine()).then(l => { v.neuf = 1; l.flatMap(x => x[1]).forEach(deCourt); }));
   if (n > 1 && tmdbOk() && !v.proche) t.push((async () => { v.proche = 1; for (const s of signaux().filter(s => s.w > 1).sort((a, b) => b.w - a.w).slice(0, 5)) { await resoudreG(s.e); if (s.e.id && s.e.id[0] !== 'z') ((await ficheDe(s.e.id, 24 * 7)).similaires || []).forEach(deCourt); } })());
   await Promise.all(t.map(p => p.catch(() => {})));
 }
 // Avec TMDB : titres bien notés, dans les genres préférés, qui tiennent dans le temps choisi
 async function chercherDuree(T) {
-  if (!tmdbOk()) return; await chargerV(); const g = genresForts().slice(0, 3).map(x => x[0]);
-  await Promise.all([false, true].map(tv => garde(`duree:${tv}${T}${g}${auj()}`, 24, () => Tmdb.decouvre(tv, g, T)).then(l => l.forEach(deCourt)).catch(() => {})));
+  if (!tmdbOk()) return; await chargerV(); const ab = filtreAbo() ? regl.abos.join('|') : '', h = HUM.find(x => x[0] === humeurX), g = h ? Object.keys(h[3]) : genresForts().slice(0, 3).map(x => x[0]);
+  await Promise.all([false, true].map(tv => garde(`duree:${tv}${T}${g}${ab}${auj()}`, 24, () => Tmdb.decouvre(tv, g, T, ab)).then(l => l.forEach(deCourt)).catch(() => {})));
 }
 
 /* ---------- Le profil de goûts ---------- */
@@ -66,7 +66,7 @@ function signaux() {
     if (m.note) w += [0, -3, -1.6, .4, 2, 3][m.note] || 0; if (m.fav) w += 2.5;
     if (w) met(deLib(m), w * (m.fav ? 1 : Math.max(.35, vieux(m.touche || m.ajout, 400))), m.fav || m.note >= 4 ? 'aime' : 'vu');
   }
-  const v = jeu().votes || {}; for (const d of HUB.duels) if (v[d.id]) { const x = v[d.id] === 1 ? d.a : d.b, e = x && x.k !== 'personne' && connu({ t: x.t, o: x.r, an: x.an, k: x.k, tv: x.k !== 'film' }); if (e) met(e, .4, 'vote'); }
+  const v = jeu().votes || {}; for (const d of HUB.duels || []) if (v[d.id]) { const x = v[d.id] === 1 ? d.a : d.b, e = x && x.k !== 'personne' && connu({ t: x.t, o: x.r, an: x.an, k: x.k, tv: x.k !== 'film' }); if (e) met(e, .4, 'vote'); }
   return [...l.values()].filter(s => s.w);
 }
 let PRO = null;
@@ -77,8 +77,8 @@ function profilG() {
 }
 const genresForts = () => { if (!VIV) return []; const { P } = profilG(); return Object.keys(P).filter(k => k[0] === 'g' && P[k] > 0).map(k => [k.slice(1), P[k] / rare(k)]).sort((a, b) => b[1] - a[1]); };
 // Note d'un titre : proximité avec le profil d'ensemble, et avec les titres aimés qui lui ressemblent le plus (pour garder des goûts variés)
-function noter(e) {
-  const p = profilG(), v = vec(e), nv = norme(v), pop = e.n < 100 ? .1 : e.n < 500 ? .06 : Math.min(100, e.poids || 0) / 100 * .04; if (!p.s.length) return { s: pop * 4, v, nv };
+function noter(e, p = profilG()) {
+  const v = vec(e), nv = norme(v), pop = e.n < 100 ? .1 : e.n < 500 ? .06 : Math.min(100, e.poids || 0) / 100 * .04; if (!p.s.length) return { s: pop * 4, v, nv };
   let a = 0, b = 0, q = null, qs = 0; for (const x of p.pos) { if (x.e === e) continue; const c = cosinus(x.v, v, x.nv, nv) * Math.min(1, .55 + x.w / 6); if (c > qs) { qs = c; q = x; } if (c > a) { b = a; a = c; } else if (c > b) b = c; }
   return { s: .45 * cosinus(p.P, v, p.nP, nv) + .35 * a + .15 * b + pop, q: qs > .12 ? q : null, v, nv };
 }
@@ -125,12 +125,12 @@ const vigG = (e, sous) => { retient(e); return `<button class="vig" data-a="ouvr
 
 /* ---------- Choix de départ : 5 films, 5 séries, 5 animés ---------- */
 const TOTC = 5; let CHX = { cat: '', q: '', plus: 24, res: [] }, tG;
-const choixDe = c => Object.entries(G().sig).filter(([, s]) => s.n === 'choix' && catG(s.e) === c).sort((a, b) => a[1].ts - b[1].ts).map(([k, s]) => retient(connu(s.e) || Object.assign(s.e, { c: k })));
-async function sauveG(g) { PRO = null; soirX = null; await regler('gouts', g); prevoirCopie(); }
+const choixDe = c => Object.entries(c === 'invite' ? invSig() : G().sig).filter(([, s]) => s.n === 'choix' && (c === 'invite' || catG(s.e) === c)).sort((a, b) => a[1].ts - b[1].ts).map(([k, s]) => retient(connu(s.e) || Object.assign(s.e, { c: k })));
+async function sauveG(g) { PRO = null; soirX = null; await regler('gouts', g); prevoirCopie(); if (regl.compte && regl.compte.duo) prevoirPartage(); }
 const signale = async (e, w, n) => { const g = G(); g.sig[e.c] = { w, n, ts: Date.now(), e: mini(e) }; await sauveG(g); };
 function listeChoix() {
   const c = CHX.cat, ch = choixDe(c); if (CHX.q) return CHX.res;
-  const l = VIV.l.filter(e => catG(e) === c && !ch.includes(e) && !e.ad), t = l.filter(e => e.n < 100).sort((a, b) => a.n - b.n), r = l.filter(e => e.n >= 100 && e.n < 500), s = new Map(r.map(e => [e, ch.length ? noter(e).s * 400 - e.n % 40 : -e.n]));
+  const l = VIV.l.filter(e => (c === 'invite' || catG(e) === c) && !ch.includes(e) && !e.ad), t = l.filter(e => e.n < 100).sort((a, b) => a.n - b.n || catG(b).localeCompare(catG(a))), r = l.filter(e => e.n >= 100 && e.n < 500), s = new Map(r.map(e => [e, ch.length ? noter(e).s * 400 - e.n % 40 : -e.n]));
   return [...ch, ...t, ...(CHX.ordre ||= r.sort((a, b) => s.get(b) - s.get(a))).filter(e => !ch.includes(e))];
 }
 function grilleChoix() {
@@ -138,20 +138,21 @@ function grilleChoix() {
   z.innerHTML = v.length ? `<div class="grille gc">${v.map(e => { retient(e); return `<button data-a="choixg" data-c="${esc(e.c)}" aria-pressed="${ch.has(e.c)}">${affG(e, `<span class="pt1">${ic('ok')}</span>`)}<span class="t">${esc(e.t)}</span><span class="doux pt">${e.an || ''}</span></button>`; }).join('')}</div>${v.length < l.length ? '<div style="padding:18px 16px 0"><button class="btn large" data-a="pluschoix">Voir d’autres titres</button></div>' : ''}` : `<p class="vide">${CHX.att ? 'Recherche' : `Aucun résultat pour « ${esc(CHX.q)} ». Essaie le titre original.`}</p>`; imagesG(z);
 }
 function barreChoix() {
-  const z = $('#bch'); if (!z) return; const [, nom] = CATG.find(x => x[0] === CHX.cat), n = choixDe(CHX.cat).length;
+  const z = $('#bch'); if (!z) return; if (CHX.cat === 'invite') { const n = choixDe('invite').length; z.innerHTML = `<div class="pch" aria-label="${n} sur ${TOTC}">${[...Array(TOTC)].map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<span>${n} sur ${TOTC}</span></div><button class="btn plein" data-a="finvite" ${n ? '' : 'disabled'}>Chercher à deux</button>`; return; }
+  const [, nom] = CATG.find(x => x[0] === CHX.cat), n = choixDe(CHX.cat).length;
   z.innerHTML = `<div class="pch" aria-label="${n} sur ${TOTC}">${[...Array(TOTC)].map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<span>${n} sur ${TOTC}</span></div>${n ? `<button class="btn ${n >= TOTC ? 'plein' : ''}" data-a="suitechoix">${n >= TOTC ? 'Continuer' : `Continuer avec ${n}`}</button>` : `<button class="btn" data-a="passechoix">Passer les ${nom}</button>`}`;
 }
 async function ecranChoix(cat) {
-  const i = CATG.findIndex(x => x[0] === cat), n = jeton; if (i < 0) return va('gouts'); if (CHX.cat !== cat) CHX = { cat, q: '', plus: 24, res: [] };
-  vue.innerHTML = `<header class="barre" style="justify-content:flex-start;gap:6px;padding-left:6px;padding-bottom:2px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1>${CATG[i][2]}</h1><span class="doux" style="margin-left:auto;padding-right:8px">${i + 1} sur 3</span></header><p class="soust" style="padding-bottom:12px">Choisis ${TOTC} ${CATG[i][1]} que tu aimes. Yuzu s’en sert pour trouver les suivants.</p><label class="cherche">${ic('loupe')}<input id="qg" type="search" placeholder="Chercher un titre" value="${esc(CHX.q)}" enterkeyhint="search" autocomplete="off" aria-label="Chercher un titre à choisir"></label><div id="gch"><div class="att">Chargement</div></div><div id="bch"></div>`;
+  const inv = cat === 'invite', i = inv ? 0 : CATG.findIndex(x => x[0] === cat), n = jeton; if (i < 0) return va('gouts'); if (CHX.cat !== cat) CHX = { cat, q: '', plus: 24, res: [] };
+  vue.innerHTML = `<header class="barre" style="justify-content:flex-start;gap:6px;padding-left:6px;padding-bottom:2px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1>${inv ? 'Et toi, tu aimes quoi ?' : CATG[i][2]}</h1>${inv ? '' : `<span class="doux" style="margin-left:auto;padding-right:8px">${i + 1} sur 3</span>`}</header><p class="soust" style="padding-bottom:12px">${inv ? 'Passe le téléphone à l’autre personne : 3 à 5 titres suffisent. Tes goûts à toi ne changent pas.' : `Choisis ${TOTC} ${CATG[i][1]} que tu aimes. Yuzu s’en sert pour trouver les suivants.`}</p><label class="cherche">${ic('loupe')}<input id="qg" type="search" placeholder="Chercher un titre" value="${esc(CHX.q)}" enterkeyhint="search" autocomplete="off" aria-label="Chercher un titre à choisir"></label><div id="gch"><div class="att">Chargement</div></div><div id="bch"></div>`;
   try { await chargerV(); } catch { if (n === jeton) $('#gch').innerHTML = '<div class="vide"><p>Le catalogue ne se charge pas.</p><button class="btn" data-a="recharger">Réessayer</button></div>'; return; }
   if (n !== jeton) return; grilleChoix(); barreChoix(); if (cat !== 'film') elargir(1).then(() => { if (n === jeton) imagesG(); });
 }
 document.addEventListener('input', e => {
   if (e.target.id !== 'qg') return; const q = CHX.q = e.target.value.trim(), m = norm(q); clearTimeout(tG); if (!m) { CHX.q = ''; return grilleChoix(); }
-  const loc = () => VIV.l.filter(x => catG(x) === CHX.cat && !x.ad && [x.t, x.o].some(y => norm(y).includes(m))).sort((a, b) => norm(b.t).startsWith(m) - norm(a.t).startsWith(m) || a.n - b.n).slice(0, 30);
+  const loc = () => VIV.l.filter(x => (CHX.cat === 'invite' || catG(x) === CHX.cat) && !x.ad && [x.t, x.o].some(y => norm(y).includes(m))).sort((a, b) => norm(b.t).startsWith(m) - norm(a.t).startsWith(m) || a.n - b.n).slice(0, 30);
   CHX.res = loc(); CHX.att = CHX.cat !== 'film' || tmdbOk(); grilleChoix(); if (!CHX.att) return;
-  tG = setTimeout(async () => { let l = []; try { l = propre(await catalogue().cherche(q)); } catch {} if (CHX.q !== q) return; l.forEach(deCourt); const a = loc(); l.map(connu).filter(x => x && catG(x) === CHX.cat && !a.includes(x)).forEach(x => a.push(x)); CHX.res = a; CHX.att = false; grilleChoix(); }, 400);
+  tG = setTimeout(async () => { let l = []; try { l = propre(await catalogue().cherche(q)); } catch {} if (CHX.q !== q) return; l.forEach(deCourt); const a = loc(); l.map(connu).filter(x => x && (CHX.cat === 'invite' || catG(x) === CHX.cat) && !a.includes(x)).forEach(x => a.push(x)); CHX.res = a; CHX.att = false; grilleChoix(); }, 400);
 });
 
 /* ---------- Mes goûts ---------- */
@@ -179,7 +180,7 @@ const nbEp = (e, T) => Math.min(e.k === 'serie' ? 4 : 6, Math.floor((T + 5) / de
 const tient = (e, T) => e.tv ? defMn(e) <= T + 5 : defMn(e) <= T + 5 && defMn(e) >= Math.min(T, 150) * .55; // un film doit aussi remplir la soirée
 const typeOk = e => soirType === 'tout' || (soirType === 'film' ? !e.tv && e.k === 'film' : e.k === soirType);
 function piocher(T) { // un titre parmi les meilleurs, au hasard mais pas n'importe comment, sans répéter
-  const l = classerG(e => tient(e, T) && typeOk(e), soirType !== 'tout'); let r = l.filter(x => !soirVus.has(x.e.c)); if (!r.length && l.length) { l.forEach(x => soirVus.delete(x.e.c)); r = l; }
+  const l = classerE(e => tient(e, T) && typeOk(e) && (!filtreAbo() || chezMoi(e)), soirType !== 'tout'); let r = l.filter(x => !soirVus.has(x.e.c)); if (!r.length && l.length) { l.forEach(x => soirVus.delete(x.e.c)); r = l; }
   if (!r.length) return { T, x: null, autres: [] }; const tirage = (l, w) => { const p = l.map(w); let h = p.reduce((a, b) => a + b, 0) * Math.random(); return l[Math.max(0, p.findIndex(v => (h -= v) <= 0))]; };
   // D'abord film, série ou animé, puis un titre parmi les mieux classés de cette famille
   const fam = CATG.map(([c]) => r.filter(y => catG(y.e) === c).slice(0, 8)).filter(y => y.length), mx = Math.max(...fam.map(y => y[0].s));
@@ -188,10 +189,10 @@ function piocher(T) { // un titre parmi les meilleurs, au hasard mais pas n'impo
 }
 async function soir() {
   const n = jeton, T = TEMPS.some(x => x[0] === regl.soir) ? regl.soir : regl.soir === 240 ? 300 : 60;
-  const tet = entete('Que regarder ?') + `<p class="soust">J’ai devant moi</p>${puces(TEMPS.map(([k, t]) => [String(k), t]), String(T), 'temps')}${puces(TYPES, soirType, 'soirtype')}`, centre = () => document.querySelectorAll('.puces').forEach(z => { const p = z.querySelector('[aria-pressed=true]'); if (p) z.scrollLeft = p.offsetLeft - 60; });
+  const tet = entete('Que regarder ?') + `<p class="soust">J’ai devant moi</p>${puces(TEMPS.map(([k, t]) => [String(k), t]), String(T), 'temps')}${barreE()}`, centre = () => document.querySelectorAll('.puces').forEach(z => { const p = z.querySelector('[aria-pressed=true]'); if (p) z.scrollLeft = p.offsetLeft - 60; });
   if (!soirX || soirX.T !== T) {
     vue.innerHTML = tet + `<div class="vide" style="padding-top:26px">${yuzu('content')}<p>Yuzu cherche pour toi</p></div>`; centre();
-    try { await chargerV(); await chargerHub(); await Promise.race([Promise.all([elargir(4), chercherDuree(T)]), new Promise(r => setTimeout(r, 6000))]); } catch {}
+    try { await chargerV(); await chargerHub(); await Promise.race([Promise.all([elargir(4), chercherDuree(T)]), new Promise(r => setTimeout(r, 6000))]); if (VIV && filtreAbo() && tmdbOk()) await Promise.race([verifierOu(classerE(e => tient(e, T) && typeOk(e), soirType !== 'tout').slice(0, 40).map(x => x.e)), new Promise(r => setTimeout(r, 9000))]); } catch {}
     if (n !== jeton) return; if (!VIV) { vue.innerHTML = tet + '<div class="vide"><p>Le catalogue ne se charge pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'; return centre(); }
     // Durée inconnue (titres venus de TMDB) : on la vérifie, et on retire au sort si le titre est trop long
     for (let i = 0; i < 4; i++) {
@@ -199,11 +200,11 @@ async function soir() {
       await Promise.race([resoudreG(e).then(async () => { if (!e.mn && e.id) e.mn = (await ficheDe(e.id, 24 * 7)).duree || 0; }).catch(() => {}), new Promise(r => setTimeout(r, 2500))]); if (n !== jeton) return; if (!e.mn || tient(e, T)) break;
     }
   }
-  const { x, autres } = soirX, e = x && retient(x.e), nE = e && e.tv ? nbEp(e, T) : 0, mien = idees(T).sort((a, b) => b.poids - a.poids).slice(0, 10), vide = !G().fait && !profilG().s.length;
-  vue.innerHTML = tet + (e ? `<div class="idee"><button data-a="ouvreg" data-c="${esc(e.c)}" aria-label="${esc(e.t)}">${affG(e)}</button><h2>${esc(e.t)}</h2><p>${esc([KIND[e.k], e.an, e.g.slice(0, 2).map(g => NG[g]).join(', ')].filter(Boolean).join(' · '))}</p><p class="doux">${e.mn ? '' : 'Environ '}${e.tv ? (nE > 1 ? `${nE} épisodes, ${enTemps(nE * defMn(e))}` : `1 épisode, ${enTemps(defMn(e))}`) : enTemps(defMn(e))}</p><p class="rai">${esc(raison(x))}</p></div>
+  const { x, autres } = soirX, e = x && retient(x.e), nE = e && e.tv ? nbEp(e, T) : 0, mien = DUO || filtreAbo() ? [] : idees(T).filter(y => !humeurX || humeurDe(deLib(y.m)) >= .3).sort((a, b) => b.poids - a.poids).slice(0, 10), vide = !G().fait && !profilG().s.length;
+  vue.innerHTML = tet + (e ? `<div class="idee"><button data-a="ouvreg" data-c="${esc(e.c)}" aria-label="${esc(e.t)}">${affG(e)}</button><h2>${esc(e.t)}</h2><p>${esc([KIND[e.k], e.an, e.g.slice(0, 2).map(g => NG[g]).join(', ')].filter(Boolean).join(' · '))}</p><p class="doux">${e.mn ? '' : 'Environ '}${e.tv ? (nE > 1 ? `${nE} épisodes, ${enTemps(nE * defMn(e))}` : `1 épisode, ${enTemps(defMn(e))}`) : enTemps(defMn(e))}</p><p class="rai">${raisonE(x)}</p></div>
   <div class="duobtn" style="padding:16px 16px 0"><button class="btn" data-a="autre">${ic('de')}Un autre</button><button class="btn plein" data-a="ouvreg" data-c="${esc(e.c)}">Voir la fiche</button></div>
   <div class="tri3"><button data-a="gardeg" data-c="${esc(e.c)}">${ic('plus')}À voir</button><button data-a="dejag" data-c="${esc(e.c)}">${ic('ok')}Déjà vu</button><button data-a="nong" data-c="${esc(e.c)}">${ic('x')}Pas pour moi</button></div>`
-    : `<div class="vide">${yuzu('dort')}<p>${G().passe[soirType] ? 'Tu as passé cette catégorie.' : 'Rien de ce type ne tient dans ce temps-là.'} Essaie une autre durée ou « Tout ».</p></div>`)
+    : `<div class="vide">${yuzu('dort')}<p>${humeurX || filtreAbo() || DUO ? 'Rien ne colle avec tous ces choix.' : 'Rien de ce type ne tient dans ce temps-là.'} Essaie une autre durée${soirType !== 'tout' || humeurX || filtreAbo() ? ' ou enlève un filtre.</p><button class="btn" data-a="sansfiltre">Enlever les filtres</button>' : '.</p>'}</div>`)
     + (vide ? `<article class="carteF" style="margin-top:22px"><h3>Des idées plus proches de toi</h3><p class="doux">Choisis quelques titres que tu aimes, Yuzu cherchera dans ce sens.</p><div class="duobtn"><button class="btn plein" data-a="va" data-h="choix/film">Choisir mes titres</button></div></article>` : '')
     + (mien.length ? `<section class="bloc"><header><h2>Déjà dans ta liste</h2></header><div class="rang">${mien.map(y => vignette(y.m).replace(/<\/button>$/, `<span class="doux p2">${y.l ? `${abrege(y.l[0])}${y.l.length > 1 ? ` à É${y.l[y.l.length - 1].e}` : ''}, ` : ''}${enTemps(y.mn)}</span></button>`).replace(/<span class="pt1">.*?<\/svg><\/span>/, '')).join('')}</div></section>` : '')
     + (autres.length ? `<section class="bloc"><header><h2>D’autres idées</h2></header><div class="rang">${autres.map(y => vigG(y.e, y.e.tv ? pl(nbEp(y.e, T), 'épisode') : enTemps(defMn(y.e)))).join('')}</div></section>` : ''); centre(); imagesG();
@@ -211,14 +212,14 @@ async function soir() {
 const suivantG = async t => { soirX = null; if (route()[0] === 'soir') { await soir(); } else rendre(true); if (t) toast(t); };
 
 Object.assign(A, {
-  temps: async d => { soirX = null; await regler('soir', +d.v); rendre(true); }, soirtype: d => { soirType = d.v; soirX = null; rendre(true); }, autre: () => { soirX = null; rendre(true); window.scrollTo(0, 0); },
+  temps: async d => { soirX = null; await regler('soir', +d.v); rendre(true); }, autre: () => { soirX = null; rendre(true); window.scrollTo(0, 0); },
   ouvreg: async d => { const e = trouveG(d.c); if (!e.id) { toast('Ouverture de la fiche'); await resoudreG(e, true); } if (!e.id) return toast('La fiche de ce titre n’est pas trouvée pour l’instant'); va('fiche/' + e.id); },
   gardeg: async d => { const e = trouveG(d.c); if (!e.id) { toast('Ajout à ta liste'); await resoudreG(e, true); } if (!e.id) return toast('Ce titre n’est pas trouvé pour l’instant'); const f = await ficheDe(e.id), m = lib.get(e.id) || depuisFiche(f); m.suivi = true; await sauve(m); demanderNotif(); PRO = null; await suivantG(`${e.t} est dans « À voir »`); },
   dejag: d => { const e = trouveG(d.c); feuille(`<h2>Tu as aimé ?</h2><p class="doux" style="margin-bottom:12px">${esc(e.t)}</p>${[['3', 'J’ai adoré', 'plein'], ['1', 'C’était bien', ''], ['-1.2', 'Pas trop', '']].map(([v, t, c]) => `<button class="btn ${c}" data-a="deja2" data-c="${esc(e.c)}" data-v="${v}">${t}</button>`).join('')}`); },
   deja2: async d => { const e = trouveG(d.c); await signale(e, +d.v, +d.v > 2 ? 'adore' : 'vu'); ferme(); await suivantG('C’est noté, Yuzu s’en souviendra'); },
   nong: async d => { const e = trouveG(d.c); await signale(e, -1.4, 'non'); await suivantG(); toast(`${e.t} ne te sera plus proposé`, async () => { const g = G(); delete g.sig[e.c]; await sauveG(g); rendre(true); }); },
-  choixg: async d => { const e = trouveG(d.c), g = structuredClone(G()), on = !(g.sig[e.c] && g.sig[e.c].n === 'choix'); if (on && choixDe(CHX.cat).length >= TOTC) return toast(`${TOTC} titres, c’est parfait. Retire-en un pour changer.`);
-    if (on) { g.sig[e.c] = { w: 3, n: 'choix', ts: Date.now(), e: mini(e) }; delete g.passe[CHX.cat]; } else delete g.sig[e.c]; await sauveG(g); $('#gch').querySelectorAll('[data-a=choixg]').forEach(b => { if (b.dataset.c === e.c) b.setAttribute('aria-pressed', on); }); barreChoix(); if (navigator.vibrate) navigator.vibrate(12); },
+  choixg: async d => { const inv = CHX.cat === 'invite', e = trouveG(d.c), g = structuredClone(inv ? { sig: invSig(), passe: {} } : G()), on = !(g.sig[e.c] && g.sig[e.c].n === 'choix'); if (on && choixDe(CHX.cat).length >= TOTC) return toast(`${TOTC} titres, c’est parfait. Retire-en un pour changer.`);
+    if (on) { g.sig[e.c] = { w: 3, n: 'choix', ts: Date.now(), e: mini(e) }; delete g.passe[CHX.cat]; } else delete g.sig[e.c]; if (inv) await regler('invite', { sig: g.sig }); else await sauveG(g); $('#gch').querySelectorAll('[data-a=choixg]').forEach(b => { if (b.dataset.c === e.c) b.setAttribute('aria-pressed', on); }); barreChoix(); if (navigator.vibrate) navigator.vibrate(12); },
   pluschoix: () => { CHX.plus += 24; grilleChoix(); }, plustardg: async () => { await regler('goutsPlus', Date.now() + 7 * 864e5); rendre(true); },
   suitechoix: async () => { const i = CATG.findIndex(x => x[0] === CHX.cat), g = G(); if (i < 2) { CHX.cat = ''; return location.replace('#choix/' + CATG[i + 1][0]); } g.fait = Date.now(); await sauveG(g); CHX.cat = ''; location.replace('#gouts'); setTimeout(() => toast('C’est noté. Tes propositions sont prêtes', null, 'content'), 120); },
   passechoix: async () => { const g = G(); g.passe[CHX.cat] = 1; await sauveG(g); return A.suitechoix(); },
@@ -226,9 +227,13 @@ Object.assign(A, {
   zerog: () => feuille('<h2>Repartir de zéro ?</h2><p class="doux">Tes choix et les titres écartés sont oubliés. Ta liste, tes notes et tes favoris ne changent pas.</p><button class="btn plein" data-a="zerog2">Oui, recommencer</button><button class="btn" data-a="fermer">Annuler</button>'),
   zerog2: async () => { ferme(); await sauveG({ sig: {}, passe: {}, fait: 0 }); va('choix/film'); }
 });
+function miniSur(x) { // titre venu d'ailleurs (sauvegarde, ami) : seuls les champs attendus sont gardés
+  if (!x || typeof x !== 'object' || !KIND[x.k] || !norm(String(x.t || x.o || ''))) return null; const s = y => String(y || '').slice(0, 200), li = l => (Array.isArray(l) ? l : []).filter(y => typeof y === 'string').slice(0, 8);
+  return { t: s(x.t), o: s(x.o), an: +x.an || 0, mn: +x.mn || 0, k: x.k, tv: !!x.tv, g: li(x.g).filter(y => NG[y]), th: li(x.th), r: s(x.r), p: s(x.p), id: /^[ztf]\d+$/.test(x.id) ? x.id : '', poster: imgSure(x.poster) };
+}
 // Remise en place d'une sauvegarde : seules les données bien formées sont gardées
 async function reprendreGouts(d) {
-  if (!d || typeof d !== 'object' || typeof d.sig !== 'object' || !d.sig) return; const g = structuredClone(G()), s = x => String(x || '').slice(0, 200), li = (l, n) => (Array.isArray(l) ? l : []).filter(x => typeof x === 'string').slice(0, n);
-  for (const [c, x] of Object.entries(d.sig).slice(0, 3000)) if (!g.sig[c] && /^[fsa][a-z0-9 ]+$/.test(c) && x && x.e && KIND[x.e.k] && ['choix', 'non', 'vu', 'adore'].includes(x.n) && Math.abs(+x.w) <= 3) g.sig[c] = { w: +x.w, n: x.n, ts: +x.ts || Date.now(), e: { t: s(x.e.t), o: s(x.e.o), an: +x.e.an || 0, mn: +x.e.mn || 0, k: x.e.k, tv: !!x.e.tv, g: li(x.e.g, 8).filter(y => NG[y]), th: li(x.e.th, 8), r: s(x.e.r), p: s(x.e.p), id: /^[ztf]\d+$/.test(x.e.id) ? x.e.id : '', poster: imgSure(x.e.poster) } };
+  if (!d || typeof d !== 'object' || typeof d.sig !== 'object' || !d.sig) return; const g = structuredClone(G());
+  for (const [c, x] of Object.entries(d.sig).slice(0, 3000)) if (!g.sig[c] && /^[fsa][a-z0-9 ]+$/.test(c) && x && miniSur(x.e) && ['choix', 'non', 'vu', 'adore'].includes(x.n) && Math.abs(+x.w) <= 3) g.sig[c] = { w: +x.w, n: x.n, ts: +x.ts || Date.now(), e: miniSur(x.e) };
   for (const [k] of CATG) if (d.passe && d.passe[k] && !choixDe(k).length) g.passe[k] = 1; g.fait ||= +d.fait || 0; await sauveG(g);
 }

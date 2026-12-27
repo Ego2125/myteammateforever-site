@@ -96,7 +96,7 @@ async function remplirRangs() {
     const f = route()[0] === 'explorer' ? garderType : () => true;
     const dern = tmdbOk() && suivis().filter(m => m.touche && m.id[0] !== 'z').sort((a, b) => b.touche - a.touche)[0], sf = dern && await ficheDe(dern.id, 24 * 7).catch(() => null);
     const pour = sf ? rang('Parce que tu as regardé ' + dern.t, propre(sf.similaires || []).filter(x => !lib.has(x.id)).filter(f)) : '';
-    const r = pour + (await garde('vitrine4:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine())).map(([t, l]) => rang(t, propre(l).filter(f))).join('');
+    const r = pour + (await garde('vitrine5:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine())).map(([t, l]) => rang(t, propre(l).filter(f))).join('');
     h = r + sansFilms() || `<p class="vide">Rien dans cette catégorie pour l’instant.</p>`;
   } catch { h = `<div class="vide"><p>Impossible de charger le catalogue. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>`; }
   if (n === jeton && !qAct && $('#rangs')) $('#rangs').innerHTML = h;
@@ -356,7 +356,7 @@ function reglages() {
 function feuille(h) { $('#toast').hidden = $('#volet').hidden = true; $('#feuille').innerHTML = h; $('#feuille').hidden = $('#voile').hidden = false; $('#feuille').scrollTop = 0; }
 function ferme() { $('#feuille').classList.remove('popD'); $('#feuille').hidden = $('#voile').hidden = $('#volet').hidden = true; }
 let tT, annule;
-function toast(t, f, h) { annule = f; const z = $('#toast'); z.innerHTML = `${h ? yuzu(h, 40) : ''}<span>${esc(t)}</span>${f ? '<button data-a="annuler">Annuler</button>' : ''}`; z.hidden = false; clearTimeout(tT); tT = setTimeout(() => z.hidden = true, f ? 6000 : 3200); }
+function toast(t, f, h, b = 'Annuler') { annule = f; const z = $('#toast'); z.innerHTML = `${h ? yuzu(h, 40) : ''}<span>${esc(t)}</span>${f ? '<button data-a="annuler">' + b + '</button>' : ''}`; z.hidden = false; clearTimeout(tT); tT = setTimeout(() => z.hidden = true, f ? 6000 : 3200); }
 $('#voile').onclick = ferme;
 
 // Ouvre la fiche d'un titre dont on ne connaît que le nom et l'année

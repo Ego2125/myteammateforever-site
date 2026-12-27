@@ -295,3 +295,8 @@ mark{background:#ffffff24;color:#fff;border-radius:4px;padding:1px 4px}
 .voix:disabled{opacity:1}#pourtoi:empty{display:none}
 .vig .aff .nu{margin-top:0;display:flex}.idee .aff>.nu{font-size:28px;padding:18px}
 .tri3{padding:8px 10px 0;justify-content:space-between}.tri3 button{flex:0 1 auto;padding:0 6px;white-space:nowrap}.soust+.bloc{margin-top:22px!important}
+/* humeur, abonnements, à deux */
+.fil{display:inline-flex;align-items:center;gap:7px;max-width:230px;white-space:nowrap}.fil svg{width:19px;height:19px;flex:none}
+.hums{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 0 4px}.hums button{min-height:74px;border-radius:14px;padding:10px 14px;text-align:left;font:600 19px/1.1 Affiche,sans-serif;color:#fff;display:flex;align-items:flex-end}.hums [aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px}
+#feuille .plats{padding-left:0;padding-right:0;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}#feuille .plat{background:var(--haut2);padding:8px 14px}
+#feuille .ami2{justify-content:flex-start;gap:12px}.btn:disabled{opacity:.45}
