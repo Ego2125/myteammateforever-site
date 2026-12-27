@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.17', CODE = 17, SITE = 'https://myteammateforever.com/';
+const VERSION = '0.18', CODE = 18, SITE = 'https://myteammateforever.com/';
 // Outils communs : stockage, réseau, dates, échappement
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -56,3 +56,6 @@ const regl = { accent: 'corail', cle: '', heure: '19:00', filtre: 'tout', vue: '
 const tmdbOk = () => !!(regl.cle || regl.serveur);
 const SERVEUR = { url: 'https://wpoxpnqkgpigsjlqmjvm.supabase.co', cle: 'sb_publishable_2Q2JNW3FhyrHR08YZI9JBQ_8DTXP0ns' }; // clé publique, faite pour être visible
 const regler = (k, v) => { regl[k] = v; return ecrire('regl', k, v); };
+// Mêmes noms de genres partout, quelle que soit la source
+const GFR = { 'Crime': ['Policier'], 'Action & Adventure': ['Action', 'Aventure'], 'Science-Fiction & Fantastique': ['Science-fiction', 'Fantastique'], 'Sci-Fi & Fantasy': ['Science-fiction', 'Fantastique'], 'War & Politics': ['Guerre', 'Politique'], 'Kids': ['Jeunesse'], 'Science-Fiction': ['Science-fiction'], 'Familial': ['Famille'] };
+const genresFr = l => [...new Set((l || []).flatMap(g => GFR[g] || [g]))];

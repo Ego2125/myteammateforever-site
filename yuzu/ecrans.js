@@ -297,19 +297,19 @@ async function ecranBilan(an) {
 
 function ongletInfos() {
   const f = ficheAct, m = lib.get(f.id), fr = f.langueResume === 'en' && voixAct && voixAct.resume, r = fr || f.resume || (voixAct && voixAct.resume) || '';
-  const d = [['Titre original', f.ot !== f.t ? f.ot : ''], ['Genres', f.genres.join(', ')], [f.tv ? 'Première diffusion' : 'Sortie', f.date ? dateFr(f.date) : ''], ['Diffuseur', f.chaine], ['Durée', f.duree ? f.duree + ' min' + (f.tv ? ' par épisode' : '') : ''], ['Épisodes', f.tv ? f.eps.length : '']].filter(x => x[1]);
+  const d = [['Titre original', f.ot !== f.t ? f.ot : ''], ['Genres', genresFr(f.genres).join(', ')], [f.tv ? 'Première diffusion' : 'Sortie', f.date ? dateFr(f.date) : ''], ['Diffuseur', f.chaine], ['Durée', f.duree ? f.duree + ' min' + (f.tv ? ' par épisode' : '') : ''], ['Épisodes', f.tv ? f.eps.length : '']].filter(x => x[1]);
   return `<p class="texte">${r ? esc(r.length > 900 ? r.slice(0, 900).replace(/\s\S*$/, '') + '…' : r) : 'Pas encore de résumé pour ce titre.'}</p>${fr ? '<p class="doux pt" style="padding:8px 16px 0">Texte : Wikipédia</p>' : ''}${blocBande(f)}${blocOu(f)}<dl>${d.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><section class="bloc"><header><h2>Ta note</h2></header><div class="etoiles">${[1, 2, 3, 4, 5].map(i => `<button data-a="note" data-v="${i}" class="${m && m.note >= i ? 'on' : ''}" aria-label="${i} sur 5">${ic('et')}</button>`).join('')}</div></section><div id="proches"></div>`;
 }
 
 /* ---------- Personne ---------- */
 let persAct = null, catP = 'tout', triP = 'connus', plusP = 60, bioP = false;
-const nomCP = (c, sx) => c === 'acteur' && sx === 1 ? 'Actrice' : CP[c], LIEUX = [[/\b(USA|U\.S\.A?\.?|United States( of America)?)$/, 'États-Unis'], [/\b(UK|U\.K\.|United Kingdom)$/, 'Royaume-Uni'], [/\bEngland\b/, 'Angleterre'], [/\bGermany$/, 'Allemagne'], [/\bSpain$/, 'Espagne'], [/\bItaly$/, 'Italie'], [/\bJapan$/, 'Japon'], [/\bSouth Korea$/, 'Corée du Sud'], [/\bBelgium$/, 'Belgique'], [/\bSwitzerland$/, 'Suisse'], [/\bAustralia$/, 'Australie'], [/\bIreland$/, 'Irlande'], [/\bNew Zealand$/, 'Nouvelle-Zélande'], [/\bMexico$/, 'Mexique'], [/\bBrazil$/, 'Brésil'], [/\bChina$/, 'Chine']], lieuFr = t => LIEUX.reduce((a, [q, b]) => a.replace(q, b), t);
+const nomCP = (c, sx) => c === 'acteur' && sx === 1 ? 'Actrice' : CP[c], LIEUX = [[/\b(USA|U\.S\.A?\.?|United States( of America)?)$/, 'États-Unis'], [/\b(UK|U\.K\.|United Kingdom)$/, 'Royaume-Uni'], [/\bEngland\b/, 'Angleterre'], [/\bCalifornia\b/, 'Californie'], [/\bGermany$/, 'Allemagne'], [/\bSpain$/, 'Espagne'], [/\bItaly$/, 'Italie'], [/\bJapan$/, 'Japon'], [/\bSouth Korea$/, 'Corée du Sud'], [/\bBelgium$/, 'Belgique'], [/\bSwitzerland$/, 'Suisse'], [/\bAustralia$/, 'Australie'], [/\bIreland$/, 'Irlande'], [/\bNew Zealand$/, 'Nouvelle-Zélande'], [/\bMexico$/, 'Mexique'], [/\bBrazil$/, 'Brésil'], [/\bChina$/, 'Chine']], lieuFr = t => LIEUX.reduce((a, [q, b]) => a.replace(q, b), t);
 const CP = { acteur: 'Acteur', voix: 'Voix', real: 'Réalisation', musique: 'Musique', creation: 'Création', scen: 'Scénario', prod: 'Production', appar: 'Apparitions' };
 async function personne(id) {
   const n = jeton, r = `<div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button></div>`;
   if (!persAct || persAct.id !== id) {
     vue.innerHTML = r + '<div class="att" style="padding-top:120px">Recherche de tous ses films et séries</div>';
-    let p; try { p = await garde('pers4:' + id + (tmdbOk() ? 'k' : ''), 24 * 7, async () => { if (id[0] === 'z' && tmdbOk()) { const f = await garde('pers1:' + id, 24 * 30, () => json(`https://api.tvmaze.com/people/${id.slice(1)}`)).catch(() => null), t = f && await Tmdb.parNom(f.name).catch(() => ''); if (t) return Tmdb.personne(t); } return src(id).personne(id); }); }
+    let p; try { p = await garde('pers5:' + id + (tmdbOk() ? 'k' : ''), 24 * 7, async () => { if (id[0] === 'z' && tmdbOk()) { const f = await garde('pers1:' + id, 24 * 30, () => json(`https://api.tvmaze.com/people/${id.slice(1)}`)).catch(() => null), t = f && await Tmdb.parNom(f.name).catch(() => ''); if (t) return Tmdb.personne(t); } return src(id).personne(id); }); }
     catch { if (n === jeton) vue.innerHTML = r + '<div class="vide" style="padding-top:90px"><p>Cette page ne s’ouvre pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'; return; }
     persAct = { ...p, credits: propre(p.credits), id }; catP = 'tout'; triP = 'connus'; plusP = 60; bioP = false;
   }

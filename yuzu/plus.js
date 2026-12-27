@@ -65,7 +65,7 @@ function calendrier() {
 /* ---------- Tri des catégories ---------- */
 const TRIS = { pop: 'Les plus populaires', recent: 'Les plus récents', ancien: 'Les plus anciens', az: 'De A à Z' };
 const commence = x => { const m = lib.get(x.id); return !!m && Object.keys(m.vu).length > 0; };
-function trierCat(l) { const an = x => +x.annee || 0, l1 = propre(l), r = regl.nonvus ? l1.filter(x => !commence(x)) : l1; return regl.tricat === 'pop' ? r : [...r].sort((a, b) => regl.tricat === 'az' ? a.t.localeCompare(b.t, 'fr') : !an(a) - !an(b) || (regl.tricat === 'recent' ? an(b) - an(a) : an(a) - an(b))); }
+function trierCat(l) { const an = x => +x.annee || 0, l1 = propre(l).filter(x => regl.tricat !== 'recent' || !x.d || x.d <= auj()), r = regl.nonvus ? l1.filter(x => !commence(x)) : l1; return regl.tricat === 'pop' ? r : [...r].sort((a, b) => regl.tricat === 'az' ? a.t.localeCompare(b.t, 'fr') : !an(a) - !an(b) || (regl.tricat === 'recent' ? an(b) - an(a) : an(a) - an(b))); }
 
 Object.assign(A, {
   badge: d => { const b = tousBadges.find(x => x[0] === d.id), v = mesures()[b[2]] || 0, ok = v >= b[3], q = regl.badges && regl.badges[b[0]]; feuille(`<div class="fete">${ok ? yuzu('content', 120) : ''}<h2>${esc(b[1])}</h2><p class="doux">${esc(b[4])}</p><p>${ok ? (q > 1 ? 'Gagné le ' + dateFr(jourDe(new Date(q))) : 'Gagné') : `Tu en es à ${v.toLocaleString('fr-FR')} sur ${b[3].toLocaleString('fr-FR')}`}</p></div>${ok ? `<button class="btn plein" data-a="partagebadge" data-id="${b[0]}">${ic('envoi')}Partager</button>` : ''}<button class="btn" data-a="fermer">Fermer</button>`); },

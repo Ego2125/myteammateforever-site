@@ -64,6 +64,7 @@ const Maze = (() => {
 const Tmdb = (() => {
   const A = 'https://api.themoviedb.org/3', I = 'https://image.tmdb.org/t/p/';
   const im = (p, t) => p ? I + t + p : '';
+  const soiFr = (r, g) => r.replace(/\b(self|himself|herself)\b/gi, g === 1 ? 'Elle-même' : 'Lui-même').replace(/\(archive footage\)/gi, '(images d’archives)').replace(/\bnarrator\b/gi, 'narration').replace(/^\(images d’archives\)$/, 'Images d’archives');
   function get(ch, p = {}, cle = regl.cle) {
     // Sans clé personnelle, on passe par le relais du serveur, qui garde la clé commune
     const u = new URL(cle ? A + ch : SERVEUR.url + '/functions/v1/generique-tmdb' + ch), o = {}; u.searchParams.set('language', 'fr-FR');
@@ -85,7 +86,7 @@ const Tmdb = (() => {
   // Plateformes en France : { abo, louer, acheter } (données JustWatch)
   function ou(p) {
     if (!p) return { abo: [], louer: [], acheter: [] };
-    const f = (...l) => [...new Map(l.flat().filter(Boolean).sort((a, b) => a.display_priority - b.display_priority).map(x => [x.provider_id, { id: x.provider_id, n: x.provider_name, img: im(x.logo_path, 'w92') }])).values()];
+    const f = (...l) => { const r = new Map(); l.flat().filter(Boolean).sort((a, b) => a.display_priority - b.display_priority).forEach(x => { const n = x.provider_name.replace(/\s+(standard |basic )?with ads$/i, ''), k = norm(n); if (!r.has(k)) r.set(k, { id: x.provider_id, n, img: im(x.logo_path, 'w92') }); }); return [...r.values()]; };
     return { abo: f(p.flatrate, p.free, p.ads), louer: f(p.rent), acheter: f(p.buy) };
   }
   // Bande-annonce : la VF d'abord, puis la VO
@@ -105,7 +106,7 @@ const Tmdb = (() => {
       }
     }
     const cr = tv ? x.aggregate_credits : x.credits, S = { Ended: 'Terminée', Canceled: 'Annulée', 'Returning Series': 'En cours', 'In Production': 'En production', Planned: 'Prévue' };
-    return { ...court(x, tv), ot: tv ? x.original_name : x.original_title, posterG: im(x.poster_path, 'w780'), back: im(x.backdrop_path, 'w1280'), date: (tv ? x.first_air_date : x.release_date) || '', genres: (x.genres || []).map(g => g.name), resume: x.overview || '',
+    return { ...court(x, tv), ot: tv ? x.original_name : x.original_title, posterG: im(x.poster_path, 'w780'), back: im(x.backdrop_path, 'w1280'), date: (tv ? x.first_air_date : x.release_date) || '', genres: genresFr((x.genres || []).map(g => g.name)), resume: x.overview || '',
       duree: tv ? (x.episode_run_time || [])[0] || 0 : x.runtime || 0, fini: tv ? ['Ended', 'Canceled'].includes(x.status) : true, statut: tv ? S[x.status] || '' : '', chaine: tv ? (x.networks || []).map(y => y.name).join(', ') : '', langue: x.original_language, imdb: x.external_ids.imdb_id || '', wd: x.external_ids.wikidata_id || '', eps,
       cast: (cr.cast || []).slice(0, 40).map(c => ({ n: c.name, r: (c.roles ? c.roles.map(r => r.character).filter(Boolean).slice(0, 2).join(' / ') : c.character || '').replace(/\s*\((voice|voix)\)/gi, ''), img: im(c.profile_path, 'w185'), id: 't' + c.id })), equipe: equipe(cr.crew, x.created_by),
       ou: ou((((x['watch/providers'] || {}).results || {}).FR) || null), bande: bande((x.videos || {}).results || []), similaires: ((x.recommendations || {}).results || []).filter(y => y.poster_path && y.media_type !== 'person').slice(0, 18).map(y => court(y, y.media_type ? y.media_type === 'tv' : tv)) };
@@ -121,7 +122,7 @@ const Tmdb = (() => {
       return [['Séries du moment', liste(s, true).filter(x => x.kind === 'serie')], ['Au cinéma', liste(f, false)], ['Animés du moment', liste(a, true)], ['Bientôt au cinéma', liste({ results: prevu }, false)], ['Films d’animation', liste(d, false)]].filter(x => x[1].length);
     },
     async categorie(type, g, n) {
-      const dessin = type === 'anime' || type === 'animation', q = async (tv, gg) => (await get(tv ? '/discover/tv' : '/discover/movie', { sort_by: 'popularity.desc', page: n + 1, ...([dessin && 16, gg].filter(Boolean).length ? { with_genres: [dessin && 16, gg].filter(Boolean).join(',') } : {}), ...(type === 'anime' ? { with_original_language: 'ja' } : {}) })).results.filter(x => !(x.genre_ids || []).some(i => [10763, 10764, 10766, 10767].includes(i))).map(x => ({ ...court(x, tv), p: x.popularity || 0 })).filter(x => /[a-zà-ÿ0-9]/i.test(x.t));
+      const dessin = type === 'anime' || type === 'animation', q = async (tv, gg) => (await get(tv ? '/discover/tv' : '/discover/movie', { sort_by: 'popularity.desc', page: n + 1, ...([dessin && 16, gg].filter(Boolean).length ? { with_genres: [dessin && 16, gg].filter(Boolean).join(',') } : {}), ...(type === 'anime' ? { with_original_language: 'ja' } : {}) })).results.filter(x => !(x.genre_ids || []).some(i => [10763, 10764, 10766, 10767].includes(i))).map(x => ({ ...court(x, tv), p: x.popularity || 0, d: (tv ? x.first_air_date : x.release_date) || '' })).filter(x => /[a-zà-ÿ0-9]/i.test(x.t));
       const r = await Promise.all([type !== 'film' && (!g || g.tv) ? q(true, g && g.tv) : [], type !== 'serie' && (!g || g.film) ? q(false, g && g.film) : []]);
       return { l: r.flat().filter(x => x.kind === type && x.poster).sort((a, b) => b.p - a.p), fin: !r.flat().length || n > 30 };
     },
@@ -135,10 +136,10 @@ const Tmdb = (() => {
       const p = await get('/person/' + id.slice(1), { append_to_response: 'combined_credits,external_ids' }), c = p.combined_credits || {}, v = new Map();
       const J = { Directing: x => /^(Director|Series Director|Co-Director)$/.test(x.job) ? 'real' : '', Sound: x => /Composer|^Music$|Theme|Songs|Score/.test(x.job) ? 'musique' : '', Writing: () => 'scen', Creator: () => 'creation', Production: x => /Producer|Showrunner/.test(x.job) ? 'prod' : '' };
       const pose = (x, r, t) => { if (!r) return; const y0 = court(x, x.media_type === 'tv'); if (!y0.t) return; const y = v.get(y0.id) || { ...y0, date: x.release_date || x.first_air_date || '', poids: (x.vote_count || 0), c: [] }, z = y.c.find(q => q.c === r); if (!z) y.c.push({ c: r, r: t || '' }); else if (t && !z.r) z.r = t; v.set(y.id, y); };
-      (c.cast || []).forEach(x => { const r = (x.character || '').replace(/\s*\((voice|voix|uncredited|non crédité)\)/gi, ''), soi = /\b(self|himself|herself|lui-m[êe]me|elle-m[êe]me)\b/i.test(r) || (x.genre_ids || []).some(g => [10763, 10767, 10764].includes(g)); pose(x, soi ? 'appar' : /\((voice|voix)\)/i.test(x.character || '') || (x.genre_ids || []).includes(16) ? 'voix' : 'acteur', r); });
+      (c.cast || []).forEach(x => { const r = (x.character || '').replace(/\s*\((voice|voix|uncredited|non crédité)\)/gi, ''), soi = /\b(self|himself|herself|lui-m[êe]me|elle-m[êe]me)\b|archive footage/i.test(r) || (x.genre_ids || []).some(g => [10763, 10767, 10764].includes(g)); pose(x, soi ? 'appar' : /\((voice|voix)\)/i.test(x.character || '') || (x.genre_ids || []).includes(16) ? 'voix' : 'acteur', r); });
       (c.crew || []).forEach(x => pose(x, x.job === 'Creator' ? 'creation' : x.department === 'Directing' ? J.Directing(x) : x.department === 'Sound' ? J.Sound(x) : x.department === 'Writing' ? 'scen' : x.department === 'Production' ? J.Production(x) : '', ''));
       let bio = p.biography || ''; if (!bio && p.external_ids && p.external_ids.wikidata_id) bio = await Wiki.bio(p.external_ids.wikidata_id).then(b => b.bio).catch(() => '');
-      return { n: p.name, img: im(p.profile_path, 'h632'), ne: p.birthday || '', mort: p.deathday || '', lieu: p.place_of_birth || '', sexe: p.gender || 0, metier: ({ Acting: 'acteur', Directing: 'real', Sound: 'musique', Writing: 'scen', Production: 'prod', Creator: 'creation' })[p.known_for_department] || '', bio, credits: [...v.values()] };
+      return { n: p.name, img: im(p.profile_path, 'h632'), ne: p.birthday || '', mort: p.deathday || '', lieu: p.place_of_birth || '', sexe: p.gender || 0, metier: ({ Acting: 'acteur', Directing: 'real', Sound: 'musique', Writing: 'scen', Production: 'prod', Creator: 'creation' })[p.known_for_department] || '', bio, credits: [...v.values()].map(y => ({ ...y, c: y.c.map(q => ({ ...q, r: soiFr(q.r, p.gender) })) })) };
     },
     // Retrouve sur TMDB une personne venue de TVmaze : même nom, la plus connue
     async parNom(nom) { const l = (await get('/search/person', { query: nom })).results.filter(p => norm(p.name) === norm(nom)).sort((a, b) => b.popularity - a.popularity); return l[0] ? 't' + l[0].id : ''; },

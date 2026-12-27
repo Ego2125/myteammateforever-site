@@ -110,7 +110,7 @@ async function bilan(an, bloc) {
       b.ep += n;
     } else if (m.vu.film) { const d = new Date(m.vu.film); if (d.getFullYear() === an) { n = 1; mn = m.duree || 0; b.films++; b.mois[d.getMonth()] += mn; } }
     if (!n) continue;
-    b.mn += mn; b.kinds[m.kind] = (b.kinds[m.kind] || 0) + mn; b.titres.push({ m, mn, n }); (m.genres || []).forEach(g => { G[g] = (G[g] || 0) + mn; });
+    b.mn += mn; b.kinds[m.kind] = (b.kinds[m.kind] || 0) + mn; b.titres.push({ m, mn, n }); genresFr(m.genres).forEach(g => { G[g] = (G[g] || 0) + mn; });
     // Voix françaises déjà chargées pour ce titre
     const c = await lire('cache', 'voix5:' + m.id + 'k').catch(() => 0) || await lire('cache', 'voix5:' + m.id).catch(() => 0);
     if (!c) b.manque.push([m.id, mn]);
