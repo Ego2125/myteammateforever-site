@@ -228,3 +228,27 @@ mark{background:#ffffff24;color:#fff;border-radius:4px;padding:1px 4px}
 .tvf{display:flex;align-items:center;width:270px;height:200px}.tvf .tete{width:104px;height:104px;color:#fff;font-size:40px}.tvf .b{background:#ffd34e;color:#072d37}.tvf i{flex:1;height:3px;background:var(--acc)}
 .tub{flex:none;width:100%;max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:10px}.pts{display:flex;justify-content:center;gap:8px;padding-bottom:12px}.pts i{width:8px;height:8px;border-radius:4px;background:#ffffff40;transition:width .2s}.pts .on{width:24px;background:var(--acc)}
 .btn.nu2{background:none;color:var(--doux)}
+/* hub */
+.cache{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#hub{margin-top:34px}.hubT{padding:0 16px 10px}.hubT h2{font-size:28px}
+.filC{display:flex;flex-direction:column;gap:14px}.filC .bloc{margin:8px 0}.filC .avis{border:0;background:var(--haut);border-radius:16px;padding:14px 16px 8px}.filC .avis .tag:not(.sp){background:var(--haut2)}
+.carteF{margin:0 16px;padding:16px;border-radius:16px;background:var(--haut)}.carteF h3{font-size:24px;margin:4px 0 10px}.carteF .duobtn{margin-top:14px}.carteF .btn:not(.plein){background:var(--haut2)}
+.cf{display:flex;align-items:center;gap:7px;font-weight:600;font-size:14px;color:var(--acc)}.cf svg{width:18px;height:18px}
+.vs{display:grid;grid-template-columns:1fr 34px 1fr;align-items:center}.vv{font:700 22px Affiche,sans-serif;text-align:center}
+.dc{position:relative;display:block;text-align:center}.di{position:relative;display:block;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#1a6071,#0b3b47);border:3px solid transparent}.di img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pers .di{aspect-ratio:1;border-radius:50%}.pers .di img{object-position:50% 20%}
+.dn{position:absolute;inset:0;display:grid;place-items:center;padding:12px;font:700 23px/1.1 Affiche,sans-serif;text-wrap:balance}.pers .dn{font-size:40px}
+.dt{display:block;font-weight:500;font-size:15px;line-height:1.2;margin-top:8px}.mien .di{border-color:var(--acc)}
+.dp{display:none}.dc .dp{display:grid;place-items:center;position:absolute;right:8px;top:8px;height:auto!important;background:#072d37e6;border-radius:9px;padding:3px 9px}.dp b{font:700 24px/1.1 Affiche,sans-serif}.mien .dp{background:var(--acc);color:var(--encre)}.dp:has(b:empty){display:none}
+.dr{margin-top:12px}.popD{padding-top:18px!important}.popD .carteF{margin:0;padding:0}.popD .di{max-height:36vh;margin:auto}
+.xp{display:flex;align-items:center;gap:14px}.xp .med{width:60px;height:60px;flex:none}.xp .med b{font-size:19px}.xp>div{flex:1}.xp>div>b{display:block;font:600 21px/1.1 Affiche,sans-serif}.xp .pt{display:block}.xp .jauge{display:block;margin-top:7px}
+.moyT{width:64px;height:64px;font-size:22px}
+.aime{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--doux);font-weight:500}.aime.on{color:var(--acc)}.aime.on svg{fill:currentColor}
+.qi{width:48px;height:48px;border-radius:14px;background:var(--haut);display:grid;place-items:center;flex:none;color:var(--acc)}
+.qz{padding:4px 16px 0}.qp{display:flex;gap:6px;margin-bottom:26px}.qp i{flex:1;height:6px;border-radius:3px;background:#ffffff2b}.qp .ici{background:#fff}.qp .ok{background:#6fe3bd}.qp .ko{background:#ee5a5f}
+.qz h2{font-size:30px;min-height:66px}.qo{display:flex;flex-direction:column;gap:10px;margin-top:22px}.qo button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:58px;padding:10px 16px;border-radius:14px;background:var(--haut);font-weight:500;font-size:17px;border:2px solid transparent}
+.qo .juste{background:#6fe3bd;color:#04261b}.qo .faux{border-color:#ee5a5f}.qo .eteint{opacity:.55}
+.qr{margin-top:18px}.qr .btn{margin-top:14px}.qr p{font-size:17px}.qr .doux{font-size:15px;margin-top:4px}
+.rg{font:700 24px Affiche,sans-serif;width:22px;color:var(--doux)}
+.courte{margin-top:8px}.courte .une{aspect-ratio:4/2.5;max-height:330px}.courte .une h2{font-size:32px;-webkit-line-clamp:1}
+.rangB{display:flex;gap:10px;padding:10px 16px 0}.rangB .btn:first-child{flex:1}
+.dc:not(.pers):not(:has(img)) .dt{visibility:hidden}

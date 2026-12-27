@@ -42,7 +42,7 @@ async function chargerAvis(f, force) {
   if (ficheAct === f && onglet === 'avis' && $('#onglet')) $('#onglet').innerHTML = ongletAvis();
 }
 const redessineAvis = () => { if (route()[0] === 'fiche' && onglet === 'avis') $('#onglet').innerHTML = ongletAvis(); else rendre(true); };
-const tousAvis = () => [...(avisAct || []), ...(amiAct && amiAct.avis || []), ...(filAct || [])];
+const tousAvis = () => [...(HAV || []), ...(avisAct || []), ...(amiAct && amiAct.avis || []), ...(filAct || [])];
 const REVELE = /\b(meur[ts]|meurent|mort de|se fait tuer|tu[eé]e?s? par|à la fin|coup de théâtre|twist|coupable|l[’']assassin|le tueur est|trahi[ts]?|trahison|ressuscite|se révèle être|en fait c[’']est)\b/i;
 let brouillon = null;
 function formulaire(b) {
@@ -70,12 +70,12 @@ function creation(suite) {
 function partage() { // ce que les amis voient
   const co = regl.compte; if (!co || (!co.montre && !co.liste)) return null; const st = stats(), tout = co.liste ? { tout: listeCompacte() } : {}; if (!co.montre) return tout;
   return { ...tout, cours: suivis().filter(m => !m.ad).filter(m => m.tv && !m.pause).map(m => ({ m, s: etat(m) })).filter(x => x.s.v && (x.s.cat === 'encours' || x.s.cat === 'ajour')).sort((a, b) => b.m.touche - a.m.touche).slice(0, 9).map(({ m, s }) => ({ ...carte(m), pct: s.pct, ou: s.p && s.cat === 'encours' ? abrege(s.p) : 'à jour' })),
-    fav: [...lib.values()].filter(m => m.fav && !m.ad).slice(0, 18).map(carte), ep: st.ep, fi: st.fi, h: st.h };
+    fav: [...lib.values()].filter(m => m.fav && !m.ad).slice(0, 18).map(carte), ep: st.ep, fi: st.fi, h: st.h, xp: jeu().xp };
 }
 let dernPart = '';
 function prevoirPartage() { if (!regl.compte) return; clearTimeout(tPart); tPart = setTimeout(envoyerPartage, 15000); }
 async function envoyerPartage(force) { const c = regl.compte, p = partage(), t = JSON.stringify([p, c.pseudo, c.couleur]); if (!force && t === dernPart) return; await rpc('maj', { p_pseudo: c.pseudo, p_couleur: c.couleur, p_partage: p }).then(() => dernPart = t, e => { if (force) throw e; }); }
-const ligneAmi = (p, d) => `<div class="lig"><button class="mil" style="display:flex;gap:14px;align-items:center" ${d ? 'disabled' : `data-a="va" data-h="ami/${p.id}"`}>${avatar(p, 'moy')}<span style="flex:1"><b>${esc(p.pseudo)}</b><span class="doux pt">${d ? '' : p.cours ? `Regarde ${esc(p.cours.t)}` : 'Voir son profil'}</span></span></button>${d || ''}</div>`;
+const ligneAmi = (p, d) => `<div class="lig"><button class="mil" style="display:flex;gap:14px;align-items:center" ${d ? 'disabled' : `data-a="va" data-h="ami/${p.id}"`}>${avatar(p, 'moy')}<span style="flex:1"><b>${esc(p.pseudo)}</b><span class="doux pt">${d ? '' : (+p.xp ? `Niveau ${niveau(+p.xp)}` + (p.cours ? ', r' : '') : p.cours ? 'R' : '') + (p.cours ? `egarde ${esc(p.cours.t)}` : +p.xp ? '' : 'Voir son profil')}</span></span></button>${d || ''}</div>`;
 async function amis() {
   const n = jeton, h = `<header class="barre">${btnMenu()}<h1>Amis</h1>${regl.compte ? `<button class="rond" data-a="monprofil" aria-label="Mon profil">${ic('roue')}</button>` : ''}</header>`;
   if (!regl.compte) { vue.innerHTML = h + `<div class="vide" style="padding-top:0"><p>Ajoute tes amis pour voir ce qu’ils regardent, leurs favoris et leurs avis. Les spoils restent cachés tant que tu ne les touches pas.</p><button class="btn plein" data-a="nouvprofil">Créer mon profil</button></div>`; return; }
@@ -85,6 +85,7 @@ async function amis() {
     <form class="ajout" id="fami"><input class="champ" id="code" placeholder="Code d’un ami" maxlength="12" autocapitalize="characters" autocomplete="off" aria-label="Code d’un ami"><button class="btn plein">Ajouter</button></form>`
       + (!m ? '<div class="att">Chargement</div>' : (m.recues.length ? `<section class="bloc"><header><h2>Demandes reçues</h2></header>${m.recues.map(p => ligneAmi(p, `<button class="btn plein" data-a="repondre" data-id="${p.id}" data-v="1">Accepter</button><button class="rond" data-a="repondre" data-id="${p.id}" data-v="" aria-label="Refuser">${ic('x')}</button>`)).join('')}</section>` : '')
         + `<section class="bloc"><header><h2>Mes amis</h2></header>${m.amis.length ? m.amis.map(p => ligneAmi(p)).join('') : '<p class="doux" style="padding:0 16px">Envoie ton code à un ami, ou entre le sien juste au-dessus.</p>'}${m.envoyees.map(p => ligneAmi(p, `<button class="btn" data-a="repondre" data-id="${p.id}" data-v="">Annuler la demande</button>`)).join('')}</section>`
+        + (m.amis.some(p => +p.xp) ? `<section class="bloc"><header><h2>Classement quiz</h2></header>${[...m.amis.map(p => ({ ...p, x: +p.xp || 0 })), { ...c, x: jeu().xp, toi: true }].sort((a, b) => b.x - a.x).map((p, i) => `<div class="lig"><span class="rg">${i + 1}</span>${avatar(p, 'mini')}<span class="mil"><b>${esc(p.pseudo)}${p.toi ? ' (toi)' : ''}</b><span class="doux pt">Niveau ${niveau(p.x)}, ${p.x.toLocaleString('fr-FR')} XP</span></span></div>`).join('')}</section>` : '')
         + (filAct && filAct.length ? `<section class="bloc"><header><h2>Leurs derniers avis</h2></header>${filAct.map(a => blocAvis(a, true)).join('')}</section>` : ''));
   };
   dess();
@@ -95,7 +96,7 @@ async function ecranAmi(id) {
   const n = jeton, r = `<div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><button class="rond" data-a="menuami" data-id="${id}" aria-label="Options">${ic('pts')}</button></div>`;
   if (!amiAct || amiAct.id !== id) { vue.innerHTML = r + '<div class="att" style="padding-top:120px">Chargement</div>'; try { amiAct = await rpc('ami_profil', { p_ami: id }); } catch { if (n === jeton) vue.innerHTML = r + '<p class="vide" style="padding-top:90px">Ce profil n’est pas accessible.</p>'; return; } }
   if (n !== jeton) return; const p = amiAct, x = p.partage || {}, L = l => (Array.isArray(l) ? l : []).map(c => ({ ...carteSure(c), ou: String(c.ou || ''), pct: +c.pct || 0 })).filter(c => c.id);
-  vue.innerHTML = r + `<div class="voix" style="padding:70px 16px 0;font-size:16px">${avatar(p, 'geant')}<h1>${esc(p.pseudo)}</h1><p class="doux">${x.ep != null ? `${pl(+x.ep || 0, 'épisode vu', 'épisodes vus')}, ${pl(+x.fi || 0, 'film vu', 'films vus')}` : 'Ne partage pas ce qu’il ou elle regarde'}</p></div><div style="padding:18px 16px 0"><button class="btn plein large" data-a="va" data-h="commun/${p.id}">${ic('amis')}Comparer nos listes</button></div>`
+  vue.innerHTML = r + `<div class="voix" style="padding:70px 16px 0;font-size:16px">${avatar(p, 'geant')}<h1>${esc(p.pseudo)}</h1><p class="doux">${x.ep != null ? `${pl(+x.ep || 0, 'épisode vu', 'épisodes vus')}, ${pl(+x.fi || 0, 'film vu', 'films vus')}` : 'Ne partage pas ce qu’il ou elle regarde'}${+x.xp ? `<br>Niveau ${niveau(+x.xp)}, ${nomNiv(niveau(+x.xp))}` : ''}</p></div><div style="padding:18px 16px 0"><button class="btn plein large" data-a="va" data-h="commun/${p.id}">${ic('amis')}Comparer nos listes</button></div>`
     + (L(x.cours).length ? `<section class="bloc"><header><h2>Regarde en ce moment</h2></header><div class="rang">${L(x.cours).map(c => `<button class="vig" data-a="fiche" data-id="${c.id}">${affiche(c, `<span class="pas"><i style="width:${Math.min(100, c.pct)}%"></i></span>`)}<span class="t">${esc(c.t)}</span><span class="doux pt p2">${esc(c.ou)}</span></button>`).join('')}</div></section>` : '') + rang('Ses favoris', L(x.fav))
     + `<section class="bloc"><header><h2>Ses avis</h2></header>${p.avis.length ? p.avis.map(a => blocAvis(a, true)).join('') : '<p class="doux" style="padding:0 16px">Aucun avis pour l’instant.</p>'}</section>`;
 }
@@ -152,13 +153,13 @@ Object.assign(A, {
     if (d.sur === 'spoil') b.spoil = true;
     await rpc('publier', { p_cle: cleAvis(b.f), p_fiche: carte(b.f), p_saison: b.s, p_episode: b.e, p_note: b.note, p_texte: b.texte, p_spoil: b.spoil, p_prive: b.prive });
     if (b.s == null && b.note) { const m = lib.get(b.id); if (m) { m.note = b.note; await sauve(m); } }
-    ferme(); avisAct = filAct = null; toast('Avis publié'); if (route()[0] === 'fiche' && ficheAct && ficheAct.id === b.id) { onglet = 'avis'; dessinerFiche(); }
+    ferme(); avisAct = filAct = HAV = null; toast('Avis publié'); if (route()[0] === 'accueil') rendre(true); if (route()[0] === 'fiche' && ficheAct && ficheAct.id === b.id) { onglet = 'avis'; dessinerFiche(); }
   },
   reecrire: () => formulaire(brouillon),
   menuavis: d => { const a = tousAvis().find(x => x.id === +d.id); if (!a) return; feuille(`<h2>Avis de ${esc(a.auteur.pseudo)}</h2>` + (a.moi ? `${a.fiche ? `<button class="btn" data-a="ecrire" data-id="${esc((carteSure(a.fiche) || {}).id || '')}" ${a.s != null ? `data-s="${+a.s}"` : ''} ${a.e != null ? `data-e="${+a.e}"` : ''}>Modifier</button>` : ''}<button class="btn" data-a="retireravis" data-id="${a.id}">Supprimer mon avis</button>` : `<button class="btn" data-a="signaler" data-id="${a.id}" data-v="spoil">Spoil non signalé</button><button class="btn" data-a="signaler" data-id="${a.id}" data-v="insulte">Insultes ou harcèlement</button><button class="btn" data-a="signaler" data-id="${a.id}" data-v="haine">Propos haineux</button><button class="btn" data-a="signaler" data-id="${a.id}" data-v="autre">Autre problème</button><button class="btn" data-a="bloquer" data-id="${a.auteur.id}" data-n="${esc(a.auteur.pseudo)}">Bloquer ${esc(a.auteur.pseudo)}</button>`)); },
-  retireravis: async d => { ferme(); await rpc('retirer', { p_avis: +d.id }); [avisAct, filAct, amiAct && amiAct.avis].forEach(l => { if (l) { const i = l.findIndex(x => x.id === +d.id); if (i >= 0) l.splice(i, 1); } }); redessineAvis(); toast('Avis supprimé'); },
-  signaler: async d => { if (!regl.compte) return creation(); ferme(); await rpc('signaler', { p_avis: +d.id, p_motif: d.v }); [avisAct, filAct].forEach(l => { if (l) { const x = l.find(y => y.id === +d.id); if (x) d.v === 'spoil' ? x.spoil = true : l.splice(l.indexOf(x), 1); } }); redessineAvis(); toast('Merci, le signalement est envoyé'); },
-  bloquer: async d => { if (!regl.compte) return creation(); ferme(); await rpc('bloquer', { p_cible: d.id, p_oui: true }); avisAct = filAct = moiAct = amiAct = null; toast(`${d.n} est bloqué`); route()[0] === 'ami' ? location.replace('#amis') : route()[0] === 'fiche' ? chargerAvis(ficheAct, true) : rendre(true); },
+  retireravis: async d => { ferme(); await rpc('retirer', { p_avis: +d.id }); [avisAct, filAct, HAV, amiAct && amiAct.avis].forEach(l => { if (l) { const i = l.findIndex(x => x.id === +d.id); if (i >= 0) l.splice(i, 1); } }); redessineAvis(); toast('Avis supprimé'); },
+  signaler: async d => { if (!regl.compte) return creation(); ferme(); await rpc('signaler', { p_avis: +d.id, p_motif: d.v }); [avisAct, filAct, HAV].forEach(l => { if (l) { const x = l.find(y => y.id === +d.id); if (x) d.v === 'spoil' ? x.spoil = true : l.splice(l.indexOf(x), 1); } }); redessineAvis(); toast('Merci, le signalement est envoyé'); },
+  bloquer: async d => { if (!regl.compte) return creation(); ferme(); await rpc('bloquer', { p_cible: d.id, p_oui: true }); avisAct = filAct = moiAct = amiAct = HAV = null; toast(`${d.n} est bloqué`); route()[0] === 'ami' ? location.replace('#amis') : route()[0] === 'fiche' ? chargerAvis(ficheAct, true) : rendre(true); },
   debloquer: async d => { await rpc('bloquer', { p_cible: d.id, p_oui: false }); moiAct = await rpc('moi'); A.monprofil(); },
   nouvprofil: () => creation(),
   coul: d => { document.querySelectorAll('.coul button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === d.v)); },

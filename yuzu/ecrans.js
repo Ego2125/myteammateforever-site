@@ -3,7 +3,7 @@ const P = {
   oeil: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   loupe: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', liste: '<rect x="3" y="4" width="7" height="16" rx="1.5"/><path d="M14 6h7M14 12h7M14 18h7"/>', ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   coeur: '<path d="M12 20s-7.5-4.7-9.2-9.3C1.6 7.3 3.8 4.5 6.9 4.500c2.1 0 3.9 1.1 5.1 3 1.2-1.9 3-3 5.1-3 3.1 0 5.3 2.8 4.1 6.200C19.5 15.3 12 20 12 20z"/>',
-  de: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>', med: '<circle cx="12" cy="9" r="5.5"/><path d="M8.500 13.500 7 21l5-2.500L17 21l-1.500-7.500"/>', menu: '<path d="M4 6.5h16M4 12h16M4 17.5h10"/>', roue: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>', ret: '<path d="M15 5l-7 7 7 7"/>', bas: '<path d="m6 9 6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  maison: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>', quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 16.800h.01"/>', duel: '<path d="M7 4v16M7 4 3.500 8M7 4l3.500 4M17 20V4M17 20l-3.500-4M17 20l3.500-4"/>', de: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>', med: '<circle cx="12" cy="9" r="5.5"/><path d="M8.500 13.500 7 21l5-2.500L17 21l-1.500-7.500"/>', menu: '<path d="M4 6.5h16M4 12h16M4 17.5h10"/>', roue: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>', ret: '<path d="M15 5l-7 7 7 7"/>', bas: '<path d="m6 9 6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   amis: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.400M18 14.5c1.9.8 3.100 2.600 3.5 5.5"/>', envoi: '<path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/>',
   range: '<path d="M4 6h11M4 12h7M4 18h7M17 11v8M13 15h8"/>', lire: '<path d="M7 4.5v15l12-7.5z"/>', barres: '<path d="M5 20v-7M12 20V5M19 20v-10"/>',
   pts: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', et: '<path d="m12 3 2.8 5.7 6.2.900-4.5 4.4 1.1 6.200L12 17.300l-5.6 2.9 1.1-6.200L3 9.600l6.2-.900z"/>'
@@ -40,21 +40,26 @@ function ligneSerie(m) {
 const vignette = x => { const m = lib.get(x.id), s = m && m.suivi ? etat(m) : null; return `<button class="vig" data-a="fiche" data-id="${x.id}">${affiche(x, (s ? `<span class="pt1">${ic('ok')}</span>` : '') + (s && s.pct ? `<span class="pas"><i style="width:${s.pct}%"></i></span>` : ''))}<span>${esc(x.t)}</span></button>`; };
 const rang = (t, l) => l.length ? `<section class="bloc"><header><h2>${esc(t)}</h2></header><div class="rang">${l.map(vignette).join('')}</div></section>` : '';
 
+const tris = () => {
+  const l = suivis().map(m => ({ m, s: etat(m) })), M = x => x.map(y => y.m);
+  return { l, cours: M(l.filter(x => x.m.tv && x.s.cat === 'encours' && x.s.p && sorti(x.s.p)).sort((a, b) => b.m.touche - a.m.touche)), avoir: M(l.filter(x => x.s.cat === 'avoir').sort((a, b) => b.m.ajout - a.m.ajout)), bientot: l.filter(x => x.m.tv && x.s.cat === 'ajour' && x.s.p && x.s.p.d).sort((a, b) => a.s.p.d < b.s.p.d ? -1 : 1).slice(0, 5) };
+};
 function accueil() {
-  const l = suivis().map(m => ({ m, s: etat(m) })), parDate = (a, b) => b.m.touche - a.m.touche;
-  const cours = l.filter(x => x.m.tv && x.s.cat === 'encours' && x.s.p && sorti(x.s.p)).sort(parDate).map(x => x.m);
-  const avoir = l.filter(x => x.s.cat === 'avoir').sort((a, b) => b.m.ajout - a.m.ajout).map(x => x.m);
-  const tetier = `<header class="barre marque">${btnMenu()}<img src="yuzu-nom.svg" alt="Yuzu" width="129" height="48"><button class="rond" data-a="va" data-h="reglages" aria-label="Réglages">${ic('roue')}</button></header><div class="grand"><h1>À voir</h1>${nouvelle ? `<a class="btn plein" style="text-decoration:none;min-height:42px;font-size:14px;padding:0 12px" href="${SITE}telecharger-yuzu/">Installer la ${esc(nouvelle)}</a>` : ''}</div>`;
+  const { l, cours } = tris(), majB = nouvelle ? `<div style="padding:6px 16px 12px"><a class="btn plein large" style="text-decoration:none" href="${SITE}telecharger-yuzu/">Installer la version ${esc(nouvelle)}</a></div>` : '';
+  const tetier = `<header class="barre marque">${btnMenu()}<img src="yuzu-nom.svg" alt="Yuzu" width="129" height="48"><button class="rond" data-a="va" data-h="reglages" aria-label="Réglages">${ic('roue')}</button></header><h1 class="cache">Accueil</h1>` + majB;
   if (!l.length) {
-    vue.innerHTML = tetier + `<div class="vide" style="padding-top:4px"><p>Ajoute une série ou un animé que tu regardes en ce moment. L’appli retient où tu en es et te prévient quand un épisode sort.</p><button class="btn plein" data-a="va" data-h="explorer">${ic('loupe')}Chercher un titre</button></div><div id="rangs"><div class="att">Chargement des séries du moment</div></div>`;
-    remplirRangs(); return;
+    vue.innerHTML = tetier + `<div class="vide" style="padding-top:10px"><p>Ajoute une série ou un animé que tu regardes en ce moment. L’appli retient où tu en es et te prévient quand un épisode sort.</p><button class="btn plein" data-a="va" data-h="explorer">${ic('loupe')}Chercher un titre</button></div>` + fil() + `<div id="rangs"><div class="att">Chargement des séries du moment</div></div>`;
+    lancerFil(); remplirRangs(); return;
   }
-  const bientot = l.filter(x => x.m.tv && x.s.cat === 'ajour' && x.s.p && x.s.p.d).sort((a, b) => a.s.p.d < b.s.p.d ? -1 : 1).slice(0, 5);
-  vue.innerHTML = tetier + (cours.length ? carteUne(cours[0]) : `<p class="vide" style="padding-top:0">Tu es à jour sur toutes tes séries en cours.</p>`)
-    + `<div style="padding:12px 16px 0"><button class="btn large" data-a="va" data-h="soir">${ic('de')}Que regarder ce soir ?</button></div>`
-    + (cours.length > 1 ? `<section class="bloc"><header><h2>À reprendre aussi</h2></header>${cours.slice(1).map(ligneSerie).join('')}</section>` : '')
-    + rang('Séries à commencer', avoir.filter(m => m.tv)) + rang('Films à voir', avoir.filter(m => !m.tv))
-    + (bientot.length ? `<section class="bloc"><header><h2>Prochains épisodes</h2></header>${bientot.map(x => ligneDate(x.m, x.s.p, true)).join('')}</section>` : '');
+  vue.innerHTML = tetier + (cours.length ? `<div class="courte">` + carteUne(cours[0]) + '</div>' : `<p class="vide" style="padding-top:12px;padding-bottom:0">Tu es à jour sur toutes tes séries en cours.</p>`)
+    + `<div class="rangB"><button class="btn" data-a="va" data-h="soir">${ic('de')}Que regarder ce soir ?</button><button class="btn" data-a="va" data-h="avoir">À voir</button></div>`
+    + (cours.length > 1 ? `<section class="bloc"><header><h2>À reprendre aussi</h2><button class="doux" style="min-height:40px" data-a="va" data-h="avoir">Tout voir</button></header><div class="rang">${cours.slice(1, 13).map(m => vignette(m).replace(/<span>([^<]*)<\/span><\/button>$/, (_, t) => `<span class="t">${t}</span><span class="doux pt p2">${abrege(prochain(m))}</span></button>`).replace(/<span class="pt1">.*?<\/svg><\/span>/, '')).join('')}</div></section>` : '')
+    + fil();
+  lancerFil();
+}
+function aVoir() {
+  const { cours, avoir, bientot } = tris(); vue.innerHTML = entete('À voir') + (cours.length ? `<section class="bloc" style="margin-top:6px"><header><h2>À reprendre</h2></header>${cours.map(ligneSerie).join('')}</section>` : '') + rang('Séries à commencer', avoir.filter(m => m.tv)) + rang('Films à voir', avoir.filter(m => !m.tv))
+    + (bientot.length ? `<section class="bloc"><header><h2>Prochains épisodes</h2></header>${bientot.map(x => ligneDate(x.m, x.s.p, true)).join('')}</section>` : '') + (cours.length + avoir.length + bientot.length ? '' : `<div class="vide">${yuzu('dort')}<p>Rien à voir pour l’instant.</p><button class="btn" data-a="va" data-h="explorer">Explorer</button></div>`);
 }
 
 /* ---------- Agenda ---------- */
@@ -122,8 +127,8 @@ function volet() {
   if (!voletOuvert && r[0] === 'cat') voletOuvert = r[1];
   const n = {}; suivis().forEach(m => { const c = etat(m).cat; n[c] = (n[c] || 0) + 1; }); n.fav = [...lib.values()].filter(m => m.fav).length;
   $('#volet').innerHTML = `<div class="vt"><img src="yuzu-nom.svg" alt="Yuzu" width="118" height="44"><button class="rond" data-a="fermer" aria-label="Fermer le menu">${ic('x')}</button></div>
-  <div style="padding-top:14px">${lien('soir', 'Que regarder ce soir ?', 'de')}</div><h2 style="padding-top:12px">Catégories</h2>${CATEG.map(([k, t]) => `<button class="vl vc" data-a="deroule" data-v="${k}" aria-expanded="${voletOuvert === k}">${t}${ic('bas')}</button>${voletOuvert === k ? `<div class="vg">${lien('cat/' + k, 'Tout voir')}${genresDe(k).map(g => lien(`cat/${k}/${g.id}`, g.n)).join('')}</div>` : ''}`).join('')}
-  <h2>Ma liste</h2>${[['encours', 'oeil'], ['avoir', 'plus'], ['fav', 'coeur'], ['fini', 'ok']].map(([c, i]) => `<button class="vl" data-a="maliste" data-v="${c}">${ic(i)}${CAT[c]}${n[c] ? `<small>${n[c]}</small>` : ''}</button>`).join('')}${lien('bilan/' + new Date().getFullYear(), 'Mon bilan', 'barres')}${lien('badges', 'Mes badges', 'med')}
+  <div style="padding-top:14px">${lien('soir', 'Que regarder ce soir ?', 'de')}${lien('avoir', 'À voir', 'oeil')}${lien('quiz', 'Quiz', 'quiz')}${lien('duels', 'Duels', 'duel')}</div><h2 style="padding-top:12px">Catégories</h2>${CATEG.map(([k, t]) => `<button class="vl vc" data-a="deroule" data-v="${k}" aria-expanded="${voletOuvert === k}">${t}${ic('bas')}</button>${voletOuvert === k ? `<div class="vg">${lien('cat/' + k, 'Tout voir')}${genresDe(k).map(g => lien(`cat/${k}/${g.id}`, g.n)).join('')}</div>` : ''}`).join('')}
+  <h2>Ma liste</h2>${[['encours', 'lire'], ['avoir', 'plus'], ['fav', 'coeur'], ['fini', 'ok']].map(([c, i]) => `<button class="vl" data-a="maliste" data-v="${c}">${ic(i)}${CAT[c]}${n[c] ? `<small>${n[c]}</small>` : ''}</button>`).join('')}${lien('bilan/' + new Date().getFullYear(), 'Mon bilan', 'barres')}${lien('badges', 'Mes badges', 'med')}
   <h2>Yuzu</h2>${lien('reglages', 'Réglages', 'roue')}`;
 }
 let catAct = null;
@@ -339,6 +344,7 @@ function reglages() {
   <h2>Rappels de sortie</h2>${Natif ? `<p>${Natif.notifOk() ? 'Tu es prévenu le jour où un épisode ou un film que tu suis sort.' : 'Les notifications sont coupées pour cette appli.'}</p><label style="display:flex;align-items:center;gap:12px"><span style="flex:1">Heure du rappel</span><input class="champ" style="width:130px" type="time" id="heure" value="${esc(regl.heure)}"></label><div class="duobtn"><button class="btn" data-a="essainotif">${Natif.notifOk() ? 'Tester un rappel' : 'Activer les rappels'}</button></div>` : '<p class="doux">Les rappels fonctionnent dans l’appli Android.</p>'}
   <h2>Films et fiches en français</h2>${regl.serveur && !regl.cle ? '<p>Catalogue TMDB actif : films, français, plateformes et bandes-annonces. Rien à régler.</p>' : regl.cle ? '<p>Clé TMDB active : films, français, plateformes et bandes-annonces.</p><button class="btn" data-a="otercle">Retirer la clé</button>' : `<p>Le catalogue TMDB apporte les films, les titres et résumés en français, les plateformes où regarder et les bandes-annonces. La clé est gratuite :</p><ol><li>Crée un compte sur <a href="https://www.themoviedb.org/signup">themoviedb.org</a></li><li>Ouvre <a href="https://www.themoviedb.org/settings/api">Paramètres, puis API</a> et demande une clé développeur</li><li>Colle-la ici</li></ol><input class="champ" id="cle" placeholder="Clé API TMDB" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clé API TMDB"><button class="btn plein large" data-a="cle">Activer</button>`}
   <h2>Spoilers</h2><p>Les passages marqués comme spoil restent masqués tant que tu ne les touches pas.</p><button class="btn" data-a="spoils" aria-pressed="${regl.spoils}">${regl.spoils ? 'Masquer les spoils (conseillé)' : 'Toujours afficher les spoils'}</button>
+  <h2>Duel du jour</h2><p>Une fois par jour, un duel s’affiche à l’ouverture.</p><button class="btn" data-a="popduel" aria-pressed="${regl.pop}">${regl.pop ? 'Ne plus l’afficher à l’ouverture' : 'L’afficher à l’ouverture'}</button>
   <h2>Titres pour adultes</h2><p>Ils sont cachés dans la recherche et les catégories. Quelques-uns peuvent passer entre les mailles.</p><button class="btn" data-a="adultes" aria-pressed="${regl.adultes}">${regl.adultes ? 'Cacher les titres pour adultes' : 'Afficher les titres pour adultes'}</button>
   <h2>Sauvegarde en ligne</h2>${blocCopie()}
   <h2>Copie dans un fichier</h2><p>Une copie de ta liste à ranger où tu veux.${regl.compte ? ' Elle contient l’accès à ton profil : ne la donne à personne.' : ''}</p><div class="duobtn"><button class="btn" data-a="exporter">Enregistrer une copie</button><button class="btn" data-a="importer">Restaurer</button></div><input type="file" id="fic" accept="application/json,.json" hidden>
@@ -347,7 +353,7 @@ function reglages() {
 
 /* ---------- Feuille, toast ---------- */
 function feuille(h) { $('#toast').hidden = $('#volet').hidden = true; $('#feuille').innerHTML = h; $('#feuille').hidden = $('#voile').hidden = false; $('#feuille').scrollTop = 0; }
-function ferme() { $('#feuille').hidden = $('#voile').hidden = $('#volet').hidden = true; }
+function ferme() { $('#feuille').classList.remove('popD'); $('#feuille').hidden = $('#voile').hidden = $('#volet').hidden = true; }
 let tT, annule;
 function toast(t, f, h) { annule = f; const z = $('#toast'); z.innerHTML = `${h ? yuzu(h, 40) : ''}<span>${esc(t)}</span>${f ? '<button data-a="annuler">Annuler</button>' : ''}`; z.hidden = false; clearTimeout(tT); tT = setTimeout(() => z.hidden = true, f ? 6000 : 3200); }
 $('#voile').onclick = ferme;
@@ -458,9 +464,9 @@ async function reprendreCopie(d, fusion) {
   if (Array.isArray(d.listes)) { d.listes.filter(x => x && /^\w+$/.test(x.id) && Array.isArray(x.t)).forEach(x => { const y = { id: x.id, n: String(x.n).slice(0, 40), t: x.t.filter(c => c && /^[ztf]\d+$/.test(c.id) && KIND[c.kind]).map(carte) }, i = regl.listes.findIndex(z => z.id === y.id); i < 0 ? regl.listes.push(y) : regl.listes[i] = y; }); await sauveListes(); }
   const co = d.compte; if (!regl.compte && co && /^[0-9a-f-]{36}$/.test(co.id) && typeof co.secret === 'string') await regler('compte', { id: co.id, secret: co.secret, pseudo: String(co.pseudo || ''), code: String(co.code || ''), couleur: +co.couleur || 0, montre: !!co.montre, liste: !!co.liste });
   if (Array.isArray(d.abos)) await regler('abos', [...new Set([...regl.abos, ...d.abos.filter(Number.isInteger)])]);
-  await nouveauxBadges(true); return l.length;
+  fusionJeu(d.jeu); await nouveauxBadges(true); return l.length;
 }
-const contenuCopie = () => JSON.stringify({ app: 'generique', v: 1, date: new Date().toISOString(), titres: [...lib.values()], listes: regl.listes, abos: regl.abos, compte: regl.compte });
+const contenuCopie = () => JSON.stringify({ app: 'generique', v: 1, date: new Date().toISOString(), titres: [...lib.values()], listes: regl.listes, abos: regl.abos, compte: regl.compte, jeu: regl.jeu });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   Promise.resolve().then(() => A[b.dataset.a]({ ...b.dataset })).catch(() => toast('Ça n’a pas marché. Vérifie ta connexion et réessaie.'));
@@ -476,20 +482,21 @@ document.addEventListener('change', async e => {
 });
 
 /* ---------- Navigation ---------- */
-const NAV = [['accueil', 'À voir', 'oeil'], ['agenda', 'Agenda', 'cal'], ['explorer', 'Explorer', 'loupe'], ['liste', 'Ma liste', 'liste'], ['amis', 'Amis', 'amis']];
+const NAV = [['accueil', 'Accueil', 'maison'], ['agenda', 'Agenda', 'cal'], ['explorer', 'Explorer', 'loupe'], ['liste', 'Ma liste', 'liste'], ['amis', 'Amis', 'amis']];
 let ecranPrec = '', tabAct = 'accueil';
 function rendre(garderPos) {
-  const [r, id] = route(), cle = location.hash; jeton++; ferme(); if (!garderPos) $('#toast').hidden = true;
+  const [r, id] = route(), cle = location.hash; if (r !== 'quiz' || (QZ && QZ.id !== id)) QZ = null; jeton++; ferme(); if (!garderPos) $('#toast').hidden = true;
   if (!garderPos && ecranPrec !== cle) defil[ecranPrec] = window.scrollY;
   const y = garderPos ? window.scrollY : defil[cle] || 0; ecranPrec = cle;
-  if (NAV.some(n => n[0] === r)) tabAct = r; else tabAct = { cat: 'explorer', soir: 'accueil', badges: 'liste', bilan: 'liste' }[r] || tabAct;
+  if (NAV.some(n => n[0] === r)) tabAct = r; else tabAct = { cat: 'explorer', soir: 'accueil', avoir: 'accueil', quiz: 'accueil', duels: 'accueil', badges: 'liste', bilan: 'liste' }[r] || tabAct;
   $('#nav').innerHTML = NAV.map(([k, t, i]) => `<button data-a="va" data-h="${k}" ${k === tabAct ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('');
   const bonId = /^[ztf]\d+$/.test(id || '');
-  const p = r === 'amis' ? amis() : r === 'ami' && /^[0-9a-f-]{36}$/.test(id || '') ? ecranAmi(id) : r === 'commun' && /^[0-9a-f-]{36}$/.test(id || '') ? commun(id) : r === 'cat' ? categorie(id, route()[2]) : r === 'perso' ? perso(id) : r === 'bilan' && /^20\d\d$/.test(id || '') ? ecranBilan(+id) : r === 'voix' && id ? comedien(decodeURIComponent(id)) : r === 'fiche' && bonId ? fiche(id) : r === 'pers' && bonId ? personne(id) : ({ agenda, explorer, liste, reglages, soir, badges }[r] || accueil)();
+  const p = r === 'amis' ? amis() : r === 'ami' && /^[0-9a-f-]{36}$/.test(id || '') ? ecranAmi(id) : r === 'commun' && /^[0-9a-f-]{36}$/.test(id || '') ? commun(id) : r === 'quiz' ? quiz(id) : r === 'cat' ? categorie(id, route()[2]) : r === 'perso' ? perso(id) : r === 'bilan' && /^20\d\d$/.test(id || '') ? ecranBilan(+id) : r === 'voix' && id ? comedien(decodeURIComponent(id)) : r === 'fiche' && bonId ? fiche(id) : r === 'pers' && bonId ? personne(id) : ({ agenda, explorer, liste, reglages, soir, badges, avoir: aVoir, duels }[r] || accueil)();
   window.scrollTo(0, y); if (p && p.then) p.then(() => ecranPrec === cle && window.scrollTo(0, y));
 }
 addEventListener('hashchange', () => rendre());
 // Bouton retour d'Android : true si l'appli s'en est occupée
 window.retour = () => { if ($('#tuto')) { finTuto(); return true; } if (!$('#feuille').hidden || !$('#volet').hidden) { ferme(); return true; } const r = route()[0]; if (r === 'accueil') return false; if (NAV.some(n => n[0] === r)) va('accueil'); else history.back(); return true; };
-window.auRetour = async () => { await appliquerCoches(); if (['accueil', 'agenda', 'reglages'].includes(route()[0])) rendre(true); rafraichir(); };
+const rendreDoux = () => { if ($('#feuille').hidden && $('#volet').hidden && !$('#tuto')) rendre(true); };
+window.auRetour = async () => { await appliquerCoches(); if (['accueil', 'avoir', 'agenda', 'reglages'].includes(route()[0])) rendreDoux(); popupDuel(); rafraichir(); };
 
