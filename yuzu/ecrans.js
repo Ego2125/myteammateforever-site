@@ -42,9 +42,9 @@ function accueil() {
   const l = suivis().map(m => ({ m, s: etat(m) })), parDate = (a, b) => b.m.touche - a.m.touche;
   const cours = l.filter(x => x.m.tv && x.s.cat === 'encours' && x.s.p && sorti(x.s.p)).sort(parDate).map(x => x.m);
   const avoir = l.filter(x => x.s.cat === 'avoir').sort((a, b) => b.m.ajout - a.m.ajout).map(x => x.m);
-  const tetier = `<header class="barre"><h1>À voir</h1>${nouvelle ? `<a class="btn plein" style="text-decoration:none;min-height:42px;margin-left:auto;margin-right:6px" href="${SITE}telecharger-yuzu/">Version ${esc(nouvelle)} à installer</a>` : ''}<button class="rond" data-a="va" data-h="reglages" aria-label="Réglages">${ic('roue')}</button></header>`;
+  const tetier = `<header class="barre marque"><img src="yuzu-nom.svg" alt="Yuzu" width="129" height="48">${nouvelle ? `<a class="btn plein" style="text-decoration:none;min-height:42px;margin-left:auto;margin-right:6px;font-size:14px;padding:0 12px" href="${SITE}telecharger-yuzu/">Installer la ${esc(nouvelle)}</a>` : ''}<button class="rond" data-a="va" data-h="reglages" aria-label="Réglages">${ic('roue')}</button></header><h1 class="grand">À voir</h1>`;
   if (!l.length) {
-    vue.innerHTML = tetier + `<div class="vide" style="padding-top:4px"><p>Ajoute une série ou un animé que tu regardes en ce moment. L’appli retient où tu en es et te prévient quand un épisode sort.</p><button class="btn plein" data-a="va" data-h="explorer">${ic('loupe')}Chercher un titre</button></div><div id="rangs"><div class="att">Chargement des séries du moment</div></div>`;
+    vue.innerHTML = tetier + `<div class="vide" style="padding-top:4px"><img src="yuzu.svg" alt="" width="116" height="127" style="display:block;margin:0 0 12px"><p>Ajoute une série ou un animé que tu regardes en ce moment. L’appli retient où tu en es et te prévient quand un épisode sort.</p><button class="btn plein" data-a="va" data-h="explorer">${ic('loupe')}Chercher un titre</button></div><div id="rangs"><div class="att">Chargement des séries du moment</div></div>`;
     remplirRangs(); return;
   }
   const bientot = l.filter(x => x.m.tv && x.s.cat === 'ajour' && x.s.p && x.s.p.d).sort((a, b) => a.s.p.d < b.s.p.d ? -1 : 1).slice(0, 5);
