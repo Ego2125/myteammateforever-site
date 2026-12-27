@@ -206,3 +206,18 @@ mark{background:#ffffff24;color:#fff;border-radius:4px;padding:1px 4px}
 #feuille .btn.nu2{background:none;color:var(--doux)}
 #toast .yz{margin-left:-8px}#toast span{flex:1}
 .codec{font:700 30px/1.3 Affiche,sans-serif;letter-spacing:1px;text-align:center;background:var(--creux);border-radius:12px;padding:16px 6px;margin:14px 0 4px;user-select:text;-webkit-user-select:text}
+/* ce soir, badges, calendrier, tri */
+.idee{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:18px 16px 0}.idee .aff{width:min(56vw,230px);margin-bottom:12px}.idee h2{font-size:32px}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 10px;padding:0 16px}
+.badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.med{width:88px;height:88px;background:url(tranche.svg) center/contain;display:grid;place-items:center}.med b{font:700 24px/1 Affiche,sans-serif;color:#072d37}
+.badge:not(.ok) .med{background:var(--haut);border-radius:50%;width:80px;height:80px;margin:4px}.badge:not(.ok) .med b{color:var(--doux)}
+.nb{font-weight:500;font-size:15px;line-height:1.2}.badge:not(.ok) .nb{color:var(--doux)}.badge .jauge{width:70px;margin:0;margin-top:auto}
+.gagne{font-weight:600;color:var(--acc);margin-top:8px}
+.moisnav{display:flex;align-items:center;justify-content:space-between;padding:10px 6px 6px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 12px}.cal small{text-align:center;color:var(--doux);font-size:13px;padding:4px 0}
+.cj{height:72px;border-radius:9px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:4px;font-size:14px;color:var(--doux);border:2px solid transparent}
+.cj.pl{background:var(--haut);color:#fff}.cj.auj span{background:var(--acc);color:var(--encre);border-radius:9px;padding:0 7px;font-weight:600}.cj[aria-pressed=true]{border-color:#fff}
+.cj i{position:relative;width:26px;height:39px;border-radius:4px;background:var(--haut2)}.cj img{width:100%;height:100%;object-fit:cover;border-radius:4px;display:block}
+.cj i b{position:absolute;right:-9px;bottom:-3px;min-width:18px;height:18px;border-radius:9px;background:#fff;color:#0b3b47;font:600 12px/18px Barlow,sans-serif;text-align:center}
+.tri{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 16px 14px}.tri>button:first-child{display:flex;align-items:center;gap:4px;min-height:44px;font-weight:500}.tri svg{width:20px;height:20px}

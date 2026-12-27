@@ -3,7 +3,7 @@ const P = {
   oeil: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   loupe: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', liste: '<rect x="3" y="4" width="7" height="16" rx="1.5"/><path d="M14 6h7M14 12h7M14 18h7"/>', ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   coeur: '<path d="M12 20s-7.5-4.7-9.2-9.3C1.6 7.3 3.8 4.5 6.9 4.500c2.1 0 3.9 1.1 5.1 3 1.2-1.9 3-3 5.1-3 3.1 0 5.3 2.8 4.1 6.200C19.5 15.3 12 20 12 20z"/>',
-  menu: '<path d="M4 6.5h16M4 12h16M4 17.5h10"/>', roue: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>', ret: '<path d="M15 5l-7 7 7 7"/>', bas: '<path d="m6 9 6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  de: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>', med: '<circle cx="12" cy="9" r="5.5"/><path d="M8.500 13.500 7 21l5-2.500L17 21l-1.500-7.500"/>', menu: '<path d="M4 6.5h16M4 12h16M4 17.5h10"/>', roue: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/>', ret: '<path d="M15 5l-7 7 7 7"/>', bas: '<path d="m6 9 6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   amis: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.400M18 14.5c1.9.8 3.100 2.600 3.5 5.5"/>', envoi: '<path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/>',
   range: '<path d="M4 6h11M4 12h7M4 18h7M17 11v8M13 15h8"/>', lire: '<path d="M7 4.5v15l12-7.5z"/>', barres: '<path d="M5 20v-7M12 20V5M19 20v-10"/>',
   pts: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', et: '<path d="m12 3 2.8 5.7 6.2.900-4.5 4.4 1.1 6.200L12 17.300l-5.6 2.9 1.1-6.200L3 9.600l6.2-.900z"/>'
@@ -51,6 +51,7 @@ function accueil() {
   }
   const bientot = l.filter(x => x.m.tv && x.s.cat === 'ajour' && x.s.p && x.s.p.d).sort((a, b) => a.s.p.d < b.s.p.d ? -1 : 1).slice(0, 5);
   vue.innerHTML = tetier + (cours.length ? carteUne(cours[0]) : `<p class="vide" style="padding-top:0">Tu es à jour sur toutes tes séries en cours.</p>`)
+    + `<div style="padding:12px 16px 0"><button class="btn large" data-a="va" data-h="soir">${ic('de')}Que regarder ce soir ?</button></div>`
     + (cours.length > 1 ? `<section class="bloc"><header><h2>À reprendre aussi</h2></header>${cours.slice(1).map(ligneSerie).join('')}</section>` : '')
     + rang('Séries à commencer', avoir.filter(m => m.tv)) + rang('Films à voir', avoir.filter(m => !m.tv))
     + (bientot.length ? `<section class="bloc"><header><h2>Prochains épisodes</h2></header>${bientot.map(x => ligneDate(x.m, x.s.p, true)).join('')}</section>` : '');
@@ -70,8 +71,8 @@ function agenda() {
   const k = Object.keys(j).sort(), bloc = l => l.map(d => `<h2 class="jour">${quand(d)}<small>${dateFr(d, { weekday: 'long', day: 'numeric', month: 'long' })}</small></h2>` + j[d].map(([m, x]) => ligneDate(m, x)).join('')).join('');
   const av = k.filter(d => d < auj()).reverse(), ap = k.filter(d => d >= auj());
   vue.innerHTML = `<header class="barre">${btnMenu()}<h1>Agenda</h1><button class="rond" data-a="maj" aria-label="Actualiser les dates"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6M20 5v6h-6"/></svg></button></header>`
-    + (ap.length ? bloc(ap) : `<p class="vide" style="padding-top:0">${yuzu('dort')}Aucune sortie annoncée pour tes séries et films. Les dates s’ajoutent ici toutes seules dès qu’elles sont connues.</p>`)
-    + (av.length ? `<section class="bloc"><header><h2>Sortis ces 7 derniers jours</h2></header>${bloc(av)}</section>` : '');
+    + puces([['liste', 'Liste'], ['mois', 'Mois']], regl.agenda, 'vueagenda') + (regl.agenda === 'mois' ? calendrier() : (ap.length ? bloc(ap) : `<p class="vide" style="padding-top:0">${yuzu('dort')}Aucune sortie annoncée pour tes séries et films. Les dates s’ajoutent ici toutes seules dès qu’elles sont connues.</p>`)
+    + (av.length ? `<section class="bloc"><header><h2>Sortis ces 7 derniers jours</h2></header>${bloc(av)}</section>` : ''));
 }
 
 /* ---------- Explorer ---------- */
@@ -121,26 +122,28 @@ function volet() {
   if (!voletOuvert && r[0] === 'cat') voletOuvert = r[1];
   const n = {}; suivis().forEach(m => { const c = etat(m).cat; n[c] = (n[c] || 0) + 1; }); n.fav = [...lib.values()].filter(m => m.fav).length;
   $('#volet').innerHTML = `<div class="vt"><img src="yuzu-nom.svg" alt="Yuzu" width="118" height="44"><button class="rond" data-a="fermer" aria-label="Fermer le menu">${ic('x')}</button></div>
-  <h2>Catégories</h2>${CATEG.map(([k, t]) => `<button class="vl vc" data-a="deroule" data-v="${k}" aria-expanded="${voletOuvert === k}">${t}${ic('bas')}</button>${voletOuvert === k ? `<div class="vg">${lien('cat/' + k, 'Tout voir')}${genresDe(k).map(g => lien(`cat/${k}/${g.id}`, g.n)).join('')}</div>` : ''}`).join('')}
-  <h2>Ma liste</h2>${[['encours', 'oeil'], ['avoir', 'plus'], ['fav', 'coeur'], ['fini', 'ok']].map(([c, i]) => `<button class="vl" data-a="maliste" data-v="${c}">${ic(i)}${CAT[c]}${n[c] ? `<small>${n[c]}</small>` : ''}</button>`).join('')}${lien('bilan/' + new Date().getFullYear(), 'Mon bilan', 'barres')}
+  <div style="padding-top:14px">${lien('soir', 'Que regarder ce soir ?', 'de')}</div><h2 style="padding-top:12px">Catégories</h2>${CATEG.map(([k, t]) => `<button class="vl vc" data-a="deroule" data-v="${k}" aria-expanded="${voletOuvert === k}">${t}${ic('bas')}</button>${voletOuvert === k ? `<div class="vg">${lien('cat/' + k, 'Tout voir')}${genresDe(k).map(g => lien(`cat/${k}/${g.id}`, g.n)).join('')}</div>` : ''}`).join('')}
+  <h2>Ma liste</h2>${[['encours', 'oeil'], ['avoir', 'plus'], ['fav', 'coeur'], ['fini', 'ok']].map(([c, i]) => `<button class="vl" data-a="maliste" data-v="${c}">${ic(i)}${CAT[c]}${n[c] ? `<small>${n[c]}</small>` : ''}</button>`).join('')}${lien('bilan/' + new Date().getFullYear(), 'Mon bilan', 'barres')}${lien('badges', 'Mes badges', 'med')}
   <h2>Yuzu</h2>${lien('reglages', 'Réglages', 'roue')}`;
 }
 let catAct = null;
 async function categorie(type, gid) {
   const n = jeton, c = CATEG.find(x => x[0] === type), g = GENRES.find(x => x.id === gid) || null, k = type + '/' + (g ? g.id : '') + tmdbOk();
   if (!c) return va('explorer');
-  const tet = `<header class="barre" style="justify-content:flex-start;gap:6px;padding-left:6px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1>${c[1]}</h1></header><div class="puces">${[['', 'Tout'], ...genresDe(type).map(x => [x.id, x.n])].map(([i, t]) => `<button class="puce" data-a="genre" data-h="cat/${type}${i ? '/' + i : ''}" aria-pressed="${i === (g ? g.id : '')}">${t}</button>`).join('')}</div>`;
-  const dess = pied => { vue.innerHTML = tet + (catAct && catAct.k === k && catAct.l.length ? `<div class="grille">${catAct.l.slice(0, catAct.vus).map(caseT).join('')}</div>` : '') + pied; const p = $('.puce[aria-pressed=true]'); if (p) p.parentElement.scrollLeft = p.offsetLeft - 60; };
+  const tet = `<header class="barre" style="justify-content:flex-start;gap:6px;padding-left:6px"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button><h1>${c[1]}</h1></header><div class="puces">${[['', 'Tout'], ...genresDe(type).map(x => [x.id, x.n])].map(([i, t]) => `<button class="puce" data-a="genre" data-h="cat/${type}${i ? '/' + i : ''}" aria-pressed="${i === (g ? g.id : '')}">${t}</button>`).join('')}</div>${type === 'film' && !tmdbOk() ? '' : `<div class="tri"><button data-a="tricat">${TRIS[regl.tricat]}${ic('bas')}</button><button class="puce" data-a="nonvus" aria-pressed="${regl.nonvus}">Pas encore vus</button></div>`}`;
+  const dess = pied => { vue.innerHTML = tet + (catAct && catAct.k === k && catAct.l.length ? `<div class="grille">${trierCat(catAct.l).slice(0, catAct.vus).map(caseT).join('')}</div>` : '') + pied; const p = $('.puce[aria-pressed=true]'); if (p) p.parentElement.scrollLeft = p.offsetLeft - 60; };
   if (type === 'film' && !tmdbOk()) return dess(`<div class="vide" style="padding-bottom:0">${yuzu('dort')}</div>` + sansFilms());
   if (!catAct || catAct.k !== k) catAct = { k, l: [], vus: 60, n: 0, fin: false };
   const a = catAct;
-  if (!a.fin && a.l.length < a.vus) {
+  const assez = () => trierCat(a.l).length >= (regl.tricat === 'pop' ? a.vus : a.vus + 120);
+  if (!a.fin && !assez()) {
     dess('<div class="att">Chargement</div>');
-    try { for (let i = 0; i < 4 && !a.fin && a.l.length < a.vus; i++) { const r = await catalogue().categorie(type, g, a.n); a.n++; a.fin = r.fin; const la = new Set(a.l.map(x => x.id)); a.l.push(...r.l.filter(x => !la.has(x.id))); if (n !== jeton) return; } }
+    try { for (let i = 0; i < (regl.tricat === 'pop' ? 4 : 9) && !a.fin && !assez(); i++) { const r = await catalogue().categorie(type, g, a.n); a.n++; a.fin = r.fin; const la = new Set(a.l.map(x => x.id)); a.l.push(...r.l.filter(x => !la.has(x.id))); if (n !== jeton) return; } }
     catch { if (n === jeton) dess('<div class="vide"><p>Le catalogue ne répond pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'); return; }
   }
   if (n !== jeton) return;
-  dess(a.l.length ? (a.l.length > a.vus || !a.fin ? '<div style="padding:18px 16px 0"><button class="btn large" data-a="pluscat">Voir plus</button></div>' : '') : `<div class="vide">${yuzu('dort')}<p>Rien dans cette catégorie pour l’instant.</p></div>`);
+  const tl = trierCat(a.l).length;
+  dess(tl ? (tl > a.vus || !a.fin ? '<div style="padding:18px 16px 0"><button class="btn large" data-a="pluscat">Voir plus</button></div>' : '') : `<div class="vide">${yuzu('dort')}<p>Rien dans cette catégorie pour l’instant.</p></div>`);
 }
 
 /* ---------- Ma liste ---------- */
@@ -369,8 +372,9 @@ async function modifie(id, f, msg) {
   const m = await assure(id), av = lib.has(id) ? copie(m) : null, c0 = m.tv && etat(m).cat; f(m);
   await sauve(m); redessine();
   const defaire = async () => { av ? await sauve(av) : await retire(id); redessine(); }, c1 = m.tv && etat(m).cat;
-  if (c1 === 'fini' && c0 !== 'fini') { feuille(`<div class="fete">${yuzu('content', 150)}<h2>Série terminée</h2><p class="doux">${esc(m.t)}, ${pl(m.eps.length, 'épisode')}</p></div><button class="btn plein" data-a="ecrire" data-id="${m.id}">Donner mon avis</button><button class="btn" data-a="fermer">Fermer</button><button class="btn nu2" data-a="annuler">Annuler, je ne l’ai pas finie</button>`); annule = defaire; }
-  else if (msg) { const fete = c1 === 'ajour' && c0 !== 'ajour'; toast(fete ? 'Tu es à jour sur ' + m.t : msg, defaire, fete && 'content'); }
+  const nb = await nouveauxBadges(), gagne = nb.map(b => b[1]).join(', ');
+  if (c1 === 'fini' && c0 !== 'fini') { feuille(`<div class="fete">${yuzu('content', 150)}<h2>Série terminée</h2><p class="doux">${esc(m.t)}, ${pl(m.eps.length, 'épisode')}</p>${gagne ? `<p class="gagne">${nb.length > 1 ? 'Badges gagnés' : 'Badge gagné'} : ${esc(gagne)}</p>` : ''}</div><button class="btn plein" data-a="ecrire" data-id="${m.id}">Donner mon avis</button><button class="btn" data-a="fermer">Fermer</button><button class="btn nu2" data-a="annuler">Annuler, je ne l’ai pas finie</button>`); annule = defaire; }
+  else if (msg) { const fete = c1 === 'ajour' && c0 !== 'ajour'; toast(gagne ? `${nb.length > 1 ? 'Badges gagnés' : 'Badge gagné'} : ${gagne}` : fete ? 'Tu es à jour sur ' + m.t : msg, defaire, (gagne || fete) && 'content'); }
   if (navigator.vibrate) navigator.vibrate(12);
 }
 function cocher(m, l, on = true) { const t = Date.now(); l.forEach(x => { if (on) m.vu[cEp(x)] ||= t; else delete m.vu[cEp(x)]; }); if (on) { m.suivi = true; m.touche = t; m.pause = false; } }
@@ -453,7 +457,7 @@ async function reprendreCopie(d, fusion) {
   if (Array.isArray(d.listes)) { d.listes.filter(x => x && /^\w+$/.test(x.id) && Array.isArray(x.t)).forEach(x => { const y = { id: x.id, n: String(x.n).slice(0, 40), t: x.t.filter(c => c && /^[ztf]\d+$/.test(c.id) && KIND[c.kind]).map(carte) }, i = regl.listes.findIndex(z => z.id === y.id); i < 0 ? regl.listes.push(y) : regl.listes[i] = y; }); await sauveListes(); }
   const co = d.compte; if (!regl.compte && co && /^[0-9a-f-]{36}$/.test(co.id) && typeof co.secret === 'string') await regler('compte', { id: co.id, secret: co.secret, pseudo: String(co.pseudo || ''), code: String(co.code || ''), couleur: +co.couleur || 0, montre: !!co.montre });
   if (Array.isArray(d.abos)) await regler('abos', [...new Set([...regl.abos, ...d.abos.filter(Number.isInteger)])]);
-  return l.length;
+  await nouveauxBadges(true); return l.length;
 }
 const contenuCopie = () => JSON.stringify({ app: 'generique', v: 1, date: new Date().toISOString(), titres: [...lib.values()], listes: regl.listes, abos: regl.abos, compte: regl.compte });
 document.addEventListener('click', e => {
@@ -477,10 +481,10 @@ function rendre(garderPos) {
   const [r, id] = route(), cle = location.hash; jeton++; ferme(); if (!garderPos) $('#toast').hidden = true;
   if (!garderPos && ecranPrec !== cle) defil[ecranPrec] = window.scrollY;
   const y = garderPos ? window.scrollY : defil[cle] || 0; ecranPrec = cle;
-  if (NAV.some(n => n[0] === r)) tabAct = r; else if (r === 'cat') tabAct = 'explorer';
+  if (NAV.some(n => n[0] === r)) tabAct = r; else tabAct = { cat: 'explorer', soir: 'accueil', badges: 'liste', bilan: 'liste' }[r] || tabAct;
   $('#nav').innerHTML = NAV.map(([k, t, i]) => `<button data-a="va" data-h="${k}" ${k === tabAct ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('');
   const bonId = /^[ztf]\d+$/.test(id || '');
-  const p = r === 'amis' ? amis() : r === 'ami' && /^[0-9a-f-]{36}$/.test(id || '') ? ecranAmi(id) : r === 'cat' ? categorie(id, route()[2]) : r === 'perso' ? perso(id) : r === 'bilan' && /^20\d\d$/.test(id || '') ? ecranBilan(+id) : r === 'voix' && id ? comedien(decodeURIComponent(id)) : r === 'fiche' && bonId ? fiche(id) : r === 'pers' && bonId ? personne(id) : ({ agenda, explorer, liste, reglages }[r] || accueil)();
+  const p = r === 'amis' ? amis() : r === 'ami' && /^[0-9a-f-]{36}$/.test(id || '') ? ecranAmi(id) : r === 'cat' ? categorie(id, route()[2]) : r === 'perso' ? perso(id) : r === 'bilan' && /^20\d\d$/.test(id || '') ? ecranBilan(+id) : r === 'voix' && id ? comedien(decodeURIComponent(id)) : r === 'fiche' && bonId ? fiche(id) : r === 'pers' && bonId ? personne(id) : ({ agenda, explorer, liste, reglages, soir, badges }[r] || accueil)();
   window.scrollTo(0, y); if (p && p.then) p.then(() => ecranPrec === cle && window.scrollTo(0, y));
 }
 addEventListener('hashchange', () => rendre());
