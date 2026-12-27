@@ -252,3 +252,13 @@ mark{background:#ffffff24;color:#fff;border-radius:4px;padding:1px 4px}
 .courte{margin-top:8px}.courte .une{aspect-ratio:4/2.5;max-height:330px}.courte .une h2{font-size:32px;-webkit-line-clamp:1}
 .rangB{display:flex;gap:10px;padding:10px 16px 0}.rangB .btn:first-child{flex:1}
 .dc:not(.pers):not(:has(img)) .dt{visibility:hidden}
+/* discussions, défis, tournoi */
+.pied{display:flex;gap:18px}.avis .pied{margin-top:4px}
+.rep{display:flex;gap:12px;padding:10px 6px 10px 16px;align-items:flex-start}.rep>div{flex:1}.rep .tx{margin-top:2px}
+.frep{padding:18px 16px 0}.frep .zone{height:96px}
+.clo{position:relative}.barre:has(>.menu)>.clo{margin-left:auto}.clo+.rond{margin-left:0!important}#pastille{position:absolute;right:9px;top:9px;width:11px;height:11px;border-radius:50%;background:var(--acc);border:2px solid var(--fond)}
+.neuf{font:600 12px Barlow,sans-serif;background:var(--acc);color:var(--encre);border-radius:6px;padding:2px 6px;vertical-align:2px}
+.scd{text-align:right;font:700 22px/1.1 Affiche,sans-serif;flex:none}.scd small{display:block;font:500 13px Barlow,sans-serif;color:var(--doux)}.scd.gagne{margin:0}
+.etT{display:flex;gap:8px;margin-top:14px}.etT span{flex:1;text-align:center;padding:8px 0;border-radius:10px;background:var(--creux);color:var(--doux);font-weight:500}.etT .ici{background:#fff;color:#0b3b47}.etT .fait{background:var(--haut)}
+.mt{margin:0 16px 10px;border-radius:12px;background:var(--haut);overflow:hidden}.mt span{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;color:var(--doux)}.mt span+span{border-top:1px solid var(--trait)}.mt .g{color:#fff;font-weight:600}.mt b{font:700 19px/1.2 Affiche,sans-serif}
+#feuille .puce:not([aria-pressed=true]){background:var(--haut2)}

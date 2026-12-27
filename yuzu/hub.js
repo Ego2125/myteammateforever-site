@@ -1,14 +1,15 @@
 'use strict';
 /* Hub : fil de la communauté, duels, quiz, XP */
-let HUB = { duels: [], quiz: [], voix: [] }, VOTES = null, HAV = null, hubTs = 0, filF = 'tout', QZ = null, plusDuel = 3;
-const JEU0 = { xp: 0, qok: {}, quizs: 0, parfaits: 0, qjd: '', qjs: 0, qjn: 0, qmd: '', qmn: 0, votes: {}, votant: '' };
-const jeu = () => regl.jeu ||= structuredClone(JEU0);
+let HUB = { duels: [], quiz: [], voix: [], tournois: [] }, HUBC = [], TOUR = null, ECH = null, DEF = null, VOTES = null, HAV = null, hubTs = 0, filF = 'tout', QZ = null, plusDuel = 3;
+const JEU0 = { xp: 0, qok: {}, quizs: 0, parfaits: 0, qjd: '', qjs: 0, qjn: 0, qmd: '', qmn: 0, votes: {}, votant: '', vt: 0, dv: 0, dg: [] };
+const jeu = () => { const j = regl.jeu ||= structuredClone(JEU0); for (const k in JEU0) j[k] ??= structuredClone(JEU0[k]); return j; };
 const sauveJeu = () => { prevoirCopie(); return regler('jeu', regl.jeu); };
 function fusionJeu(b) { // réunit la progression de deux téléphones
   if (!b || typeof b !== 'object') return; const a = jeu(), N = x => Math.max(0, Math.min(1e6, Math.floor(+x) || 0));
-  for (const k of ['xp', 'quizs', 'parfaits', 'qjn']) a[k] = Math.max(a[k], N(b[k]));
+  for (const k of ['xp', 'quizs', 'parfaits', 'qjn', 'vt', 'dv']) a[k] = Math.max(a[k], N(b[k]));
   for (const k in b.qok || {}) if (/^\w+$/.test(k) && Array.isArray(b.qok[k])) a.qok[k] = [...new Set([...(a.qok[k] || []), ...b.qok[k].filter(Number.isInteger)])];
-  for (const k in b.votes || {}) if (/^d\d+$/.test(k) && !a.votes[k]) a.votes[k] = b.votes[k] === 2 ? 2 : 1;
+  if (Array.isArray(b.dg)) a.dg = [...new Set([...a.dg, ...b.dg.filter(Number.isInteger)])];
+  for (const k in b.votes || {}) if (/^[dc]\d+$/.test(k) && !a.votes[k]) a.votes[k] = b.votes[k] === 2 ? 2 : 1;
   if (b.qjd === auj() && a.qjd !== b.qjd) { a.qjd = b.qjd; a.qjs = N(b.qjs); }
   if (!Object.keys(regl.jeu.votes).length || !a.votant) if (/^[0-9a-f-]{36}$/.test(b.votant || '')) a.votant = b.votant;
   regler('jeu', a);
@@ -23,37 +24,40 @@ const barreXp = () => { const x = jeu().xp, n = niveau(x), a = seuil(n), b = seu
 
 const jourN = () => Math.round((dateDe(auj()) - new Date(2026, 0, 1)) / 864e5);
 async function chargerHub() {
-  if (!HUB.duels.length) { try { HUB = await (await fetch('hub.json')).json(); } catch { return; } if (Natif) garde('hubweb', 12, () => json(SITE + 'yuzu/hub.json?t=' + auj())).then(h => { if (h && h.v >= HUB.v && Array.isArray(h.duels) && Array.isArray(h.quiz) && Array.isArray(h.voix)) HUB = h; }).catch(() => {}); }
+  if (!HUB.duels.length) { try { HUB = await (await fetch('hub.json')).json(); } catch { return; } if (Natif) garde('hubweb', 12, () => json(SITE + 'yuzu/hub.json?t=' + auj())).then(h => { if (h && h.v >= HUB.v && Array.isArray(h.duels) && Array.isArray(h.quiz) && Array.isArray(h.voix) && Array.isArray(h.tournois)) HUB = h; }).catch(() => {}); }
 }
 async function chargerFil(force) {
   if (!force && Date.now() - hubTs < 12e4 && VOTES && HAV) return; hubTs = Date.now();
   const j = jeu(); if (!j.votant) { j.votant = crypto.randomUUID(); sauveJeu(); }
-  const [v, a] = await Promise.all([rpc('duels', { p_votant: j.votant }, true).catch(() => null), rpc('hub', { p_avant: null }).catch(() => null)]);
+  const [v, a, c, t, e] = await Promise.all([rpc('duels', { p_votant: j.votant }, true).catch(() => null), rpc('hub', { p_avant: null }).catch(() => null), rpc('duels_commu', {}, true).catch(() => null), rpc('tournoi', { p_votant: j.votant }, true).catch(() => null), regl.compte ? rpc('echos').catch(() => null) : null]);
+  if (Array.isArray(c)) HUBC = c.filter(d => /^c\d+$/.test(d.id) && d.a && d.b && KIND2.includes(d.a.k)); if (t) TOUR = t; if (e) recevoirEchos(e);
   if (v) VOTES = v; if (a) HAV = a; if (!a && !HAV) { hubTs = 0; HAV = []; HAV.ko = true; } VOTES ||= {};
 }
 
 /* ---------- Duels ---------- */
-const duelOrdre = () => { const n = HUB.duels.length, d = n ? jourN() % n : 0; return [...HUB.duels.slice(d), ...HUB.duels.slice(0, d)]; };
-const monVote = id => jeu().votes[id] || 0;
+const KIND2 = ['serie', 'film', 'anime', 'animation', 'personne'];
+const duelOrdre = () => { const n = HUB.duels.length, d = n ? jourN() % n : 0, l = [...HUB.duels.slice(d), ...HUB.duels.slice(0, d)]; return n ? [l[0], ...HUBC.slice(0, 1), l[1], ...HUBC.slice(1, 3), ...l.slice(2), ...HUBC.slice(3)] : HUBC; };
+const trouveDuel = id => HUB.duels.find(d => d.id === id) || HUBC.find(d => d.id === id) || partiesT().find(d => d.id === id);
+const monVote = id => id[0] === 't' ? ((TOUR && TOUR.votes[id.slice(1)]) || [])[2] || 0 : jeu().votes[id] || 0;
 // Image d'un titre ou d'une personne du duel, cherchée une fois puis gardée
 const visuel = x => garde('vis1:' + norm(x.r || x.t) + x.k + (x.k === 'film' && tmdbOk() ? 'k' : ''), 24 * 30, async () => {
   if (x.k === 'personne') { const p = (await json('https://fr.wikipedia.org/w/api.php?format=json&formatversion=2&origin=*&action=query&prop=pageimages&piprop=thumbnail&pithumbsize=400&redirects=1&titles=' + encodeURIComponent(x.t))).query.pages[0]; return { img: p && p.thumbnail ? p.thumbnail.source : '', id: '' }; }
   if (x.k === 'film' && !tmdbOk()) return { img: '', id: '' };
-  const l = (await catalogue().cherche(x.r || x.t)).filter(y => y.tv === (x.k !== 'film')), pres = l.filter(y => Math.abs(+y.annee - x.an) < 2), y = pres.find(z => [norm(x.t), norm(x.r)].includes(norm(z.t))) || pres[0]; return y ? { img: y.poster, id: y.id } : { img: '', id: '' };
+  const l = (await catalogue().cherche(x.r || x.t)).filter(y => y.tv === (x.k !== 'film')), pres = l.filter(y => Math.abs(+y.annee - x.an) < 2), y = (x.an ? pres : l).find(z => [norm(x.t), norm(x.r)].includes(norm(z.t))) || pres[0]; return y ? { img: y.poster, id: y.id } : { img: '', id: '' };
 });
 function carteDuel(d, etq) {
-  const m = monVote(d.id), v = (VOTES && VOTES[d.id]) || [0, 0, 0], tot = v[0] + v[1], a = tot ? Math.round(v[0] / tot * 100) : 50, pc = [a, 100 - a];
+  etq ||= d.par ? 'Proposé par ' + d.par : 'Duel'; const m = monVote(d.id), v = (d.id[0] === 't' ? TOUR && TOUR.votes[d.id.slice(1)] : VOTES && VOTES[d.id]) || [0, 0, 0], tot = v[0] + v[1], a = tot ? Math.round(v[0] / tot * 100) : 50, pc = [a, 100 - a];
   const cote = (x, i) => `<button class="dc ${m === i + 1 ? 'mien' : ''} ${x.k === 'personne' ? 'pers' : ''}" data-a="voter" data-id="${d.id}" data-v="${i + 1}" aria-pressed="${m === i + 1}"><span class="di" data-vis="${d.id}${i ? 'b' : 'a'}"><span class="dn">${x.k === 'personne' ? initiales(x.t) : esc(x.t)}</span></span>${m ? `<span class="dp" style="height:${Math.max(16, pc[i])}%"><b>${tot ? pc[i] + ' %' : ''}</b></span>` : ''}<span class="dt">${esc(x.t)}</span></button>`;
   return `<article class="carteF duel" data-duel="${d.id}" data-etq="${esc(etq || 'Duel')}"><p class="cf">${ic('duel')}${esc(etq || 'Duel')}</p><h3>${esc(d.q)}</h3><div class="vs">${cote(d.a, 0)}<span class="vv">VS</span>${cote(d.b, 1)}</div><p class="doux pt dr">${m ? (tot > 1 ? `${pl(tot, 'vote')}. Touche l’autre pour changer d’avis.` : 'Tu es la première personne à voter.') : 'Touche ton préféré pour voter et voir le résultat.'}</p></article>`;
 }
 function imagesDuel(z = document) {
-  z.querySelectorAll('[data-vis]').forEach(async e => { const k = e.dataset.vis, d = HUB.duels.find(x => x.id === k.slice(0, -1)); if (!d || e.dataset.fait) return; e.dataset.fait = 1; try { const v = await visuel(k.slice(-1) === 'b' ? d.b : d.a); if (v.img && e.isConnected) e.insertAdjacentHTML('beforeend', `<img src="${esc(v.img)}" alt="" loading="lazy">`); } catch {} });
+  z.querySelectorAll('[data-vis]').forEach(async e => { const k = e.dataset.vis, d = trouveDuel(k.slice(0, -1)); if (!d || e.dataset.fait) return; e.dataset.fait = 1; try { const v = await visuel(k.slice(-1) === 'b' ? d.b : d.a); if (v.img && e.isConnected) e.insertAdjacentHTML('beforeend', `<img src="${esc(v.img)}" alt="" loading="lazy">`); } catch {} });
 }
-const redessineDuel = id => document.querySelectorAll(`[data-duel="${id}"]`).forEach(e => { e.outerHTML = carteDuel(HUB.duels.find(d => d.id === id), e.dataset.etq); });
+const redessineDuel = id => document.querySelectorAll(`[data-duel="${id}"]`).forEach(e => { e.outerHTML = carteDuel(trouveDuel(id), e.dataset.etq); });
 async function duels() {
   const nj = jeton; if (!HUB.duels.length || !VOTES) { vue.innerHTML = entete('Duels') + '<div class="att">Chargement</div>'; await chargerHub(); await chargerFil(); if (nj !== jeton) return; }
   const l = duelOrdre(), n = l.filter(d => monVote(d.id)).length;
-  vue.innerHTML = entete('Duels') + `<p class="doux" style="padding:0 16px 14px">${n ? `Tu as voté dans ${pl(n, 'duel')} sur ${l.length}.` : 'Vote pour tes préférés et découvre l’avis de la communauté.'}</p><div class="filC">${[...l.filter(d => !monVote(d.id)), ...l.filter(d => monVote(d.id))].slice(0, plusDuel * 5).map(d => carteDuel(d)).join('')}</div>${l.length > plusDuel * 5 ? '<div style="padding:18px 16px 0"><button class="btn large" data-a="plusduels">Voir plus</button></div>' : ''}`;
+  vue.innerHTML = entete('Duels') + `<p class="doux" style="padding:0 16px 14px">${n ? `Tu as voté dans ${pl(n, 'duel')} sur ${l.length}.` : 'Vote pour tes préférés et découvre l’avis de la communauté.'}</p><div class="duobtn" style="padding:0 16px 16px"><button class="btn" data-a="va" data-h="tournoi">${ic('coupe')}Tournoi</button><button class="btn" data-a="proposer">${ic('plus')}Proposer un duel</button></div><div class="filC">${[...l.filter(d => !monVote(d.id)), ...l.filter(d => monVote(d.id))].slice(0, plusDuel * 5).map(d => carteDuel(d)).join('')}</div>${l.length > plusDuel * 5 ? '<div style="padding:18px 16px 0"><button class="btn large" data-a="plusduels">Voir plus</button></div>' : ''}`;
   imagesDuel();
 }
 // Une fois par jour, à l'ouverture : un duel, de préférence sur un titre de la liste
@@ -70,16 +74,17 @@ function carteQuizJour() {
 }
 const carteTheme = q => { const n = (jeu().qok[q.id] || []).length; return `<article class="carteF"><p class="cf">${ic('quiz')}Quiz</p><h3>${esc(q.t)}</h3><p class="doux">${n ? `${n} bonnes réponses trouvées sur ${q.q.length}` : `Teste tes connaissances, ${q.q.length} questions à maîtriser.`}</p><div class="duobtn"><button class="btn" data-a="va" data-h="quiz/${esc(q.id)}">${n ? 'Continuer' : 'Jouer'}</button></div></article>`; };
 const carteVoix = () => { if (!HUB.voix.length) return ''; const n = HUB.voix[jourN() % HUB.voix.length]; return `<article class="carteF voixJ"><p class="cf">${ic('amis')}La voix du jour</p><button class="lig" style="padding:0" data-a="comedien" data-v="${esc(n)}"><span class="tete moyT" data-i="${initiales(n)}" data-voixj="${esc(n)}">${initiales(n)}</span><span class="mil"><b>${esc(n)}</b><span class="doux" style="white-space:normal">Tu connais sa voix. Découvre tous ses rôles en français.</span></span></button></article>`; };
-const avisFil = a => blocAvis(a, true).replace(/<\/article>$/, `<button class="aime ${a.jaime ? 'on' : ''}" data-a="aimer" data-id="${a.id}" aria-pressed="${!!a.jaime}" aria-label="J’aime">${ic('coeur')}${a.n || ''}</button></article>`);
+const avisFil = a => blocAvis(a, true);
 const inviteAvis = () => `<article class="carteF"><p class="cf">${ic('envoi')}La communauté</p><h3>${HAV && HAV.length ? 'Et toi, tu en as pensé quoi ?' : 'Lance la discussion'}</h3><p class="doux">${HAV && HAV.ko ? 'Les avis ne se chargent pas pour le moment.' : 'Partage ton avis sur ce que tu viens de voir. Les spoils peuvent être cachés.'}</p><div class="duobtn"><button class="btn" data-a="publierfil">Donner mon avis</button></div></article>`;
 function contenuFil() {
   if (!HUB.duels.length) return '<div class="att">Chargement du fil</div>';
   const o = duelOrdre(), reste = o.slice(1).filter(d => !monVote(d.id)), av = HAV || [], A3 = l => l.map(avisFil).join(''), th = HUB.quiz.length ? [...HUB.quiz].map((q, i) => ({ q, r: (jeu().qok[q.id] || []).length / q.q.length, i: (i + jourN()) % HUB.quiz.length })).filter(x => x.r < 1).sort((a, b) => a.i - b.i).map(x => x.q) : [];
   const plus = av.length && av.length % 20 === 0 ? '<div style="padding:14px 16px 0"><button class="btn large" data-a="plusavis">Voir plus d’avis</button></div>' : '';
-  if (filF === 'duels') return [o[0], ...reste].slice(0, 6).map((d, i) => carteDuel(d, i ? '' : 'Duel du jour')).join('') + '<div style="padding:4px 16px"><button class="btn large" data-a="va" data-h="duels">Tous les duels</button></div>';
+  const tou = carteTournoi();
+  if (filF === 'duels') return tou + [o[0], ...reste].slice(0, 6).map((d, i) => carteDuel(d, i ? '' : 'Duel du jour')).join('') + '<div style="padding:4px 16px"><button class="btn large" data-a="va" data-h="duels">Tous les duels</button><button class="btn large" style="margin-top:10px" data-a="proposer">Proposer un duel</button></div>';
   if (filF === 'quiz') return carteQuizJour() + th.slice(0, 4).map(carteTheme).join('') + '<div style="padding:4px 16px"><button class="btn large" data-a="va" data-h="quiz">Tous les quiz</button></div>';
   if (filF === 'avis') return inviteAvis() + (HAV ? A3(av) + plus : '<div class="att">Chargement des avis</div>');
-  return carteDuel(o[0], 'Duel du jour') + carteQuizJour() + '<div id="sorties"></div>' + A3(av.slice(0, 3)) + inviteAvis() + (reste[0] ? carteDuel(reste[0]) : '') + carteVoix() + A3(av.slice(3, 8)) + (th[0] ? carteTheme(th[0]) : '') + (reste[1] ? carteDuel(reste[1]) : '') + A3(av.slice(8)) + plus;
+  return carteEchos() + carteDuel(o[0], 'Duel du jour') + carteQuizJour() + tou + '<div id="sorties"></div>' + A3(av.slice(0, 3)) + inviteAvis() + (reste[0] ? carteDuel(reste[0]) : '') + carteVoix() + A3(av.slice(3, 8)) + (th[0] ? carteTheme(th[0]) : '') + (reste[1] ? carteDuel(reste[1]) : '') + A3(av.slice(8)) + plus;
 }
 const fil = () => `<section id="hub"><header class="hubT"><h2>Le fil</h2></header>${puces([['tout', 'Tout'], ['duels', 'Duels'], ['quiz', 'Quiz'], ['avis', 'Avis']], filF, 'filtrefil')}<div id="fil" class="filC">${contenuFil()}</div></section>`;
 function dessinerFil() {
@@ -117,7 +122,10 @@ async function quiz(id) {
   if (!id) return quizListe(); const n = jeton;
   if (!QZ || QZ.id !== id) {
     vue.innerHTML = entete('Quiz') + '<div class="att">Préparation des questions</div>'; await chargerHub(); if (n !== jeton) return; const j = jeu(); let qs = [], t = 'Quiz du jour';
-    if (id === 'jour') { if (j.qjd === auj()) return location.replace('#quiz'); const r = alea(jourN() * 7919 + 13), tous = HUB.quiz.flatMap(q => q.q.map((_, i) => [q.id, i])); qs = melange(tous, r).slice(0, 5).map(([a, i]) => enQ(a, i)); }
+    const df = /^d\d+$/.test(id) && await defiRecu(+id.slice(1)); if (n !== jeton) return;
+    if (df) { t = `Défi de ${df.autre.pseudo}`; qs = df.q.filter(([a, i]) => { const q = HUB.quiz.find(x => x.id === a); return q && q.q[i]; }).map(([a, i]) => enQ(a, i)); }
+    else if (/^d\d+$/.test(id)) return location.replace('#echos');
+    else if (id === 'jour') { if (j.qjd === auj()) return location.replace('#quiz'); const r = alea(jourN() * 7919 + 13), tous = HUB.quiz.flatMap(q => q.q.map((_, i) => [q.id, i])); qs = melange(tous, r).slice(0, 5).map(([a, i]) => enQ(a, i)); }
     else if (id === 'moi') { t = 'Tes titres'; qs = await surMesure(); if (n !== jeton) return; }
     else { const q = HUB.quiz.find(x => x.id === id); if (!q) return location.replace('#quiz'); t = q.t; const su = new Set(j.qok[id] || []), l = melange(q.q.map((_, i) => i)); qs = melange([...l.filter(i => !su.has(i)), ...l.filter(i => su.has(i))].slice(0, 6)).map(i => enQ(id, i)); }
     if (qs.length < 3) { vue.innerHTML = entete(t) + `<div class="vide">${yuzu('dort')}<p>${lib.size ? 'Pas assez d’informations sur tes titres pour faire un quiz. Réessaie avec d’autres séries dans ta liste.' : 'Ajoute d’abord quelques titres à ta liste.'}</p><button class="btn" data-a="va" data-h="quiz">Autres quiz</button></div>`; return; }
@@ -128,7 +136,7 @@ async function quiz(id) {
 function jouer() {
   const z = QZ, q = z.qs[z.i];
   if (z.fin) {
-    const p = z.ok === z.qs.length, h = z.ok >= z.qs.length / 2; vue.innerHTML = entete(esc(z.t)) + `<div class="fete" style="padding:10px 16px 18px">${yuzu(h ? 'content' : 'dort', 150)}<h2 style="font-size:40px">${z.ok} sur ${z.qs.length}</h2><p>${p ? 'Sans faute, bravo !' : h ? 'Bien joué.' : 'Tu feras mieux la prochaine fois.'}</p><p class="gagne">${z.xp ? `+${z.xp} XP` : 'Pas de nouvel XP cette fois'}</p>${z.niv ? `<p class="gagne">Niveau ${z.niv} : ${nomNiv(z.niv)}</p>` : ''}${z.bad ? `<p class="gagne">Badge gagné : ${esc(z.bad)}</p>` : ''}</div><div style="padding:0 16px">${barreXp()}</div><div class="duobtn" style="padding:18px 16px 0"><button class="btn" data-a="va" data-h="quiz">Tous les quiz</button>${z.id === 'jour' ? '' : '<button class="btn plein" data-a="rejouer">Rejouer</button>'}</div>`; return;
+    const p = z.ok === z.qs.length, h = z.ok >= z.qs.length / 2; vue.innerHTML = entete(esc(z.t)) + `<div class="fete" style="padding:10px 16px 18px">${yuzu(h ? 'content' : 'dort', 150)}<h2 style="font-size:40px">${z.ok} sur ${z.qs.length}</h2><p>${p ? 'Sans faute, bravo !' : h ? 'Bien joué.' : 'Tu feras mieux la prochaine fois.'}</p>${z.defi ? `<p class="gagne">${esc(z.defi)}</p>` : ''}<p class="gagne">${z.xp ? `+${z.xp} XP` : 'Pas de nouvel XP cette fois'}</p>${z.niv ? `<p class="gagne">Niveau ${z.niv} : ${nomNiv(z.niv)}</p>` : ''}${z.bad ? `<p class="gagne">Badge gagné : ${esc(z.bad)}</p>` : ''}</div><div style="padding:0 16px">${barreXp()}</div><div class="duobtn" style="padding:18px 16px 0"><button class="btn" data-a="va" data-h="quiz">Tous les quiz</button>${z.id === 'jour' || /^d\d+$/.test(z.id) || z.defi ? '' : '<button class="btn" data-a="rejouer">Rejouer</button>'}</div>${z.id !== 'moi' && !z.defi ? `<div style="padding:10px 16px 0"><button class="btn plein large" data-a="defier">${ic('duel')}Défier un ami sur ces questions</button></div>` : ''}`; return;
   }
   vue.innerHTML = entete(esc(z.t)) + `<div class="qz"><div class="qp" aria-label="Question ${z.i + 1} sur ${z.qs.length}">${z.qs.map((x, i) => `<i class="${i < z.i || (i === z.i && z.rep) ? (x.juste ? 'ok' : 'ko') : i === z.i ? 'ici' : ''}"></i>`).join('')}</div><h2>${esc(q.q)}</h2><div class="qo">${q.o.map((o, i) => `<button class="${z.rep ? (o === q.b ? 'juste' : o === z.rep ? 'faux' : 'eteint') : ''}" data-a="repq" data-v="${i}" ${z.rep ? 'disabled' : ''}>${esc(o)}${z.rep && o === q.b ? ic('ok') : z.rep === o ? ic('x') : ''}</button>`).join('')}</div>
   ${z.rep ? `<div class="qr" role="status"><p><b>${q.juste ? 'Bonne réponse' : 'Raté'}</b>${q.gain ? ` <span class="gagne">+${q.gain} XP</span>` : ''}</p>${q.n ? `<p class="doux">${esc(q.n)}</p>` : ''}<button class="btn plein large" data-a="suivq">${z.i + 1 < z.qs.length ? 'Question suivante' : 'Voir mon résultat'}</button></div>` : ''}</div>`;
@@ -139,7 +147,9 @@ Object.assign(A, {
   plusduels: () => { plusDuel += 3; rendre(true); },
   voter: async d => {
     const j = jeu(), v = +d.v, av = monVote(d.id); if (av === v) return; if (!j.votant) j.votant = crypto.randomUUID();
-    const r = await rpc('voter', { p_votant: j.votant, p_duel: d.id, p_choix: v }, true); VOTES ||= {}; VOTES[d.id] = r; j.votes[d.id] = v; let niv = 0; if (av) sauveJeu(); else niv = gagner(5);
+    if (d.id[0] === 't') { TOUR.votes[d.id.slice(1)] = await rpc('voter_tournoi', { p_votant: j.votant, p_partie: +d.id.slice(1), p_choix: v }, true); if (!av) j.vt++; }
+    else { const r = await rpc('voter', { p_votant: j.votant, p_duel: d.id, p_choix: v }, true); VOTES ||= {}; VOTES[d.id] = r; j.votes[d.id] = v; }
+    let niv = 0; if (av) sauveJeu(); else niv = gagner(5);
     redessineDuel(d.id); imagesDuel(); if (navigator.vibrate) navigator.vibrate(12); const nb = await nouveauxBadges(); if (nb.length || niv) toast(nb.length ? `Badge gagné : ${nb.map(b => b[1]).join(', ')}` : `Niveau ${niv} : ${nomNiv(niv)}`, null, 'content');
   },
   repq: d => {
@@ -151,10 +161,10 @@ Object.assign(A, {
   },
   suivq: async () => {
     const z = QZ, j = jeu(); z.rep = ''; if (++z.i < z.qs.length) { rendre(true); return window.scrollTo(0, 0); }
-    z.fin = true; j.quizs++; if (z.ok === z.qs.length) j.parfaits++; if (z.id === 'jour') { j.qjd = auj(); j.qjs = z.ok; j.qjn++; } sauveJeu(); z.bad = (await nouveauxBadges()).map(b => b[1]).join(', '); rendre(true); window.scrollTo(0, 0);
+    z.fin = true; j.quizs++; if (z.ok === z.qs.length) j.parfaits++; if (z.id === 'jour') { j.qjd = auj(); j.qjs = z.ok; j.qjn++; } sauveJeu(); await finDefi(z); z.bad = (await nouveauxBadges()).map(b => b[1]).join(', '); rendre(true); window.scrollTo(0, 0);
   },
   rejouer: () => { QZ = null; rendre(); },
-  aimer: async d => { if (!regl.compte) return creation(); const a = (HAV || []).find(x => x.id === +d.id); if (!a) return; a.n = await rpc('aimer', { p_avis: a.id, p_oui: !a.jaime }); a.jaime = !a.jaime; document.querySelectorAll(`.aime[data-id="${a.id}"]`).forEach(b => { b.classList.toggle('on', a.jaime); b.setAttribute('aria-pressed', a.jaime); b.innerHTML = ic('coeur') + (a.n || ''); }); },
+  aimer: async d => { if (!regl.compte) return creation(); const a = tousAvis().find(x => x.id === +d.id); if (!a) return; a.n = await rpc('aimer', { p_avis: a.id, p_oui: !a.jaime }); a.jaime = !a.jaime; document.querySelectorAll(`.aime[data-id="${a.id}"]`).forEach(b => { b.classList.toggle('on', a.jaime); b.setAttribute('aria-pressed', a.jaime); b.innerHTML = ic('coeur') + (a.n || ''); }); },
   plusavis: async () => { const l = await rpc('hub', { p_avant: HAV[HAV.length - 1].id }); HAV.push(...l); dessinerFil(); },
   publierfil: () => { const l = [...lib.values()].filter(m => m.touche || m.suivi).sort((a, b) => Math.max(b.touche, b.ajout) - Math.max(a.touche, a.ajout)).slice(0, 8); if (!l.length) return va('explorer'); feuille(`<h2>Sur quel titre ?</h2>${l.map(m => `<button class="lig" style="padding:8px 0" data-a="ecrire" data-id="${m.id}"><span class="aff" style="width:40px">${affiche(m).replace(/^<span class="aff">|<\/span>$/g, '')}</span><span class="mil"><b>${esc(m.t)}</b></span></button>`).join('')}<button class="btn" data-a="va" data-h="explorer">Un autre titre</button>`); },
   popduel: async () => { await regler('pop', !regl.pop); rendre(true); }
