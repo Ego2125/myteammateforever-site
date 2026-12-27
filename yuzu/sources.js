@@ -30,12 +30,18 @@ const Maze = (() => {
       return [['Nouveaux épisodes de séries', k(n, 'serie')], ['Nouveaux épisodes d’animés', k(n, 'anime')], ['Séries cultes', k(p, 'serie')], ['Dessins animés', k([...n, ...p], 'animation')]].filter(x => x[1].length);
     },
     // Catégories : l'index TVmaze (250 séries par page) est lu par paquets, puis gardé un mois
-    async categorie(type, g, n) {
+    async categorie(type, g, n, tri) {
       if (type === 'film') return { l: [], fin: true };
-      const LG = ['English', 'French', 'Japanese', 'Korean', 'Spanish', 'Italian', 'German'], p1 = [0, 1, 2, 3, 6, 11, 61, 165, 174, 186], reste = [...Array(240).keys()].filter(i => !p1.includes(i)), pages = n ? reste.slice((n - 1) * 8, n * 8) : p1;
-      const r = await Promise.all(pages.map(i => garde('index1:' + i, 24 * 30, async () => (await json(`${A}/shows?page=${i}`)).filter(s => s.image && s.weight >= 50 && ['Scripted', 'Animation'].includes(s.type) && LG.includes(s.language)).map(s => ({ ...court(s), g: s.genres || [] }))).catch(() => null)));
-      if (r.every(x => !x)) throw Error('catalogue indisponible');
-      return { l: uniq(r.filter(Boolean).flat()).filter(x => x.kind === type && (!g || g.maze.some(k => x.g.includes(k)))).sort((a, b) => b.poids - a.poids), fin: n * 8 >= reste.length };
+      const LG = ['English', 'French', 'Japanese', 'Korean', 'Spanish', 'Italian', 'German'], p1 = [0, 1, 2, 3, 6, 11, 61, 165, 174, 186];
+      // Le plus grand numéro parmi les nouveautés du jour donne la fin du catalogue
+      const vit = await garde('vitrine2:z' + auj(), 12, () => this.vitrine()).catch(() => []), fin = Math.max(300, ...vit.flatMap(x => x[1]).map(x => Math.floor(+x.id.slice(1) / 250)));
+      const bas = [...Array(fin + 1).keys()].reverse(), r0 = bas.filter(i => !p1.includes(i)), mil = Math.ceil(r0.length / 2), mixte = r0.slice(0, mil).flatMap((x, i) => [x, r0[r0.length - 1 - i]]).filter((x, i, l) => l.indexOf(x) === i);
+      const ordre = tri === 'recent' ? bas : [...p1, ...mixte], pages = ordre.slice(n * 8, n * 8 + 8);
+      const lire1 = i => garde('index2:' + i, i > fin - 12 ? 48 : 24 * 30, () => json(`${A}/shows?page=${i}`).catch(e => { if (e.code === 404) return []; throw e; }).then(l => l.filter(s => s.image && s.weight >= 40 && ['Scripted', 'Animation'].includes(s.type) && LG.includes(s.language)).map(s => ({ ...court(s), g: s.genres || [] })))).catch(() => null);
+      const r = await Promise.all(pages.map(lire1)); // TVmaze limite les demandes : on repasse une fois sur celles qui ont échoué
+      if (r.some(x => !x)) { await new Promise(o => setTimeout(o, 4000)); for (let k = 0; k < r.length; k++) r[k] ||= await lire1(pages[k]); }
+      if (pages.length && r.every(x => !x)) throw Error('catalogue indisponible');
+      return { l: uniq(r.filter(Boolean).flat()).filter(x => x.kind === type && (!g || g.maze.some(k => x.g.includes(k)))).sort((a, b) => b.poids - a.poids), fin: (n + 1) * 8 >= ordre.length };
     },
     async personne(id) {
       const p = await json(`${A}/people/${id.slice(1)}?embed[]=castcredits&embed[]=crewcredits&embed[]=guestcastcredits`), x = p._embedded || {}, m = new Map();
