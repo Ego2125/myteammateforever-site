@@ -64,6 +64,9 @@ const Maze = (() => {
 const Tmdb = (() => {
   const A = 'https://api.themoviedb.org/3', I = 'https://image.tmdb.org/t/p/';
   const im = (p, t) => p ? I + t + p : '';
+  // Noms écrits en japonais, coréen… : on prend leur version en lettres latines
+  const LAT = /^[\p{Script=Latin}\p{M}\s.'’\-]+$/u, enLat = p => /[a-zà-ÿ]/i.test(p.name) ? p.name : (p.also_known_as || []).find(x => LAT.test(x)) || p.name;
+  const latins = l => Promise.all(l.filter(x => x.id && !/[a-zà-ÿ]/i.test(x.n)).slice(0, 24).map(x => garde('lat1:' + x.id, 24 * 60, () => get('/person/' + x.id.slice(1)).then(enLat)).then(n => { x.n = n; }).catch(() => {})));
   const soiFr = (r, g) => r.replace(/\b(self|himself|herself)\b/gi, g === 1 ? 'Elle-même' : 'Lui-même').replace(/\(archive footage\)/gi, '(images d’archives)').replace(/\bnarrator\b/gi, 'narration').replace(/^\(images d’archives\)$/, 'Images d’archives');
   function get(ch, p = {}, cle = regl.cle) {
     // Sans clé personnelle, on passe par le relais du serveur, qui garde la clé commune
@@ -106,9 +109,11 @@ const Tmdb = (() => {
       }
     }
     const cr = tv ? x.aggregate_credits : x.credits, S = { Ended: 'Terminée', Canceled: 'Annulée', 'Returning Series': 'En cours', 'In Production': 'En production', Planned: 'Prévue' };
+    const dist = (cr.cast || []).slice(0, 40).map(c => ({ n: c.name, r: (c.roles ? [...new Set(c.roles.map(r => r.character).filter(Boolean))].slice(0, 2).join(' / ') : c.character || '').replace(/\s*\((voice|voix)\)/gi, ''), img: im(c.profile_path, 'w185'), id: 't' + c.id })), eqp = equipe(cr.crew, x.created_by);
+    await latins([...dist, ...eqp]);
     return { ...court(x, tv), ot: tv ? x.original_name : x.original_title, posterG: im(x.poster_path, 'w780'), back: im(x.backdrop_path, 'w1280'), date: (tv ? x.first_air_date : x.release_date) || '', genres: genresFr((x.genres || []).map(g => g.name)), resume: x.overview || '',
       duree: tv ? (x.episode_run_time || [])[0] || 0 : x.runtime || 0, fini: tv ? ['Ended', 'Canceled'].includes(x.status) : true, statut: tv ? S[x.status] || '' : '', chaine: tv ? (x.networks || []).map(y => y.name).join(', ') : '', langue: x.original_language, imdb: x.external_ids.imdb_id || '', wd: x.external_ids.wikidata_id || '', eps,
-      cast: (cr.cast || []).slice(0, 40).map(c => ({ n: c.name, r: (c.roles ? c.roles.map(r => r.character).filter(Boolean).slice(0, 2).join(' / ') : c.character || '').replace(/\s*\((voice|voix)\)/gi, ''), img: im(c.profile_path, 'w185'), id: 't' + c.id })), equipe: equipe(cr.crew, x.created_by),
+      cast: dist, equipe: eqp,
       ou: ou((((x['watch/providers'] || {}).results || {}).FR) || null), bande: bande((x.videos || {}).results || []), similaires: ((x.recommendations || {}).results || []).filter(y => y.poster_path && y.media_type !== 'person').slice(0, 18).map(y => court(y, y.media_type ? y.media_type === 'tv' : tv)) };
   }
   const liste = (r, tv) => r.results.map(x => court(x, tv)).filter(x => x.poster && /[a-zà-ÿ0-9]/i.test(x.t)); // les titres jamais traduits, en japonais ou en coréen, ne sont pas mis en avant
@@ -139,7 +144,7 @@ const Tmdb = (() => {
       (c.cast || []).forEach(x => { const r = (x.character || '').replace(/\s*\((voice|voix|uncredited|non crédité)\)/gi, ''), soi = /\b(self|himself|herself|lui-m[êe]me|elle-m[êe]me)\b|archive footage/i.test(r) || (x.genre_ids || []).some(g => [10763, 10767, 10764].includes(g)); pose(x, soi ? 'appar' : /\((voice|voix)\)/i.test(x.character || '') || (x.genre_ids || []).includes(16) ? 'voix' : 'acteur', r); });
       (c.crew || []).forEach(x => pose(x, x.job === 'Creator' ? 'creation' : x.department === 'Directing' ? J.Directing(x) : x.department === 'Sound' ? J.Sound(x) : x.department === 'Writing' ? 'scen' : x.department === 'Production' ? J.Production(x) : '', ''));
       let bio = p.biography || ''; if (!bio && p.external_ids && p.external_ids.wikidata_id) bio = await Wiki.bio(p.external_ids.wikidata_id).then(b => b.bio).catch(() => '');
-      return { n: p.name, img: im(p.profile_path, 'h632'), ne: p.birthday || '', mort: p.deathday || '', lieu: p.place_of_birth || '', sexe: p.gender || 0, metier: ({ Acting: 'acteur', Directing: 'real', Sound: 'musique', Writing: 'scen', Production: 'prod', Creator: 'creation' })[p.known_for_department] || '', bio, credits: [...v.values()].map(y => ({ ...y, c: y.c.map(q => ({ ...q, r: soiFr(q.r, p.gender) })) })) };
+      return { n: enLat(p), img: im(p.profile_path, 'h632'), ne: p.birthday || '', mort: p.deathday || '', lieu: p.place_of_birth || '', sexe: p.gender || 0, metier: ({ Acting: 'acteur', Directing: 'real', Sound: 'musique', Writing: 'scen', Production: 'prod', Creator: 'creation' })[p.known_for_department] || '', bio, credits: [...v.values()].map(y => ({ ...y, c: y.c.map(q => ({ ...q, r: soiFr(q.r, p.gender) })) })) };
     },
     // Retrouve sur TMDB une personne venue de TVmaze : même nom, la plus connue
     async parNom(nom) { const l = (await get('/search/person', { query: nom })).results.filter(p => norm(p.name) === norm(nom)).sort((a, b) => b.popularity - a.popularity); return l[0] ? 't' + l[0].id : ''; },
@@ -212,5 +217,5 @@ const Libre = { fiche: id => Wiki.film(id) };
 const src = id => id[0] === 'z' ? Maze : id[0] === 'f' && !tmdbOk() ? Libre : Tmdb;
 const propre = l => regl.adultes ? l : l.filter(x => !x.ad);
 const catalogue = () => tmdbOk() ? Tmdb : Maze;
-const ficheDe = (id, h = 12) => garde('fiche2:' + id + (id[0] === 'f' && !tmdbOk() ? 'M' : ''), h, () => src(id).fiche(id));
-const voixDe = f => garde('voix5:' + f.id + (tmdbOk() ? 'k' : ''), 24 * 14, () => VF.pour(f));
+const ficheDe = (id, h = 12) => garde('fiche3:' + id + (id[0] === 'f' && !tmdbOk() ? 'M' : ''), h, () => src(id).fiche(id));
+const voixDe = f => garde('voix6:' + f.id + (tmdbOk() ? 'k' : ''), 24 * 14, () => VF.pour(f));

@@ -153,7 +153,8 @@ const VF = (() => {
     lignes = lignes.slice(0, 60);
     try { const ph = await photos([...lignes.filter(l => !l.vimg).map(l => l.lien), ...lignes.filter(l => !l.img).map(l => l.lvo)]); lignes.forEach(l => { if (!l.vimg && ph[l.lien]) l.vimg = ph[l.lien]; if (!l.img && ph[l.lvo]) l.img = ph[l.lvo]; }); } catch {}
     lignes.forEach(l => { if (/^(elle|lui)[ -]m[eê]me$/i.test(l.vf)) { l.vf = l.n; l.vimg = l.img; } });
-    if (tmdbOk()) await Promise.all(lignes.filter(l => l.vf && !l.vimg && !/ puis | et |\/|\(/.test(l.vf)).slice(0, 20).map(async l => { l.vimg = await Tmdb.photo(l.vf).catch(() => ''); }));
+    if (tmdbOk()) await Promise.all(lignes.filter(l => l.vf && !l.vimg).slice(0, 24).map(async l => { l.vimg = await Tmdb.photo(l.vf.split(/ puis | et |[;,/(]/)[0].trim()).catch(() => ''); }));
+    lignes.forEach(l => { if (l.vf) l.vf = l.vf.replace(/\s*;\s*/g, ', '); }); lignes = [...lignes.filter(l => l.r || l.vf), ...lignes.filter(l => !l.r && !l.vf)];
     if (rate && !titre && !lignes.some(l => l.vf)) throw Error('voix indisponibles');
     return { lignes, resume, page: titre };
   }

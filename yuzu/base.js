@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '0.18', CODE = 18, SITE = 'https://myteammateforever.com/';
+const VERSION = '0.19', CODE = 19, SITE = 'https://myteammateforever.com/';
 // Outils communs : stockage, réseau, dates, échappement
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -10,7 +10,7 @@ const auj = () => jourDe(new Date());
 const dansJours = n => { const d = new Date(); d.setDate(d.getDate() + n); return jourDe(d); };
 const dateDe = j => { const [a, m, d] = j.split('-').map(Number); return new Date(a, m - 1, d); };
 const ecart = j => Math.round((dateDe(j) - dateDe(auj())) / 864e5);
-const dateFr = (j, o = { day: 'numeric', month: 'long', year: 'numeric' }) => j ? dateDe(j).toLocaleDateString('fr-FR', o) : 'Date inconnue';
+const dateFr = (j, o = { day: 'numeric', month: 'long', year: 'numeric' }) => j ? dateDe(j).toLocaleDateString('fr-FR', o).replace(/^1 /, '1er ') : 'Date inconnue';
 function quand(j) {
   if (!j) return 'Date inconnue';
   const n = ecart(j);

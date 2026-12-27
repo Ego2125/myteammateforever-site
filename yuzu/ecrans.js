@@ -309,7 +309,7 @@ async function personne(id) {
   const n = jeton, r = `<div class="haut"><button class="rond" data-a="retour" aria-label="Retour">${ic('ret')}</button></div>`;
   if (!persAct || persAct.id !== id) {
     vue.innerHTML = r + '<div class="att" style="padding-top:120px">Recherche de tous ses films et séries</div>';
-    let p; try { p = await garde('pers5:' + id + (tmdbOk() ? 'k' : ''), 24 * 7, async () => { if (id[0] === 'z' && tmdbOk()) { const f = await garde('pers1:' + id, 24 * 30, () => json(`https://api.tvmaze.com/people/${id.slice(1)}`)).catch(() => null), t = f && await Tmdb.parNom(f.name).catch(() => ''); if (t) return Tmdb.personne(t); } return src(id).personne(id); }); }
+    let p; try { p = await garde('pers6:' + id + (tmdbOk() ? 'k' : ''), 24 * 7, async () => { if (id[0] === 'z' && tmdbOk()) { const f = await garde('pers1:' + id, 24 * 30, () => json(`https://api.tvmaze.com/people/${id.slice(1)}`)).catch(() => null), t = f && await Tmdb.parNom(f.name).catch(() => ''); if (t) return Tmdb.personne(t); } return src(id).personne(id); }); }
     catch { if (n === jeton) vue.innerHTML = r + '<div class="vide" style="padding-top:90px"><p>Cette page ne s’ouvre pas. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>'; return; }
     persAct = { ...p, credits: propre(p.credits), id }; catP = 'tout'; triP = 'connus'; plusP = 60; bioP = false;
   }

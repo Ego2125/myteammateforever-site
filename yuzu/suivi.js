@@ -112,7 +112,7 @@ async function bilan(an, bloc) {
     if (!n) continue;
     b.mn += mn; b.kinds[m.kind] = (b.kinds[m.kind] || 0) + mn; b.titres.push({ m, mn, n }); genresFr(m.genres).forEach(g => { G[g] = (G[g] || 0) + mn; });
     // Voix françaises déjà chargées pour ce titre
-    const c = await lire('cache', 'voix5:' + m.id + 'k').catch(() => 0) || await lire('cache', 'voix5:' + m.id).catch(() => 0);
+    const c = await lire('cache', 'voix6:' + m.id + 'k').catch(() => 0) || await lire('cache', 'voix6:' + m.id).catch(() => 0);
     if (!c) b.manque.push([m.id, mn]);
     const vus = new Set(); if (c) c.d.lignes.forEach(l => { const k = norm(l.vf); if (!l.vf || l.vf === l.n || / puis | et |,|\//.test(l.vf) || vus.has(k)) return; vus.add(k); const y = V.get(k) || { n: l.vf, img: '', lien: '', titres: [], mn: 0 }; y.img ||= l.vimg || ''; y.lien ||= l.lien || ''; y.titres.push(m.t); y.mn += mn; V.set(k, y); });
   }
