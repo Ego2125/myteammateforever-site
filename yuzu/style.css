@@ -300,3 +300,4 @@ mark{background:#ffffff24;color:#fff;border-radius:4px;padding:1px 4px}
 .hums{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 0 4px}.hums button{min-height:74px;border-radius:14px;padding:10px 14px;text-align:left;font:600 19px/1.1 Affiche,sans-serif;color:#fff;display:flex;align-items:flex-end}.hums [aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px}
 #feuille .plats{padding-left:0;padding-right:0;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}#feuille .plat{background:var(--haut2);padding:8px 14px}
 #feuille .ami2{justify-content:flex-start;gap:12px}.btn:disabled{opacity:.45}
+.vs{align-items:start}.vs .vv{align-self:center}

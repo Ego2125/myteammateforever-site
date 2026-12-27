@@ -96,7 +96,7 @@ async function remplirRangs() {
     const f = route()[0] === 'explorer' ? garderType : () => true;
     const dern = tmdbOk() && suivis().filter(m => m.touche && m.id[0] !== 'z').sort((a, b) => b.touche - a.touche)[0], sf = dern && await ficheDe(dern.id, 24 * 7).catch(() => null);
     const pour = sf ? rang('Parce que tu as regardé ' + dern.t, propre(sf.similaires || []).filter(x => !lib.has(x.id)).filter(f)) : '';
-    const r = pour + (await garde('vitrine5:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine())).map(([t, l]) => rang(t, propre(l).filter(f))).join('');
+    const r = pour + (await garde('vitrine6:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine())).map(([t, l]) => rang(t, propre(l).filter(f))).join('');
     h = r + sansFilms() || `<p class="vide">Rien dans cette catégorie pour l’instant.</p>`;
   } catch { h = `<div class="vide"><p>Impossible de charger le catalogue. Vérifie ta connexion.</p><button class="btn" data-a="recharger">Réessayer</button></div>`; }
   if (n === jeton && !qAct && $('#rangs')) $('#rangs').innerHTML = h;
@@ -221,9 +221,9 @@ function ongletCast() {
   const l = voixAct.lignes; if (!l.length) return eq + '<p class="vide">Le casting de ce titre n’est pas encore renseigné.</p>';
   const vo = (x, i) => `<button class="voix" data-a="${x.id ? 'pers' : 'voixinfo'}" data-id="${x.id || ''}" data-i="${i}">${tete(x.n, x.img)}<span>${esc(x.n)}</span></button>`;
   if (estVF(f)) return eq + `<section class="bloc"><header><h2>Distribution</h2></header><div class="equipe">${l.map((x, i) => vo(x, i).replace('</span></button>', `<small>${esc(x.r)}</small></span></button>`)).join('')}</div></section>`;
-  const jp = /^(ja|japanese)$/i.test(f.langue);
+  const jp = /^(ja|japanese)$/i.test(f.langue), fin = Math.max(12, l.reduce((a, x, i) => x.vf ? i + 1 : a, 0)), nb = voixAct.tout || l.length - fin < 4 ? l.length : fin; // les petits rôles sans voix connue se déplient à la demande
   return `<div class="langues"><b>VO<small>${jp ? 'Japonais' : 'Version originale'}</small></b><span></span><b>VF<small>Voix françaises</small></b></div>`
-    + l.map((x, i) => `<div class="duo">${vo(x, i)}<div class="role"><span>${esc(x.r)}</span></div>${x.vf ? `<button class="voix" data-a="voixinfo" data-i="${i}">${tete(x.vf, x.vimg)}<span>${esc(x.vf)}</span></button>` : `<button class="voix non" data-a="ajoutvf" data-i="${i}"><span class="tete">${ic('plus')}</span><span>Non renseigné</span></button>`}</div>`).join('') + eq
+    + l.slice(0, nb).map((x, i) => `<div class="duo">${vo(x, i)}<div class="role"><span>${esc(x.r)}</span></div>${x.vf ? `<button class="voix" data-a="voixinfo" data-i="${i}">${tete(x.vf, x.vimg)}<span>${esc(x.vf)}</span></button>` : `<button class="voix non" data-a="ajoutvf" data-i="${i}"><span class="tete">${ic('plus')}</span><span>Non renseigné</span></button>`}</div>`).join('') + (nb < l.length ? `<div style="padding:8px 16px 0"><button class="btn large" data-a="toutcast">Voir les ${l.length - nb} autres rôles</button></div>` : '') + eq
     + `<p class="vide pt">${voixAct.rate ? 'Les voix françaises n’ont pas pu être chargées. Rouvre la fiche avec une bonne connexion.' : 'Voix françaises : Wikipédia. S’il en manque une, touche le + pour l’ajouter. Un nom est faux ? Appuie longtemps dessus.'}</p>`;
 }
 // Où regarder, bande-annonce, titres proches
@@ -233,7 +233,7 @@ function blocOu(f) {
   const jw = `<a class="btn" style="color:#fff;text-decoration:none" href="${esc(recherche('https://www.justwatch.com/fr/recherche?q=', { ...f, annee: '' }))}">Voir sur JustWatch</a>`;
   if (!f.ou) return `<section class="bloc"><header><h2>Où regarder</h2></header><p class="doux" style="padding:0 16px 12px">${f.chaine ? `Diffuseur d’origine : ${esc(f.chaine)}. ` : ''}Avec la clé TMDB, les plateformes françaises s’affichent ici.</p><div style="padding:0 16px">${jw}</div></section>`;
   const g = (t, l, abo) => l.length ? `<h3 class="soust">${t}</h3><div class="plats">${l.map(p => { const a = regl.abos.includes(p.id); return `<${abo ? `button data-a="abo" data-id="${p.id}" data-n="${esc(p.n)}" aria-pressed="${a}"` : 'span'} class="plat ${abo && a ? 'mien' : ''}">${p.img ? img(p.img) : ''}<span>${esc(p.n)}${abo && a ? '<small>Dans tes abonnements</small>' : ''}</span></${abo ? 'button' : 'span'}>`; }).join('')}</div>` : '';
-  const o = f.ou, abo = [...o.abo].sort((a, b) => regl.abos.includes(b.id) - regl.abos.includes(a.id)), h = g('Avec un abonnement ou gratuit', abo, 1) + g('À louer', o.louer) + g('À acheter', o.acheter);
+  const o = f.ou, abo = [...o.abo].sort((a, b) => regl.abos.includes(b.id) - regl.abos.includes(a.id)), h = g('Avec un abonnement ou gratuit', abo, 1) + g('À louer ou à acheter', [...new Map([...o.louer, ...o.acheter].map(p => [p.id, p])).values()]);
   return `<section class="bloc"><header><h2>Où regarder en France</h2></header>${h ? h + `<p class="doux pt" style="padding:12px 16px 0">${o.abo.length ? 'Touche une plateforme pour l’ajouter à tes abonnements. ' : ''}Source : JustWatch.</p>` : `<p class="doux" style="padding:0 16px 12px">Aucune plateforme connue en France pour l’instant.</p><div style="padding:0 16px">${jw}</div>`}</section>`;
 }
 const blocBande = f => f.partiel ? '' : `<div style="padding:18px 16px 0"><a class="btn large" style="color:#fff;text-decoration:none" href="${f.bande ? 'https://www.youtube.com/watch?v=' + f.bande.k : esc(recherche('https://www.youtube.com/results?search_query=', { ...f, t: f.t + ' bande annonce VF' }))}">${ic('lire')}${f.bande ? (f.bande.fr ? 'Bande-annonce en français' : 'Bande-annonce en VO') : 'Chercher la bande-annonce'}</a></div>`;
@@ -349,7 +349,7 @@ function reglages() {
   <h2>Titres pour adultes</h2><p>Ils sont cachés dans la recherche et les catégories. Quelques-uns peuvent passer entre les mailles.</p><button class="btn" data-a="adultes" aria-pressed="${regl.adultes}">${regl.adultes ? 'Cacher les titres pour adultes' : 'Afficher les titres pour adultes'}</button>
   <h2>Sauvegarde en ligne</h2>${blocCopie()}
   <h2>Copie dans un fichier</h2><p>Une copie de ta liste à ranger où tu veux.${regl.compte ? ' Elle contient l’accès à ton profil : ne la donne à personne.' : ''}</p><div class="duobtn"><button class="btn" data-a="exporter">Enregistrer une copie</button><button class="btn" data-a="importer">Restaurer</button></div><input type="file" id="fic" accept="application/json,.json" hidden>
-  <h2>Sources</h2><p class="doux pt">Séries et épisodes : TVmaze (CC BY-SA). Voix françaises et textes : Wikipédia (CC BY-SA). Films : TMDB. Plateformes : JustWatch. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.</p><p class="doux pt"><a href="${SITE}yuzu/confidentialite.html">Confidentialité et règles des avis</a></p><button class="btn" data-a="revoirtuto">Revoir la présentation</button><p class="doux pt">Yuzu ${VERSION}</p></div>`;
+  <h2>Sources</h2><p><a href="https://www.themoviedb.org/"><img src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" style="height:18px;width:auto;margin:4px 0 6px"></a></p><p class="doux pt">Séries et épisodes : TVmaze (CC BY-SA). Voix françaises et textes : Wikipédia (CC BY-SA). Films : TMDB. Plateformes : JustWatch. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB.</p><p class="doux pt"><a href="${SITE}yuzu/confidentialite.html">Confidentialité et règles des avis</a></p><button class="btn" data-a="revoirtuto">Revoir la présentation</button><p class="doux pt">Yuzu ${VERSION}</p></div>`;
 }
 
 /* ---------- Feuille, toast ---------- */
@@ -396,6 +396,7 @@ const A = {
   menuliste: d => { const l = laListe(d.id); feuille(`<h2>${esc(l.n)}</h2><input class="champ" id="noml" maxlength="40" style="margin-top:10px" value="${esc(l.n)}" aria-label="Nom de la liste"><button class="btn plein" data-a="renomliste" data-id="${l.id}">Renommer</button><button class="btn" data-a="supliste" data-id="${l.id}">Supprimer la liste</button>`); },
   renomliste: async d => { const n = $('#noml').value.trim(); if (!n) return; laListe(d.id).n = n; await sauveListes(); ferme(); rendre(true); },
   supliste: async d => { const i = regl.listes.findIndex(l => l.id === d.id), l = regl.listes[i]; regl.listes.splice(i, 1); await sauveListes(); ferme(); location.replace('#liste'); setTimeout(() => toast('Liste supprimée', async () => { regl.listes.splice(i, 0, l); await sauveListes(); rendre(true); }), 80); },
+  toutcast: () => { voixAct.tout = true; const y = scrollY; dessinerOnglet(); scrollTo(0, y); },
   abo: async d => { const i = +d.id, on = !regl.abos.includes(i); await regler('abos', on ? [...regl.abos, i] : regl.abos.filter(x => x !== i)); dessinerOnglet(); toast(on ? `${d.n} ajouté à tes abonnements` : `${d.n} retiré de tes abonnements`); },
   annee: d => location.replace('#bilan/' + d.v), bloc: async () => { await regler('bloc', !regl.bloc); rendre(true); },
   mois: d => { $('#moisd').textContent = d.t; }, voixan: d => toast(d.v),

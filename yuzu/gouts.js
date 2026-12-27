@@ -32,7 +32,7 @@ function chargerV() {
 async function elargir(n = 4) {
   await chargerV(); const v = VIV, t = [];
   if (!tmdbOk()) for (let i = v.larges; i < n; i++) t.push(Maze.page(i).then(l => { l.forEach(deCourt); v.larges = Math.max(v.larges, i + 1); }));
-  if (n > 1 && !v.neuf) t.push(garde('vitrine5:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine()).then(l => { v.neuf = 1; l.flatMap(x => x[1]).forEach(deCourt); }));
+  if (n > 1 && !v.neuf) t.push(garde('vitrine6:' + (tmdbOk() ? 't' : 'z') + auj(), 12, () => catalogue().vitrine()).then(l => { v.neuf = 1; l.flatMap(x => x[1]).forEach(deCourt); }));
   if (n > 1 && tmdbOk() && !v.proche) t.push((async () => { v.proche = 1; for (const s of signaux().filter(s => s.w > 1).sort((a, b) => b.w - a.w).slice(0, 5)) { await resoudreG(s.e); if (s.e.id && s.e.id[0] !== 'z') ((await ficheDe(s.e.id, 24 * 7)).similaires || []).forEach(deCourt); } })());
   await Promise.all(t.map(p => p.catch(() => {})));
 }

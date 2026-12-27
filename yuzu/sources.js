@@ -36,7 +36,7 @@ const Maze = (() => {
       if (type === 'film') return { l: [], fin: true };
       const LG = ['English', 'French', 'Japanese', 'Korean', 'Spanish', 'Italian', 'German'], p1 = [0, 1, 2, 3, 6, 11, 61, 165, 174, 186];
       // Le plus grand numéro parmi les nouveautés du jour donne la fin du catalogue
-      const vit = await garde('vitrine5:z' + auj(), 12, () => this.vitrine()).catch(() => []), fin = Math.max(300, ...vit.flatMap(x => x[1]).map(x => Math.floor(+x.id.slice(1) / 250)));
+      const vit = await garde('vitrine6:z' + auj(), 12, () => this.vitrine()).catch(() => []), fin = Math.max(300, ...vit.flatMap(x => x[1]).map(x => Math.floor(+x.id.slice(1) / 250)));
       const bas = [...Array(fin + 1).keys()].reverse(), r0 = bas.filter(i => !p1.includes(i)), mil = Math.ceil(r0.length / 2), mixte = r0.slice(0, mil).flatMap((x, i) => [x, r0[r0.length - 1 - i]]).filter((x, i, l) => l.indexOf(x) === i);
       const ordre = tri === 'recent' ? bas : [...p1, ...mixte], pages = ordre.slice(n * 8, n * 8 + 8);
       const lire1 = i => garde('index5:' + i, i > fin - 12 ? 48 : 24 * 30, () => json(`${A}/shows?page=${i}`).catch(e => { if (e.code === 404) return []; throw e; }).then(l => l.filter(s => s.image && s.weight >= 40 && ['Scripted', 'Animation'].includes(s.type) && LG.includes(s.language)).map(s => ({ ...court(s), g: s.genres || [] })))).catch(() => null);
@@ -110,7 +110,7 @@ const Tmdb = (() => {
       cast: (cr.cast || []).slice(0, 40).map(c => ({ n: c.name, r: (c.roles ? c.roles.map(r => r.character).filter(Boolean).slice(0, 2).join(' / ') : c.character || '').replace(/\s*\((voice|voix)\)/gi, ''), img: im(c.profile_path, 'w185'), id: 't' + c.id })), equipe: equipe(cr.crew, x.created_by),
       ou: ou((((x['watch/providers'] || {}).results || {}).FR) || null), bande: bande((x.videos || {}).results || []), similaires: ((x.recommendations || {}).results || []).filter(y => y.poster_path && y.media_type !== 'person').slice(0, 18).map(y => court(y, y.media_type ? y.media_type === 'tv' : tv)) };
   }
-  const liste = (r, tv) => r.results.map(x => court(x, tv)).filter(x => x.poster);
+  const liste = (r, tv) => r.results.map(x => court(x, tv)).filter(x => x.poster && /[a-zà-ÿ0-9]/i.test(x.t)); // les titres jamais traduits, en japonais ou en coréen, ne sont pas mis en avant
   return {
     fiche,
     cherche: async q => (await get('/search/multi', { query: q })).results.filter(x => x.media_type !== 'person').map(x => court(x, x.media_type === 'tv')),
