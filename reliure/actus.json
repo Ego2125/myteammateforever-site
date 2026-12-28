@@ -1,5 +1,5 @@
 {
- "maj": "2026-12-22",
+ "maj": "2026-12-28",
  "actus": [
   {
    "tag": "Prochaine série · ME07",
@@ -10,6 +10,15 @@
    "fin": "2027-02-20",
    "carte": "me01-179",
    "lien": "https://www.pokebip.com/news/7645/jcc-pokemon-nouvelle-extension-mega-evolution-poings-fluides"
+  },
+  {
+   "tag": "Cartes dévoilées",
+   "titre": "Tortank rejoint Poings Fluides",
+   "texte": "Carapuce, Carabaffe et Tortank sont dévoilés en français pour la série du 6 février.",
+   "debut": "2026-12-28",
+   "fin": "2027-02-06",
+   "carte": "sv07-148",
+   "lien": "https://www.journaldugeek.com/2026/12/17/cartes-pokemon-on-vous-devoile-en-exclu-trois-cartes-de-lextension-mega-evolution-poings-fluides-les-fans-de-carapuce-vont-adorer/"
   },
   {
    "tag": "Carte dévoilée",
@@ -23,11 +32,11 @@
   {
    "tag": "Chine",
    "titre": "La Méga-Évolution débarque",
-   "texte": "Première série Méga en chinois simplifié le 15 janvier.",
+   "texte": "Première série Méga en chinois simplifié le 15 janvier, avec Méga-Dracolosse en vedette.",
    "date": "2027-01-15",
    "debut": "2026-12-06",
    "fin": "2027-01-31",
-   "carte": "me01-188",
+   "carte": "me02.5-290",
    "lien": "https://www.bilibili.com/video/BV1MpC3zuEKw/"
   },
   {
@@ -52,7 +61,7 @@
   {
    "tag": "Coffret",
    "titre": "Journée Pokémon 2027",
-   "texte": "La collection annuelle est annoncée pour le 29 janvier.",
+   "texte": "Prévue le 29 janvier aux États-Unis. Date française à confirmer.",
    "date": "2027-01-29",
    "debut": "2026-12-15",
    "fin": "2027-02-28",
@@ -62,7 +71,7 @@
   {
    "tag": "Coffret",
    "titre": "Collection Premium Méga-Lucario Z",
-   "texte": "Annoncée pour le 6 mars aux États-Unis.",
+   "texte": "Le 6 mars aux États-Unis, avec trois boîtes métal à empiler. Pas de date française.",
    "date": "2027-03-06",
    "debut": "2026-12-21",
    "fin": "2027-03-20",
